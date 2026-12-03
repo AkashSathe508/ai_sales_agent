@@ -72,12 +72,30 @@ class User(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
     organization_id: Mapped[str] = mapped_column(
-        String(64), ForeignKey("organizations.id"), nullable=False
+        String(64), ForeignKey("organizations.id"), nullable=False, index=True
     )
-    email: Mapped[str] = mapped_column(String(256), nullable=False, unique=True)
+    email: Mapped[str] = mapped_column(String(256), nullable=False, unique=True, index=True)
     name: Mapped[str] = mapped_column(String(256), nullable=False)
-    role: Mapped[str] = mapped_column(String(64), default="sales_rep")
+    password_hash: Mapped[Optional[str]] = mapped_column(String(256))
+    role: Mapped[str] = mapped_column(String(64), default="rep")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    last_login_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class RefreshToken(Base):
+    __tablename__ = "refresh_tokens"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    token_hash: Mapped[str] = mapped_column(String(128), nullable=False, unique=True, index=True)
+    user_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
@@ -321,8 +339,10 @@ class ProposalRecord(Base):
     organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     lead_id: Mapped[Optional[str]] = mapped_column(String(64))
     customer_id: Mapped[Optional[str]] = mapped_column(String(64))
+    run_id: Mapped[Optional[str]] = mapped_column(String(64), index=True)
     proposal_data: Mapped[Optional[dict]] = mapped_column(JSON)
     status: Mapped[str] = mapped_column(String(64), default="draft")
+    presentation_path: Mapped[Optional[str]] = mapped_column(Text)
     version: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -378,12 +398,14 @@ class AgentRun(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
     request_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    correlation_id: Mapped[Optional[str]] = mapped_column(String(64), index=True)
     organization_id: Mapped[str] = mapped_column(String(64), nullable=False)
     user_id: Mapped[Optional[str]] = mapped_column(String(64))
     intent: Mapped[Optional[str]] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(64), default="running")
     latency_ms: Mapped[Optional[float]] = mapped_column(Float)
     input_query: Mapped[Optional[str]] = mapped_column(Text)
+    result: Mapped[Optional[dict]] = mapped_column(JSON)
     errors: Mapped[Optional[list]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
@@ -396,6 +418,10 @@ class ToolCallRecord(Base):
     agent_run_id: Mapped[str] = mapped_column(
         String(64), ForeignKey("agent_runs.id"), nullable=False, index=True
     )
+    organization_id: Mapped[Optional[str]] = mapped_column(String(64), index=True)
+    correlation_id: Mapped[Optional[str]] = mapped_column(String(64), index=True)
+    agent: Mapped[Optional[str]] = mapped_column(String(128))
+    entity_id: Mapped[Optional[str]] = mapped_column(String(128))
     tool_name: Mapped[str] = mapped_column(String(128))
     status: Mapped[str] = mapped_column(String(64))
     latency_ms: Mapped[Optional[float]] = mapped_column(Float)
@@ -420,3 +446,109 @@ class AuditLog(Base):
     __table_args__ = (
         Index("ix_audit_logs_org_action", "organization_id", "action"),
     )
+
+
+class ApprovalHistory(Base):
+    __tablename__ = "approval_history"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    proposal_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    reviewer: Mapped[str] = mapped_column(String(256), nullable=False)
+    action: Mapped[str] = mapped_column(String(32), nullable=False)
+    reason: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class ActivityEvent(Base):
+    __tablename__ = "activity_events"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    agent_run_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    correlation_id: Mapped[Optional[str]] = mapped_column(String(64), index=True)
+    agent: Mapped[str] = mapped_column(String(128), nullable=False)
+    action: Mapped[str] = mapped_column(Text, nullable=False)
+    entity_id: Mapped[Optional[str]] = mapped_column(String(128))
+    status: Mapped[str] = mapped_column(String(64), nullable=False)
+    latency_ms: Mapped[Optional[float]] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class KnowledgeFolder(Base):
+    __tablename__ = "knowledge_folders"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(256), nullable=False)
+    slug: Mapped[str] = mapped_column(String(256), nullable=False)
+    parent_id: Mapped[Optional[str]] = mapped_column(
+        String(64), ForeignKey("knowledge_folders.id", ondelete="CASCADE"), nullable=True
+    )
+    created_by: Mapped[Optional[str]] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    __table_args__ = (
+        Index("uq_knowledge_folder_org_parent_slug", "organization_id", "parent_id", "slug", unique=True),
+    )
+
+
+class KnowledgeDocument(Base):
+    __tablename__ = "knowledge_documents"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    folder_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("knowledge_folders.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    filename: Mapped[str] = mapped_column(String(512), nullable=False)
+    doc_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    mime: Mapped[str] = mapped_column(String(128), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    storage_path: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="uploaded", index=True)
+    error: Mapped[Optional[str]] = mapped_column(Text)
+    chunk_count: Mapped[int] = mapped_column(Integer, default=0)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    uploaded_by: Mapped[Optional[str]] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        Index("uq_knowledge_doc_folder_name_ver", "folder_id", "filename", "version", unique=True),
+    )
+
+
+class KnowledgeChunk(Base):
+    __tablename__ = "knowledge_chunks"
+
+    id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    document_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("knowledge_documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    folder_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    folder_name: Mapped[str] = mapped_column(String(256), nullable=False)
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    section: Mapped[Optional[str]] = mapped_column(String(512))
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    meta_data: Mapped[Optional[dict]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class PresentationRecord(Base):
+    __tablename__ = "presentations"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    proposal_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    storage_path: Mapped[str] = mapped_column(Text, nullable=False)
+    slide_count: Mapped[int] = mapped_column(Integer, default=0)
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    slide_titles: Mapped[Optional[list]] = mapped_column(JSON, default=list)
+    created_by: Mapped[Optional[str]] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

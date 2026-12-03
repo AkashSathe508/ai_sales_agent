@@ -1,19 +1,19 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   Target,
   Sparkles,
-  Users,
+  X,
+  FileSpreadsheet,
   CheckCircle2,
-  Clock,
-  Filter,
-  Plus,
-  TrendingUp,
+  AlertCircle,
+  MessageSquare,
 } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 
 import { LeadFilterBar } from '@/components/leads/LeadFilterBar';
 import { LeadTable } from '@/components/leads/LeadTable';
@@ -26,15 +26,49 @@ export function Leads() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [industryFilter, setIndustryFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
+  const [selectedLeadId, setSelectedLeadId] = useState(null);
 
-  const { data, isLoading, error } = useQuery({ queryKey: ['leads'], queryFn: () => leadService.getLeads() });
-  const leads = (data?.leads || []).map((lead) => ({
-    id: lead.lead_id, company: lead.company_name, industry: lead.industry || 'Unknown',
-    budget: lead.budget_range || 'Undisclosed', timeline: lead.timeline || 'Unspecified',
-    source: 'CRM', status: lead.status ? lead.status[0].toUpperCase() + lead.status.slice(1) : 'New',
-    priority: (lead.score ?? 0) >= 70 ? 'High' : (lead.score ?? 0) >= 40 ? 'Medium' : 'Low',
-    score: lead.score ?? 0, rep: lead.assigned_to || 'Unassigned',
-  }));
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['leads'],
+    queryFn: () => leadService.getLeads(),
+  });
+
+  const {
+    data: detailData,
+    isLoading: detailLoading,
+    error: detailError,
+  } = useQuery({
+    queryKey: ['lead-detail', selectedLeadId],
+    queryFn: () => leadService.getLeadById(selectedLeadId),
+    enabled: Boolean(selectedLeadId),
+  });
+
+  useEffect(() => {
+    if (!selectedLeadId) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedLeadId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedLeadId]);
+
+  const leads = useMemo(
+    () =>
+      (data?.leads || []).map((lead) => ({
+        id: lead.lead_id,
+        company: lead.company_name,
+        industry: lead.industry || 'Not available',
+        budget: lead.budget_range || 'Not available',
+        timeline: lead.timeline || 'Not available',
+        source: lead.metadata?.source || 'CRM',
+        status: lead.status ? lead.status[0].toUpperCase() + lead.status.slice(1) : 'New',
+        priority: (lead.score ?? 0) >= 70 ? 'High' : (lead.score ?? 0) >= 40 ? 'Medium' : 'Low',
+        score: lead.score ?? 0,
+        rep: lead.metadata?.assigned_rep || 'Unassigned',
+      })),
+    [data]
+  );
+
   const filteredLeads = useMemo(() => {
     return leads.filter((lead) => {
       const matchSearch =
@@ -64,81 +98,83 @@ export function Leads() {
     });
   };
 
+  const handleDraftProposal = (leadId) => {
+    navigate('/workspace', {
+      state: { initialPrompt: `Prepare a proposal for ${leadId}` },
+    });
+  };
+
+  const avgScore =
+    leads.length > 0
+      ? Math.round(leads.reduce((sum, l) => sum + (l.score || 0), 0) / leads.length)
+      : null;
+
+  const selectedLead = detailData?.lead;
+  const selectedInteractions = detailData?.interactions || [];
+
   return (
     <div className="space-y-6">
-      {/* Top Header */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-              <Target className="h-5 w-5 text-indigo-500" />
-              Leads Management
-            </h2>
-            <Badge variant="default" className="text-xs">
-              CRM Synchronized
-            </Badge>
-          </div>
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+            <Target className="h-5 w-5 text-indigo-500" />
+            Leads
+          </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-            Real-time lead registry with BANT qualification scores, CRM interaction timelines, and autonomous agent evaluation triggers.
+            CRM-backed lead registry. Select a lead to inspect its BANT scorecard and launch qualification or proposal workflows.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
-          <Button
-            size="sm"
-            onClick={() => handleQualifyWithAI('LEAD-001')}
-            className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold shadow-sm"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            Qualify Lead with AI
+        <Button
+          size="sm"
+          onClick={() => handleQualifyWithAI(leads[0]?.id || 'LEAD-001')}
+          className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold self-start sm:self-auto"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          Qualify in Workspace
+        </Button>
+      </div>
+
+      {/* Real Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-subtle dark:border-slate-800/90 dark:bg-slate-900/60">
+          <span className="text-xs text-slate-500 block">Total Leads</span>
+          <span className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1 block">
+            {isLoading ? '—' : leads.length}
+          </span>
+        </div>
+
+        <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-subtle dark:border-slate-800/90 dark:bg-slate-900/60">
+          <span className="text-xs text-slate-500 block">Qualified Leads</span>
+          <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 block">
+            {isLoading ? '—' : leads.filter((l) => l.status.toLowerCase() === 'qualified').length}
+          </span>
+        </div>
+
+        <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-subtle dark:border-slate-800/90 dark:bg-slate-900/60">
+          <span className="text-xs text-slate-500 block">Average CRM Score</span>
+          <span className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1 block">
+            {avgScore == null ? 'Not available' : `${avgScore} / 100`}
+          </span>
+        </div>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>Unable to load leads: {error.message}</span>
+          </div>
+          <Button size="xs" variant="outline" onClick={() => refetch()}>
+            Retry
           </Button>
         </div>
-      </div>
+      )}
 
-      {/* Mini KPI Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-subtle dark:border-slate-800/90 dark:bg-slate-900/60">
-          <span className="text-xs text-slate-500 block">Total Pipeline Leads</span>
-          <span className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1 block">
-            {leads.length}
-          </span>
-          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5 block font-medium">
-            +14% new this month
-          </span>
-        </div>
-
-        <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-subtle dark:border-slate-800/90 dark:bg-slate-900/60">
-          <span className="text-xs text-slate-500 block">BANT Qualified</span>
-          <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 block">
-            {leads.filter((l) => l.status.toLowerCase() === 'qualified').length}
-          </span>
-          <span className="text-[10px] text-slate-400 mt-0.5 block">
-            Score $\ge 70/100$
-          </span>
-        </div>
-
-        <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-subtle dark:border-slate-800/90 dark:bg-slate-900/60">
-          <span className="text-xs text-slate-500 block">Active Evaluation</span>
-          <span className="text-xl font-bold text-amber-600 dark:text-amber-400 mt-1 block">
-            {leads.filter((l) => l.status.toLowerCase() === 'evaluating').length}
-          </span>
-          <span className="text-[10px] text-slate-400 mt-0.5 block">
-            In discovery call stage
-          </span>
-        </div>
-
-        <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-subtle dark:border-slate-800/90 dark:bg-slate-900/60">
-          <span className="text-xs text-slate-500 block">Unscored / New</span>
-          <span className="text-xl font-bold text-slate-700 dark:text-slate-300 mt-1 block">
-            {leads.filter((l) => l.status.toLowerCase() === 'new').length}
-          </span>
-          <span className="text-[10px] text-indigo-500 mt-0.5 block font-medium">
-            Ready for AI qualification
-          </span>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
       <LeadFilterBar
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
@@ -151,23 +187,211 @@ export function Leads() {
         onReset={handleReset}
       />
 
-      {/* Table Container */}
       <Card className="overflow-hidden">
-        {isLoading && <div className="p-6 text-sm text-slate-500">Loading leads…</div>}
-        {error && <div role="alert" className="p-6 text-sm text-rose-600">Unable to load leads: {error.message}</div>}
-        <LeadTable
-          leads={filteredLeads}
-          onQualifyWithAI={handleQualifyWithAI}
-        />
-        <div className="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
-          <span>
-            Showing <strong>{filteredLeads.length}</strong> of {leads.length} registered leads
-          </span>
-          <span className="font-mono text-[11px]">
-            CRM API
-          </span>
-        </div>
+        {isLoading ? (
+          <div className="p-6 space-y-3">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : (
+          <LeadTable
+            leads={filteredLeads}
+            onQualifyWithAI={handleQualifyWithAI}
+            onSelectLead={(id) => setSelectedLeadId(id)}
+          />
+        )}
       </Card>
+
+      {/* Right-Side Lead Details & BANT Drawer */}
+      {selectedLeadId && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Lead details for ${selectedLeadId}`}
+            className="w-full max-w-lg bg-white dark:bg-slate-950 border-l border-slate-200 dark:border-slate-800 h-full flex flex-col shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 p-4">
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="font-mono text-xs">
+                  {selectedLeadId}
+                </Badge>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                  {selectedLead?.company_name || 'Lead Details'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedLeadId(null)}
+                aria-label="Close lead drawer"
+                className="rounded-md p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+              {detailLoading && (
+                <div className="space-y-3">
+                  <Skeleton className="h-20 w-full" />
+                  <Skeleton className="h-32 w-full" />
+                </div>
+              )}
+              {detailError && (
+                <div role="alert" className="text-rose-600">
+                  Unable to load lead details: {detailError.message}
+                </div>
+              )}
+              {selectedLead && (
+                <>
+                  {/* Quick Actions */}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() => handleQualifyWithAI(selectedLead.lead_id)}
+                      className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Run qualification
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleDraftProposal(selectedLead.lead_id)}
+                      className="gap-1.5 text-xs"
+                    >
+                      <FileSpreadsheet className="h-3.5 w-3.5" />
+                      Draft proposal
+                    </Button>
+                  </div>
+
+                  {/* Contact & Company */}
+                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Contact</span>
+                      <span className="font-medium text-slate-900 dark:text-slate-100">
+                        {selectedLead.contact_name || 'Not available'}
+                        {selectedLead.contact_title ? ` (${selectedLead.contact_title})` : ''}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Email</span>
+                      <span className="text-slate-700 dark:text-slate-300">
+                        {selectedLead.contact_email || 'Not available'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Company Size</span>
+                      <span className="text-slate-700 dark:text-slate-300">
+                        {selectedLead.company_size || 'Not available'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Current Solution</span>
+                      <span className="text-slate-700 dark:text-slate-300">
+                        {selectedLead.current_solution || 'Not available'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* BANT Scorecard */}
+                  <div className="space-y-2">
+                    <h4 className="font-semibold text-slate-900 dark:text-white">
+                      BANT Scorecard
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                        <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                          Budget
+                        </span>
+                        <span className="font-medium text-slate-800 dark:text-slate-200 mt-1 block">
+                          {selectedLead.budget_range || 'Not available'}
+                        </span>
+                      </div>
+                      <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                        <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                          Authority
+                        </span>
+                        <span className="font-medium text-slate-800 dark:text-slate-200 mt-1 block">
+                          {selectedLead.contact_title || 'Not available'}
+                        </span>
+                      </div>
+                      <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                        <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                          Need
+                        </span>
+                        <span className="font-medium text-slate-800 dark:text-slate-200 mt-1 block">
+                          {selectedLead.pain_points?.length
+                            ? `${selectedLead.pain_points.length} documented pain points`
+                            : 'Not available'}
+                        </span>
+                      </div>
+                      <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                        <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                          Timeline
+                        </span>
+                        <span className="font-medium text-slate-800 dark:text-slate-200 mt-1 block">
+                          {selectedLead.timeline || 'Not available'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Pain Points */}
+                  {selectedLead.pain_points?.length > 0 && (
+                    <div className="space-y-2">
+                      <h4 className="font-semibold text-slate-900 dark:text-white">
+                        Pain Points
+                      </h4>
+                      <ul className="space-y-1.5">
+                        {selectedLead.pain_points.map((pt, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-start gap-2 rounded-lg bg-slate-50 dark:bg-slate-900 p-2.5 border border-slate-200/80 dark:border-slate-800"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 text-indigo-500 shrink-0 mt-0.5" />
+                            <span>{pt}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* CRM Interactions */}
+                  <div className="space-y-2">
+                    <h4 className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <MessageSquare className="h-3.5 w-3.5 text-indigo-500" />
+                      CRM Interactions ({selectedInteractions.length})
+                    </h4>
+                    {selectedInteractions.length === 0 ? (
+                      <p className="text-slate-500">No interactions recorded.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {selectedInteractions.map((item, idx) => (
+                          <div
+                            key={idx}
+                            className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-1"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-semibold text-slate-800 dark:text-slate-200">
+                                {item.subject || item.type}
+                              </span>
+                              <span className="text-[10px] text-slate-400">
+                                {item.occurred_at || 'Not available'}
+                              </span>
+                            </div>
+                            <p className="text-slate-600 dark:text-slate-400">{item.notes}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

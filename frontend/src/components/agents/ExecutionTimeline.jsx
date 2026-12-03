@@ -1,28 +1,25 @@
 import React from 'react';
 import {
-  CheckCircle2,
   Clock,
-  AlertCircle,
   Cpu,
   Bot,
-  Database,
   FileText,
   ShieldCheck,
-  ChevronRight,
+  CheckSquare,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
-export function ExecutionTimeline({ currentStage, stages = [], status = 'idle' }) {
-  const defaultStages = [
-    { id: 'request', label: 'User Request', icon: Clock, desc: 'Validated query' },
-    { id: 'validation', label: 'Input Validation', icon: ShieldCheck, desc: 'Entity extraction' },
-    { id: 'supervisor', label: 'Supervisor Router', icon: Cpu, desc: 'Intent classification' },
-    { id: 'specialized', label: 'Specialized Agent', icon: Bot, desc: 'Pipeline execution' },
-    { id: 'tools', label: 'Tool Execution', icon: Database, desc: 'CRM / RAG / ROI' },
-    { id: 'result', label: 'Structured Result', icon: FileText, desc: 'Grounded output' },
-  ];
+const PIPELINE_STAGES = [
+  { id: 'request', label: 'Request', icon: Clock, desc: 'Accepted' },
+  { id: 'input_guardrails', label: 'Guardrails', icon: ShieldCheck, desc: 'Input & entity check' },
+  { id: 'supervisor', label: 'Supervisor', icon: Cpu, desc: 'Intent routing' },
+  { id: 'specialized', label: 'Agent', icon: Bot, desc: 'Qualify / Intel / Proposal' },
+  { id: 'approval_checkpoint', label: 'Checkpoint', icon: CheckSquare, desc: 'Approval & deck' },
+  { id: 'output_guardrails', label: 'Result', icon: FileText, desc: 'Grounded output' },
+];
 
-  const activeStages = stages.length > 0 ? stages : defaultStages;
+export function ExecutionTimeline({ currentStage, status = 'idle' }) {
+  const currentIndex = PIPELINE_STAGES.findIndex((s) => s.id === currentStage);
 
   return (
     <div className="w-full rounded-xl border border-slate-200/90 bg-white p-4 shadow-subtle dark:border-slate-800/90 dark:bg-slate-900/60">
@@ -32,14 +29,14 @@ export function ExecutionTimeline({ currentStage, stages = [], status = 'idle' }
         </span>
         <span className="text-[11px] font-mono text-slate-400">
           {status === 'running' ? (
-            <span className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 font-semibold animate-pulse">
-              <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
-              Processing Pipeline...
+            <span className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 font-semibold">
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-500 animate-ping" />
+              Streaming live stages...
             </span>
           ) : status === 'completed' ? (
             <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              Completed (6/6 Stages)
+              Completed
             </span>
           ) : status === 'error' ? (
             <span className="flex items-center gap-1.5 text-rose-600 dark:text-rose-400 font-semibold">
@@ -53,12 +50,11 @@ export function ExecutionTimeline({ currentStage, stages = [], status = 'idle' }
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-        {activeStages.map((stage, idx) => {
+        {PIPELINE_STAGES.map((stage, idx) => {
           const Icon = stage.icon;
           const isDone =
-            status === 'completed' ||
-            (currentStage && activeStages.findIndex((s) => s.id === currentStage) > idx);
-          const isCurrent = currentStage === stage.id && status === 'running';
+            status === 'completed' || (currentIndex >= 0 && idx < currentIndex);
+          const isCurrent = status === 'running' && idx === currentIndex;
           const isPending = !isDone && !isCurrent;
 
           return (
@@ -90,7 +86,7 @@ export function ExecutionTimeline({ currentStage, stages = [], status = 'idle' }
                   className={cn(
                     'h-3.5 w-3.5',
                     isDone && 'text-emerald-600 dark:text-emerald-400',
-                    isCurrent && 'text-indigo-600 dark:text-indigo-400 animate-spin',
+                    isCurrent && 'text-indigo-600 dark:text-indigo-400',
                     isPending && 'text-slate-400'
                   )}
                 />
@@ -118,5 +114,3 @@ export function ExecutionTimeline({ currentStage, stages = [], status = 'idle' }
     </div>
   );
 }
-
-export default ExecutionTimeline;

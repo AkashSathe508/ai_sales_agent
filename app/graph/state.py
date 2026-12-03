@@ -26,6 +26,13 @@ class AgentState(TypedDict, total=False):
     lead_id: str | None
     customer_id: str | None
     deal_id: str | None
+    company_name_hint: str | None
+    requested_seats: int | None
+    roi_assumptions: dict[str, Any] | None
+
+    # Clarification
+    needs_clarification: bool | None
+    clarification_question: str | None
 
     # Retrieved & Generated Artifacts
     crm_data: dict[str, Any] | None

@@ -12,8 +12,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 
 export function ToolExecutionTelemetry({ toolResults = [] }) {
-  if (!toolResults || toolResults.length === 0) return null;
-
   return (
     <Card className="overflow-hidden">
       <CardHeader className="pb-3">
@@ -36,6 +34,11 @@ export function ToolExecutionTelemetry({ toolResults = [] }) {
       </CardHeader>
 
       <CardContent className="p-0">
+        {toolResults.length === 0 ? (
+          <div className="p-4 text-xs text-slate-500 dark:text-slate-400">
+            No tool call records attached to this run.
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
@@ -88,6 +91,7 @@ export function ToolExecutionTelemetry({ toolResults = [] }) {
             </tbody>
           </table>
         </div>
+        )}
       </CardContent>
     </Card>
   );

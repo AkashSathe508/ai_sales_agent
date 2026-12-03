@@ -1,187 +1,543 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   Sparkles,
-  Calendar,
-  Layers,
-  ArrowUpRight,
-  Info,
+  Target,
+  FileSpreadsheet,
+  Clock,
+  TrendingUp,
+  ArrowRight,
+  AlertCircle,
+  CheckCircle2,
+  Play,
+  Upload,
+  Activity,
 } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip as RechartsTooltip,
+  CartesianGrid,
+} from 'recharts';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { agentService } from '@/services/agentService';
+import { useAuth } from '@/context/AuthContext';
 
-import { MetricCardsGrid } from '@/components/dashboard/MetricCardsGrid';
-import { MonthlyLeadGenerationChart } from '@/components/dashboard/MonthlyLeadGenerationChart';
-import { LeadDistributionChart } from '@/components/dashboard/LeadDistributionChart';
-import { OpportunityPipelineChart } from '@/components/dashboard/OpportunityPipelineChart';
-import { AgentExecutionStatusWidget } from '@/components/dashboard/AgentExecutionStatusWidget';
-import { RecentProposalsTable } from '@/components/dashboard/RecentProposalsTable';
-import { RecentActivitiesFeed } from '@/components/dashboard/RecentActivitiesFeed';
+function getGreetingPrefix() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function formatTodayDate() {
+  return new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function formatCurrency(val) {
+  if (val == null || Number.isNaN(Number(val))) return 'Not available';
+  return `$${Number(val).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+}
 
 export function Dashboard() {
   const navigate = useNavigate();
-  const [timeRange, setTimeRange] = useState('30d');
+  const { user } = useAuth();
+  const reduceMotion = useReducedMotion();
 
-  const quickPrompts = [
-    'Qualify LEAD-001 for our enterprise solution',
-    'Analyze Meridian Financial Group competitive positioning',
-    'Prepare a sales meeting brief for LEAD-001',
-    'Generate a proposal for LEAD-001 with sales reporting ROI',
+  const { data: summary, isLoading, error, refetch } = useQuery({
+    queryKey: ['dashboard-summary'],
+    queryFn: () => agentService.getDashboardSummary(),
+  });
+
+  const firstName = String(user?.full_name || 'there').trim().split(/\s+/)[0];
+  const greeting = `${getGreetingPrefix()}, ${firstName}`;
+
+  const pendingCount = summary?.pending_approvals ?? 0;
+  const openLeads = summary?.open_leads ?? 0;
+  const totalPipeline = summary?.total_pipeline_value ?? 0;
+
+  const summaryLine = isLoading
+    ? 'Loading live workspace telemetry...'
+    : `${pendingCount} proposal${pendingCount === 1 ? '' : 's'} awaiting approval • ${openLeads} open lead${openLeads === 1 ? '' : 's'} • ${formatCurrency(totalPipeline)} active proposal value`;
+
+  const quickActions = [
+    {
+      label: 'Qualify a lead',
+      icon: Target,
+      onClick: () =>
+        navigate('/workspace', {
+          state: { initialPrompt: 'Qualify LEAD-001 for our enterprise solution' },
+        }),
+    },
+    {
+      label: 'Draft a proposal',
+      icon: FileSpreadsheet,
+      onClick: () =>
+        navigate('/workspace', {
+          state: { initialPrompt: 'Prepare a proposal for LEAD-001' },
+        }),
+    },
+    {
+      label: 'Upload knowledge',
+      icon: Upload,
+      onClick: () => navigate('/documents'),
+    },
+    {
+      label: 'Open AI Workspace',
+      icon: Sparkles,
+      primary: true,
+      onClick: () => navigate('/workspace'),
+    },
   ];
+
+  const kpis = [
+    {
+      label: 'Open Leads',
+      value: summary?.open_leads ?? 'Not available',
+      sub:
+        summary?.qualified_leads != null
+          ? `${summary.qualified_leads} qualified`
+          : undefined,
+      icon: Target,
+      color: 'text-indigo-600 dark:text-indigo-400',
+      bg: 'bg-indigo-50 dark:bg-indigo-950/50',
+    },
+    {
+      label: 'Proposals',
+      value: summary?.proposals ?? 'Not available',
+      sub:
+        summary?.total_pipeline_value != null
+          ? `${formatCurrency(summary.total_pipeline_value)} active value`
+          : undefined,
+      icon: FileSpreadsheet,
+      color: 'text-sky-600 dark:text-sky-400',
+      bg: 'bg-sky-50 dark:bg-sky-950/50',
+    },
+    {
+      label: 'Pending Approvals',
+      value: summary?.pending_approvals ?? 'Not available',
+      sub:
+        summary?.approved_proposals != null
+          ? `${summary.approved_proposals} approved`
+          : undefined,
+      icon: Clock,
+      color: 'text-amber-600 dark:text-amber-400',
+      bg: 'bg-amber-50 dark:bg-amber-950/50',
+    },
+    {
+      label: 'Avg Verified ROI',
+      value:
+        summary?.average_roi_percentage != null
+          ? `${summary.average_roi_percentage.toFixed(1)}%`
+          : 'Not available',
+      sub:
+        summary?.roi_sample_count > 0
+          ? `Across ${summary.roi_sample_count} proposal${summary.roi_sample_count === 1 ? '' : 's'}`
+          : 'No ROI calculations yet',
+      icon: TrendingUp,
+      color: 'text-emerald-600 dark:text-emerald-400',
+      bg: 'bg-emerald-50 dark:bg-emerald-950/50',
+    },
+  ];
+
+  const awaiting = summary?.awaiting_approval || [];
+  const recentRuns = summary?.recent_runs || [];
+  const recentActivities = summary?.recent_activities || [];
+  const statusData = summary?.proposals_by_status || [];
+  const industryData = summary?.leads_by_industry || [];
+  const hasProposalChartData = statusData.some((d) => d.count > 0);
+  const hasIndustryChartData = industryData.length > 0;
 
   return (
     <div className="space-y-6">
-      {/* Top Header & Global Time Filter */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
+      {/* Greeting Header & Quick Actions */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Enterprise Sales Intelligence
-            </h2>
-            <Badge variant="default" dot className="text-xs">
-              Agent Mesh Active
-            </Badge>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-            Autonomous qualification, hybrid RAG sales intelligence dossiers, and deterministic enterprise proposals.
+          <p className="text-[11px] font-medium uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+            {formatTodayDate()}
+          </p>
+          <h2
+            data-testid="dashboard-greeting"
+            className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-0.5"
+          >
+            {greeting}
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            {summaryLine}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Time range selector */}
-          <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5 text-xs shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <button
-              onClick={() => setTimeRange('30d')}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                timeRange === '30d'
-                  ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300 font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
-            >
-              Last 30 Days
-            </button>
-            <button
-              onClick={() => setTimeRange('90d')}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                timeRange === '90d'
-                  ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300 font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
-            >
-              Last Quarter
-            </button>
-            <button
-              onClick={() => setTimeRange('ytd')}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                timeRange === 'ytd'
-                  ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300 font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
-            >
-              YTD
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {quickActions.map((act) => {
+            const Icon = act.icon;
+            return (
+              <Button
+                key={act.label}
+                size="sm"
+                variant={act.primary ? 'default' : 'outline'}
+                onClick={act.onClick}
+                className={
+                  act.primary
+                    ? 'gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold'
+                    : 'gap-1.5 text-xs'
+                }
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {act.label}
+              </Button>
+            );
+          })}
+        </div>
+      </div>
 
-          <Button
-            size="sm"
-            onClick={() => navigate('/workspace')}
-            className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold shadow-sm"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            Launch AI Workspace
+      {error && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+            <span>Unable to load Command Center summary. Check that the API server is running.</span>
+          </div>
+          <Button size="xs" variant="outline" onClick={() => refetch()}>
+            Retry
           </Button>
         </div>
+      )}
+
+      {/* 4 KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {kpis.map((kpi, idx) => {
+          const Icon = kpi.icon;
+          const motionProps = reduceMotion
+            ? {}
+            : {
+                initial: { opacity: 0, y: 8 },
+                animate: { opacity: 1, y: 0 },
+                transition: { duration: 0.22, delay: idx * 0.04 },
+              };
+          return (
+            <motion.div key={kpi.label} {...motionProps}>
+              <Card className="h-full">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {kpi.label}
+                    </span>
+                    <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${kpi.bg}`}>
+                      <Icon className={`h-4 w-4 ${kpi.color}`} />
+                    </div>
+                  </div>
+                  {isLoading ? (
+                    <Skeleton className="h-8 w-24 mt-3" />
+                  ) : (
+                    <div className="mt-2">
+                      <div className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+                        {kpi.value}
+                      </div>
+                      {kpi.sub && (
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                          {kpi.sub}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </motion.div>
+          );
+        })}
       </div>
 
-      {/* Demo Data Notice Banner */}
-      <div className="flex items-center justify-between rounded-lg border border-indigo-200/60 bg-indigo-50/50 px-4 py-2 text-xs text-indigo-800 dark:border-indigo-900/40 dark:bg-indigo-950/30 dark:text-indigo-300">
-        <div className="flex items-center gap-2">
-          <Info className="h-4 w-4 shrink-0 text-indigo-500" />
-          <span>
-            <strong>Phase 2 Analytics Active:</strong> Charts and KPI metrics display clearly labeled simulated telemetry. Live LangGraph endpoints will connect in Phase 9.
-          </span>
-        </div>
-        <Badge variant="outline" className="border-indigo-300 text-[10px] text-indigo-700 dark:border-indigo-800 dark:text-indigo-300">
-          Demo Analytics
-        </Badge>
+      {/* Real-Data Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold">Proposals by Approval Status</CardTitle>
+            <CardDescription className="text-xs">
+              Live database distribution across your organization
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="h-56">
+            {isLoading ? (
+              <Skeleton className="h-full w-full" />
+            ) : !hasProposalChartData ? (
+              <div className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 text-center dark:border-slate-800">
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                  No proposals created yet
+                </p>
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Run a proposal prompt in AI Workspace to populate status analytics.
+                </p>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={statusData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
+                  <XAxis dataKey="status" tick={{ fontSize: 11 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                  <RechartsTooltip />
+                  <Bar dataKey="count" fill="#6366f1" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold">Pipeline Leads by Industry</CardTitle>
+            <CardDescription className="text-xs">
+              Active CRM accounts segmented by industry vertical
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="h-56">
+            {isLoading ? (
+              <Skeleton className="h-full w-full" />
+            ) : !hasIndustryChartData ? (
+              <div className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 text-center dark:border-slate-800">
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                  No CRM leads found
+                </p>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={industryData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
+                  <XAxis dataKey="industry" tick={{ fontSize: 11 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                  <RechartsTooltip />
+                  <Bar dataKey="count" fill="#0ea5e9" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
-      {/* 1. KPI Cards Grid (Total Leads, Qualified Leads, Opportunities, Proposals, Approvals, Pipeline) */}
-      <MetricCardsGrid timeRange={timeRange} />
+      {/* Awaiting Approval + Recent Runs */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader className="pb-3 flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-sm font-semibold">Awaiting Your Approval</CardTitle>
+              <CardDescription className="text-xs">
+                Proposals pending human review before PPTX generation
+              </CardDescription>
+            </div>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => navigate('/proposals')}
+              className="text-xs gap-1"
+            >
+              View all <ArrowRight className="h-3 w-3" />
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            {isLoading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-14 w-full" />
+                <Skeleton className="h-14 w-full" />
+              </div>
+            ) : awaiting.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center dark:border-slate-800">
+                <CheckCircle2 className="h-6 w-6 text-emerald-500 mx-auto mb-2" />
+                <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  No proposals awaiting approval
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                  Generate a proposal in AI Workspace to review and approve it here.
+                </p>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  className="mt-3"
+                  onClick={() =>
+                    navigate('/workspace', {
+                      state: { initialPrompt: 'Prepare a proposal for LEAD-001' },
+                    })
+                  }
+                >
+                  Draft Proposal
+                </Button>
+              </div>
+            ) : (
+              awaiting.map((prop) => (
+                <button
+                  key={prop.proposal_id}
+                  type="button"
+                  onClick={() => navigate(`/proposals/${prop.proposal_id}`)}
+                  className="w-full text-left flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 hover:border-indigo-400 dark:border-slate-800 dark:hover:border-indigo-700 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        {prop.customer || 'Not available'}
+                      </span>
+                      <Badge variant="outline" className="font-mono text-[10px]">
+                        {prop.proposal_id}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Lead: {prop.lead_id || 'Not available'} •{' '}
+                      {prop.roi?.roi_percentage != null
+                        ? `ROI ${prop.roi.roi_percentage}%`
+                        : 'ROI Not available'}
+                    </p>
+                  </div>
+                  <Badge variant="warning" className="text-[10px] shrink-0">
+                    Pending
+                  </Badge>
+                </button>
+              ))
+            )}
+          </CardContent>
+        </Card>
 
-      {/* 2. Agent Execution Status Telemetry Widget */}
-      <AgentExecutionStatusWidget />
-
-      {/* 3. Analytics Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: Monthly Lead Generation Chart (2 cols) */}
-        <div className="lg:col-span-2">
-          <MonthlyLeadGenerationChart />
-        </div>
-
-        {/* Right: Lead Distribution Donut Chart (1 col) */}
-        <div className="lg:col-span-1">
-          <LeadDistributionChart />
-        </div>
+        <Card>
+          <CardHeader className="pb-3 flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-sm font-semibold">Recent Runs</CardTitle>
+              <CardDescription className="text-xs">
+                Persisted LangGraph executions for this organization
+              </CardDescription>
+            </div>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => navigate('/workspace')}
+              className="text-xs gap-1"
+            >
+              Workspace <ArrowRight className="h-3 w-3" />
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            {isLoading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-14 w-full" />
+                <Skeleton className="h-14 w-full" />
+              </div>
+            ) : recentRuns.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center dark:border-slate-800">
+                <Sparkles className="h-6 w-6 text-indigo-500 mx-auto mb-2" />
+                <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  No agent runs recorded yet
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                  Run your first qualification, intelligence, or proposal prompt.
+                </p>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  className="mt-3"
+                  onClick={() => navigate('/workspace')}
+                >
+                  Launch AI Workspace
+                </Button>
+              </div>
+            ) : (
+              recentRuns.slice(0, 6).map((run) => (
+                <button
+                  key={run.run_id}
+                  type="button"
+                  onClick={() => navigate('/workspace', { state: { runId: run.run_id } })}
+                  className="w-full text-left flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 hover:border-indigo-400 dark:border-slate-800 dark:hover:border-indigo-700 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-slate-900 dark:text-slate-100 truncate">
+                      {run.query || 'Agent run'}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Intent: {run.intent || 'Not available'} • {run.run_id}
+                    </p>
+                  </div>
+                  <Badge
+                    variant={run.status === 'completed' ? 'success' : 'destructive'}
+                    className="text-[10px] shrink-0"
+                  >
+                    {run.status}
+                  </Badge>
+                </button>
+              ))
+            )}
+          </CardContent>
+        </Card>
       </div>
 
-      {/* 4. Opportunity Pipeline Funnel Chart */}
-      <OpportunityPipelineChart />
-
-      {/* 5. Lower Section: Recent Proposals & Live Activities Feed */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Recent Proposals Table (2 cols) */}
-        <div className="lg:col-span-2">
-          <RecentProposalsTable />
-        </div>
-
-        {/* Live Activities Feed (1 col) */}
-        <div className="lg:col-span-1">
-          <RecentActivitiesFeed />
-        </div>
-      </div>
-
-      {/* 6. Quick AI Natural Language Workflow Triggers Card */}
-      <Card glow className="overflow-hidden border-indigo-200 dark:border-indigo-900/60">
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-indigo-500" />
-              Quick Autonomous Agent Workflows
-            </CardTitle>
-            <Badge variant="default" className="text-[10px]">
-              One-Click LangGraph Dispatch
-            </Badge>
+      {/* Recent Activities */}
+      <Card>
+        <CardHeader className="pb-3 flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-sm font-semibold">Recent Activities</CardTitle>
+            <CardDescription className="text-xs">
+              Latest tool calls, approvals, and workflow audit events
+            </CardDescription>
           </div>
-          <CardDescription className="text-xs">
-            Trigger common sales queries directly into the multi-agent orchestration pipeline
-          </CardDescription>
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => navigate('/activities')}
+            className="text-xs gap-1"
+          >
+            Activity Log <ArrowRight className="h-3 w-3" />
+          </Button>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {quickPrompts.map((prompt, index) => (
-              <button
-                key={index}
-                onClick={() =>
-                  navigate('/workspace', { state: { initialPrompt: prompt } })
-                }
-                className="group flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3 text-left shadow-subtle hover:border-indigo-500 hover:bg-indigo-50/30 hover:shadow-premium dark:border-slate-800 dark:bg-slate-900/80 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-950/20 transition-all"
-              >
-                <span className="text-xs font-medium text-slate-800 group-hover:text-indigo-600 dark:text-slate-200 dark:group-hover:text-indigo-400 line-clamp-2">
-                  "{prompt}"
-                </span>
-                <div className="mt-3 flex items-center justify-between text-[11px] text-slate-400 group-hover:text-indigo-500">
-                  <span>Dispatch agent</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+          {isLoading ? (
+            <Skeleton className="h-24 w-full" />
+          ) : recentActivities.length === 0 ? (
+            <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 p-5 text-xs text-slate-500 dark:border-slate-800">
+              <Activity className="h-4 w-4 text-slate-400" />
+              <span>No audit events recorded yet.</span>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {recentActivities.slice(0, 6).map((act) => (
+                <div
+                  key={act.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Play className="h-3 w-3 shrink-0 text-indigo-500" />
+                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                      {act.agent}
+                    </span>
+                    <span className="text-slate-500 dark:text-slate-400 truncate">
+                      {act.action}
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400">
+                      {act.entity}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-slate-400">{act.duration}</span>
+                    <Badge
+                      variant={act.status === 'success' ? 'success' : 'secondary'}
+                      className="text-[10px]"
+                    >
+                      {act.status}
+                    </Badge>
+                  </div>
                 </div>
-              </button>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
   );
 }
-
-export default Dashboard;

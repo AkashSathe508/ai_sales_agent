@@ -1,203 +1,760 @@
-import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   FolderGit2,
+  Folder,
+  FolderPlus,
   Search,
-  Filter,
   FileText,
   Upload,
+  Trash2,
+  Edit3,
+  Download,
+  RefreshCw,
+  Eye,
+  Layers,
+  X,
+  AlertCircle,
   CheckCircle2,
   Clock,
-  Sparkles,
-  Database,
-  X,
-  Layers,
-  FileCode,
+  FileArchive,
 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { documentService } from '@/services/documentService';
+import { useToast } from '@/context/ToastContext';
+import { useAuth } from '@/context/AuthContext';
 
 export function Documents() {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [inspectedDoc, setInspectedDoc] = useState(null);
-  const { data, isLoading, error } = useQuery({ queryKey: ['documents'], queryFn: () => documentService.getDocuments() });
-  const documents = (data?.documents || []).map((doc) => ({ ...doc, type: doc.type || 'Document', category: 'Indexed document', chunks: null, status: doc.indexed ? 'Indexed' : 'Not indexed', store: doc.store || 'Unknown' }));
-  const categories = ['All', 'Indexed document'];
+  const queryClient = useQueryClient();
+  const { addToast } = useToast();
+  const { user } = useAuth();
+  const canDelete = ['admin', 'manager'].includes((user?.role || '').toLowerCase());
 
-  const filteredDocs = documents.filter((d) => {
-    const matchesSearch =
-      d.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      d.category.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCat = selectedCategory === 'All' || d.category === selectedCategory;
-    return matchesSearch && matchesCat;
+  const fileInputRef = useRef(null);
+  const zipInputRef = useRef(null);
+
+  const [selectedFolderId, setSelectedFolderId] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('name');
+
+  const [newFolderName, setNewFolderName] = useState('');
+  const [showNewFolderInput, setShowNewFolderInput] = useState(false);
+  const [renamingFolderId, setRenamingFolderId] = useState(null);
+  const [renameValue, setRenameValue] = useState('');
+
+  const [uploadFolderTarget, setUploadFolderTarget] = useState('');
+  const [uploadNewFolderName, setUploadNewFolderName] = useState('');
+  const [dragOverFolderId, setDragOverFolderId] = useState(null);
+  const [isDropzoneActive, setIsDropzoneActive] = useState(false);
+
+  const [inspectedDoc, setInspectedDoc] = useState(null);
+  const [previewDoc, setPreviewDoc] = useState(null);
+
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['knowledge-tree'],
+    queryFn: () => documentService.getTree(),
+    refetchInterval: (query) => {
+      const folders = query.state.data?.folders || [];
+      const hasProcessing = folders.some((f) =>
+        (f.documents || []).some((d) => d.status === 'uploaded' || d.status === 'processing')
+      );
+      return hasProcessing ? 1500 : false;
+    },
   });
+
+  const folders = data?.folders || [];
+
+  const allDocuments = useMemo(
+    () => folders.flatMap((f) => f.documents || []),
+    [folders]
+  );
+
+  const visibleDocuments = useMemo(() => {
+    const base =
+      selectedFolderId === 'all' || searchTerm.trim()
+        ? allDocuments
+        : folders.find((f) => f.id === selectedFolderId)?.documents || [];
+
+    return base
+      .filter((d) => {
+        const matchSearch =
+          !searchTerm ||
+          d.filename.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (d.folder_name || '').toLowerCase().includes(searchTerm.toLowerCase());
+        const matchType = typeFilter === 'all' || d.doc_type === typeFilter;
+        const matchStatus = statusFilter === 'all' || d.status === statusFilter;
+        return matchSearch && matchType && matchStatus;
+      })
+      .sort((a, b) => {
+        if (sortBy === 'size') return (b.size_bytes || 0) - (a.size_bytes || 0);
+        if (sortBy === 'date') return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+        return a.filename.localeCompare(b.filename);
+      });
+  }, [allDocuments, folders, selectedFolderId, searchTerm, typeFilter, statusFilter, sortBy]);
+
+  const { data: chunksData, isLoading: chunksLoading } = useQuery({
+    queryKey: ['knowledge-chunks', inspectedDoc?.id],
+    queryFn: () => documentService.getDocumentChunks(inspectedDoc.id),
+    enabled: Boolean(inspectedDoc?.id),
+  });
+
+  const { data: contentData, isLoading: contentLoading } = useQuery({
+    queryKey: ['knowledge-content', previewDoc?.id],
+    queryFn: () => documentService.getDocumentContent(previewDoc.id),
+    enabled: Boolean(previewDoc?.id),
+  });
+
+  useEffect(() => {
+    if (!inspectedDoc && !previewDoc) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setInspectedDoc(null);
+        setPreviewDoc(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [inspectedDoc, previewDoc]);
+
+  const createFolderMut = useMutation({
+    mutationFn: (name) => documentService.createFolder({ name }),
+    onSuccess: (res) => {
+      setNewFolderName('');
+      setShowNewFolderInput(false);
+      if (res?.folder?.id) setSelectedFolderId(res.folder.id);
+      queryClient.invalidateQueries({ queryKey: ['knowledge-tree'] });
+      addToast(`Folder "${res?.folder?.name}" ready.`);
+    },
+    onError: (err) => addToast(err.message || 'Failed to create folder', 'error'),
+  });
+
+  const renameFolderMut = useMutation({
+    mutationFn: ({ id, name }) => documentService.renameFolder(id, name),
+    onSuccess: () => {
+      setRenamingFolderId(null);
+      queryClient.invalidateQueries({ queryKey: ['knowledge-tree'] });
+      addToast('Folder renamed.');
+    },
+    onError: (err) => addToast(err.message || 'Rename failed', 'error'),
+  });
+
+  const deleteFolderMut = useMutation({
+    mutationFn: (id) => documentService.deleteFolder(id),
+    onSuccess: () => {
+      setSelectedFolderId('all');
+      queryClient.invalidateQueries({ queryKey: ['knowledge-tree'] });
+      addToast('Folder deleted.');
+    },
+    onError: (err) => addToast(err.message || 'Delete folder failed', 'error'),
+  });
+
+  const uploadMut = useMutation({
+    mutationFn: ({ files, folderId, folderName }) =>
+      documentService.uploadDocuments({ files, folderId, folderName }),
+    onSuccess: async (res) => {
+      setUploadNewFolderName('');
+      await queryClient.cancelQueries({ queryKey: ['knowledge-tree'] });
+      await queryClient.invalidateQueries({ queryKey: ['knowledge-tree'] });
+      addToast(`Uploaded ${res?.total || 1} document(s); indexing started.`);
+    },
+    onError: (err) => addToast(err.message || 'Upload failed', 'error'),
+  });
+
+  const zipMut = useMutation({
+    mutationFn: (file) => documentService.importZip(file),
+    onSuccess: async (res) => {
+      await queryClient.cancelQueries({ queryKey: ['knowledge-tree'] });
+      await queryClient.invalidateQueries({ queryKey: ['knowledge-tree'] });
+      addToast(`Imported ${res?.total || 0} document(s) from zip.`);
+    },
+    onError: (err) => addToast(err.message || 'Zip import failed', 'error'),
+  });
+
+  const moveMut = useMutation({
+    mutationFn: ({ docId, folderId }) => documentService.moveDocument(docId, folderId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['knowledge-tree'] });
+      addToast('Document moved.');
+    },
+    onError: (err) => addToast(err.message || 'Move failed', 'error'),
+  });
+
+  const reindexMut = useMutation({
+    mutationFn: (docId) => documentService.reindexDocument(docId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['knowledge-tree'] });
+      addToast('Reindex queued.');
+    },
+    onError: (err) => addToast(err.message || 'Reindex failed', 'error'),
+  });
+
+  const deleteDocMut = useMutation({
+    mutationFn: (docId) => documentService.deleteDocument(docId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['knowledge-tree'] });
+      addToast('Document deleted.');
+    },
+    onError: (err) => addToast(err.message || 'Delete failed', 'error'),
+  });
+
+  const handleFilesSelected = (fileList) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+
+    const targetName = uploadNewFolderName.trim();
+    const targetId =
+      targetName
+        ? undefined
+        : uploadFolderTarget || (selectedFolderId !== 'all' ? selectedFolderId : undefined);
+
+    uploadMut.mutate({
+      files,
+      folderId: targetId,
+      folderName: targetName || undefined,
+    });
+  };
+
+  const statusBadge = (status) => {
+    if (status === 'indexed') return <Badge variant="success" className="text-[10px] gap-1"><CheckCircle2 className="h-3 w-3" />Indexed</Badge>;
+    if (status === 'failed') return <Badge variant="destructive" className="text-[10px]">Failed</Badge>;
+    return <Badge variant="warning" className="text-[10px] gap-1"><Clock className="h-3 w-3 animate-spin" />{status}</Badge>;
+  };
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
             <FolderGit2 className="h-5 w-5 text-indigo-500" />
-            Knowledge & Document Library
+            Knowledge Base
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Enterprise source material indexed into the Hybrid RAG engine (BM25 + Semantic Vector Search).
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Organize company-specific case studies, pricing guides, and technical docs into folders for targeted RAG retrieval.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="text-xs py-1">
-            {documents.length} Indexed Documents
-          </Badge>
-          <Button size="sm" variant="outline" className="gap-2 text-xs" disabled title="Document upload is not supported by the API yet">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept=".md,.txt,.pdf,.docx,.csv,.json"
+            className="hidden"
+            onChange={(e) => {
+              handleFilesSelected(e.target.files);
+              e.target.value = '';
+            }}
+          />
+          <input
+            ref={zipInputRef}
+            type="file"
+            accept=".zip"
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files?.[0]) zipMut.mutate(e.target.files[0]);
+              e.target.value = '';
+            }}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => zipInputRef.current?.click()}
+            disabled={zipMut.isPending}
+            className="gap-1.5 text-xs"
+          >
+            <FileArchive className="h-3.5 w-3.5" />
+            Import Zip
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploadMut.isPending}
+            className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+          >
             <Upload className="h-3.5 w-3.5" />
-            Upload unavailable
+            {uploadMut.isPending ? 'Uploading...' : 'Upload Documents'}
           </Button>
         </div>
       </div>
 
-      {/* Filter and Search Bar */}
-      <Card>
-        <CardContent className="p-4 space-y-3">
-          <div className="flex flex-col sm:flex-row items-center gap-3">
-            <div className="relative flex-1 w-full">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <Input
-                placeholder="Search knowledge documents or categories..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 h-9 text-xs"
-              />
-            </div>
+      {/* Upload Dropzone & Folder Picker */}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDropzoneActive(true);
+        }}
+        onDragLeave={() => setIsDropzoneActive(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDropzoneActive(false);
+          if (e.dataTransfer.files?.length) handleFilesSelected(e.dataTransfer.files);
+        }}
+        className={`rounded-xl border-2 border-dashed p-4 transition-colors ${
+          isDropzoneActive
+            ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/30'
+            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50'
+        }`}
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5 text-slate-600 dark:text-slate-300">
+            <Upload className="h-4 w-4 text-indigo-500 shrink-0" />
+            <span>
+              Drag &amp; drop <span className="font-medium">.md, .txt, .pdf, .docx, .csv, .json</span> files here (max 10 MB)
+            </span>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-slate-400">Upload to:</span>
+            <select
+              aria-label="Target folder for upload"
+              value={uploadFolderTarget}
+              onChange={(e) => setUploadFolderTarget(e.target.value)}
+              className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs dark:border-slate-800 dark:bg-slate-950"
+            >
+              <option value="">{selectedFolderId !== 'all' ? 'Current folder' : 'General (default)'}</option>
+              {folders.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+            <Input
+              placeholder="Or new company folder (e.g. Tata)"
+              value={uploadNewFolderName}
+              onChange={(e) => setUploadNewFolderName(e.target.value)}
+              className="h-8 w-52 text-xs"
+            />
+          </div>
+        </div>
+      </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800 text-xs">
-            <span className="text-slate-400 mr-2 text-[11px] font-medium">Categories:</span>
-            {categories.map((cat) => (
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>Unable to load knowledge base: {error.message}</span>
+          </div>
+          <Button size="xs" variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {/* Two-Pane Layout: Folder Tree + Files Table */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Left Pane: Folder Tree */}
+        <Card className="lg:col-span-1 h-fit">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Company Folders
+              </span>
               <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-2.5 py-1 rounded-md text-xs transition-colors ${
-                  selectedCategory === cat
-                    ? 'bg-indigo-600 text-white font-medium'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
+                type="button"
+                onClick={() => setShowNewFolderInput((prev) => !prev)}
+                aria-label="New folder"
+                className="rounded p-1 text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950"
+                title="New folder"
+              >
+                <FolderPlus className="h-4 w-4" />
+              </button>
+            </div>
+
+            {showNewFolderInput && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (newFolderName.trim()) createFolderMut.mutate(newFolderName.trim());
+                }}
+                className="flex gap-1.5"
+              >
+                <Input
+                  placeholder="Folder name..."
+                  value={newFolderName}
+                  onChange={(e) => setNewFolderName(e.target.value)}
+                  className="h-8 text-xs"
+                  autoFocus
+                />
+                <Button type="submit" size="xs" className="bg-indigo-600 text-white">
+                  Add
+                </Button>
+              </form>
+            )}
+
+            <div className="space-y-1 text-xs">
+              <button
+                type="button"
+                onClick={() => setSelectedFolderId('all')}
+                className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 transition-colors ${
+                  selectedFolderId === 'all'
+                    ? 'bg-indigo-50 text-indigo-700 font-semibold dark:bg-indigo-950/60 dark:text-indigo-300'
+                    : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900'
                 }`}
               >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Table */}
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
-                <th className="p-3.5 font-semibold">Document</th>
-                <th className="p-3.5 font-semibold">Category</th>
-                <th className="p-3.5 font-semibold">Format</th>
-                <th className="p-3.5 font-semibold">Chunks</th>
-                <th className="p-3.5 font-semibold">Indexed Engine</th>
-                <th className="p-3.5 font-semibold">Status</th>
-                <th className="p-3.5 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-              {isLoading && <tr><td className="p-4" colSpan="5">Loading documents…</td></tr>}
-              {error && <tr><td role="alert" className="p-4 text-rose-600" colSpan="5">Unable to load documents: {error.message}</td></tr>}
-              {filteredDocs.map((doc, idx) => (
-                <tr key={idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40 transition-colors">
-                  <td className="p-3.5 font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-indigo-500 shrink-0" />
-                    <span>{doc.name}</span>
-                  </td>
-                  <td className="p-3.5">
-                    <Badge variant="outline">{doc.category}</Badge>
-                  </td>
-                  <td className="p-3.5 text-slate-600 dark:text-slate-400">
-                    {doc.type}
-                  </td>
-                  <td className="p-3.5 font-mono text-slate-700 dark:text-slate-300">
-                    {doc.chunks ?? '—'} chunks
-                  </td>
-                  <td className="p-3.5 text-slate-600 dark:text-slate-400 text-[11px]">
-                    {doc.store}
-                  </td>
-                  <td className="p-3.5">
-                    <Badge variant="success" dot>
-                      {doc.status}
-                    </Badge>
-                  </td>
-                  <td className="p-3.5 text-right">
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => setInspectedDoc(doc)}
-                      className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700"
-                    >
-                      Inspect Chunks
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
-      {/* Inspect Modal */}
-      {inspectedDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="relative w-full max-w-xl rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-950 p-6 space-y-4">
-            <button
-              onClick={() => setInspectedDoc(null)}
-              className="absolute right-4 top-4 rounded-md p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            <div className="flex items-center gap-2.5">
-              <FileCode className="h-5 w-5 text-indigo-500" />
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  {inspectedDoc.name}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {inspectedDoc.category} • {inspectedDoc.chunks} Indexed Chunks
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-lg bg-slate-50 p-4 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-              <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200 dark:border-slate-800">
-                <span className="font-semibold text-slate-700 dark:text-slate-300">
-                  Sample Chunk (ID: #chunk-01)
+                <span className="flex items-center gap-2">
+                  <FolderGit2 className="h-4 w-4" />
+                  All Documents
                 </span>
                 <Badge variant="outline" className="text-[10px]">
-                  Cosine Similarity Ready
+                  {allDocuments.length}
+                </Badge>
+              </button>
+
+              {folders.map((folder) => {
+                const active = selectedFolderId === folder.id;
+                const isDragTarget = dragOverFolderId === folder.id;
+                return (
+                  <div
+                    key={folder.id}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragOverFolderId(folder.id);
+                    }}
+                    onDragLeave={() => setDragOverFolderId(null)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDragOverFolderId(null);
+                      const docId = e.dataTransfer.getData('text/plain');
+                      if (docId) moveMut.mutate({ docId, folderId: folder.id });
+                    }}
+                    className={`group flex items-center justify-between rounded-lg px-2.5 py-2 transition-colors ${
+                      isDragTarget
+                        ? 'ring-2 ring-indigo-500 bg-indigo-50 dark:bg-indigo-950'
+                        : active
+                        ? 'bg-indigo-50 text-indigo-700 font-semibold dark:bg-indigo-950/60 dark:text-indigo-300'
+                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900'
+                    }`}
+                  >
+                    {renamingFolderId === folder.id ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          renameFolderMut.mutate({ id: folder.id, name: renameValue });
+                        }}
+                        className="flex items-center gap-1 flex-1"
+                      >
+                        <Input
+                          value={renameValue}
+                          onChange={(e) => setRenameValue(e.target.value)}
+                          className="h-7 text-xs"
+                          autoFocus
+                        />
+                        <Button type="submit" size="xs">
+                          OK
+                        </Button>
+                      </form>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedFolderId(folder.id)}
+                          className="flex items-center gap-2 flex-1 min-w-0 text-left"
+                        >
+                          <Folder className="h-4 w-4 shrink-0 text-indigo-500" />
+                          <span className="truncate">{folder.name}</span>
+                        </button>
+                        <div className="flex items-center gap-1">
+                          <Badge variant="outline" className="text-[10px]">
+                            {folder.document_count}
+                          </Badge>
+                          <button
+                            type="button"
+                            aria-label={`Rename ${folder.name}`}
+                            onClick={() => {
+                              setRenamingFolderId(folder.id);
+                              setRenameValue(folder.name);
+                            }}
+                            className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-slate-700"
+                          >
+                            <Edit3 className="h-3 w-3" />
+                          </button>
+                          {canDelete && folder.slug !== 'general' && (
+                            <button
+                              type="button"
+                              aria-label={`Delete ${folder.name}`}
+                              onClick={() => deleteFolderMut.mutate(folder.id)}
+                              className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Right Pane: Search, Filters, Files Table */}
+        <div className="lg:col-span-3 space-y-4">
+          <Card>
+            <CardContent className="p-3.5 flex flex-wrap items-center gap-2.5 text-xs">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <Input
+                  placeholder="Search folders or files..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-9 h-9 text-xs"
+                />
+              </div>
+              <select
+                aria-label="Filter by type"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="h-9 rounded-md border border-slate-200 bg-white px-2.5 dark:border-slate-800 dark:bg-slate-950"
+              >
+                <option value="all">All Types</option>
+                <option value="md">Markdown</option>
+                <option value="pdf">PDF</option>
+                <option value="docx">DOCX</option>
+                <option value="txt">TXT</option>
+                <option value="csv">CSV</option>
+                <option value="json">JSON</option>
+              </select>
+              <select
+                aria-label="Filter by status"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="h-9 rounded-md border border-slate-200 bg-white px-2.5 dark:border-slate-800 dark:bg-slate-950"
+              >
+                <option value="all">All Statuses</option>
+                <option value="indexed">Indexed</option>
+                <option value="processing">Processing</option>
+                <option value="failed">Failed</option>
+              </select>
+              <select
+                aria-label="Sort documents"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="h-9 rounded-md border border-slate-200 bg-white px-2.5 dark:border-slate-800 dark:bg-slate-950"
+              >
+                <option value="name">Sort: Name</option>
+                <option value="size">Sort: Size</option>
+                <option value="date">Sort: Date</option>
+              </select>
+            </CardContent>
+          </Card>
+
+          <Card className="overflow-hidden">
+            {isLoading ? (
+              <div className="p-6 space-y-3">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+                      <th className="p-3.5 font-semibold">Document</th>
+                      <th className="p-3.5 font-semibold">Folder</th>
+                      <th className="p-3.5 font-semibold">Size</th>
+                      <th className="p-3.5 font-semibold">Chunks</th>
+                      <th className="p-3.5 font-semibold">Status</th>
+                      <th className="p-3.5 font-semibold text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                    {visibleDocuments.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="p-8 text-center text-slate-500">
+                          <div className="space-y-2">
+                            <p>No documents in this view.</p>
+                            <Button
+                              size="xs"
+                              variant="outline"
+                              onClick={() => fileInputRef.current?.click()}
+                            >
+                              Upload documents
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : (
+                      visibleDocuments.map((doc) => (
+                        <tr
+                          key={doc.id}
+                          draggable
+                          onDragStart={(e) => e.dataTransfer.setData('text/plain', doc.id)}
+                          className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40 transition-colors"
+                        >
+                          <td className="p-3.5 font-semibold text-slate-900 dark:text-slate-100">
+                            <div className="flex items-center gap-2">
+                              <FileText className="h-4 w-4 text-indigo-500 shrink-0" />
+                              <span className="truncate max-w-[200px]">{doc.filename}</span>
+                              {doc.version > 1 && (
+                                <Badge variant="outline" className="text-[10px]">
+                                  v{doc.version}
+                                </Badge>
+                              )}
+                            </div>
+                          </td>
+                          <td className="p-3.5 text-slate-600 dark:text-slate-400">
+                            <Badge variant="secondary" className="text-[10px]">
+                              {doc.folder_name || 'General'}
+                            </Badge>
+                          </td>
+                          <td className="p-3.5 font-mono text-slate-600 dark:text-slate-400">
+                            {doc.size_bytes} B
+                          </td>
+                          <td className="p-3.5 font-mono text-slate-700 dark:text-slate-300">
+                            {doc.chunk_count}
+                          </td>
+                          <td className="p-3.5" title={doc.error || ''}>
+                            {statusBadge(doc.status)}
+                          </td>
+                          <td className="p-3.5 text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                size="xs"
+                                variant="ghost"
+                                onClick={() => setPreviewDoc(doc)}
+                                title="Preview content"
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                size="xs"
+                                variant="outline"
+                                onClick={() => setInspectedDoc(doc)}
+                                className="gap-1 text-[11px]"
+                              >
+                                <Layers className="h-3 w-3" />
+                                Chunks
+                              </Button>
+                              <Button
+                                size="xs"
+                                variant="ghost"
+                                onClick={() => documentService.downloadDocument(doc.id, doc.filename)}
+                                title="Download"
+                              >
+                                <Download className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                size="xs"
+                                variant="ghost"
+                                onClick={() => reindexMut.mutate(doc.id)}
+                                title="Reindex"
+                              >
+                                <RefreshCw className="h-3.5 w-3.5" />
+                              </Button>
+                              {canDelete && (
+                                <Button
+                                  size="xs"
+                                  variant="ghost"
+                                  onClick={() => deleteDocMut.mutate(doc.id)}
+                                  title="Delete document"
+                                  className="text-rose-600 hover:text-rose-700"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </div>
+      </div>
+
+      {/* Inspect Chunks Drawer */}
+      {inspectedDoc && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Chunks for ${inspectedDoc.filename}`}
+            className="w-full max-w-xl bg-white dark:bg-slate-950 border-l border-slate-200 dark:border-slate-800 h-full flex flex-col shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 p-4">
+              <div className="flex items-center gap-2 min-w-0">
+                <Layers className="h-4 w-4 text-indigo-500 shrink-0" />
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                  {inspectedDoc.filename}
+                </h3>
+                <Badge variant="outline" className="text-[10px]">
+                  {chunksData?.total ?? 0} chunks
                 </Badge>
               </div>
-              <pre className="font-mono text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
-                <p className="text-sm text-slate-600 dark:text-slate-300">Document content preview is not provided by the API.</p>
-              </pre>
+              <button
+                type="button"
+                onClick={() => setInspectedDoc(null)}
+                aria-label="Close chunk viewer"
+                className="rounded-md p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+              {chunksLoading ? (
+                <Skeleton className="h-24 w-full" />
+              ) : (
+                (chunksData?.chunks || []).map((chunk) => (
+                  <div
+                    key={chunk.chunk_id}
+                    className="rounded-lg border border-slate-200 dark:border-slate-800 p-3.5 space-y-1.5 bg-slate-50/50 dark:bg-slate-900/40"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                        {chunk.section || `Chunk ${chunk.chunk_index + 1}`}
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-400">
+                        {chunk.char_count} chars
+                      </span>
+                    </div>
+                    <p className="text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
+                      {chunk.content}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
-            <div className="flex items-center justify-between pt-2">
-              <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                <Layers className="h-3.5 w-3.5 text-indigo-500" />
-                <span>Indexed in <code className="font-mono text-[11px]">InMemoryDocumentStore</code></span>
-              </div>
-              <Button size="sm" variant="outline" onClick={() => setInspectedDoc(null)} className="text-xs">
-                Close
-              </Button>
+      {/* Preview Drawer */}
+      {previewDoc && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Preview ${previewDoc.filename}`}
+            className="w-full max-w-xl bg-white dark:bg-slate-950 border-l border-slate-200 dark:border-slate-800 h-full flex flex-col shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 p-4">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                {previewDoc.filename}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPreviewDoc(null)}
+                aria-label="Close preview"
+                className="rounded-md p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 text-xs whitespace-pre-wrap text-slate-700 dark:text-slate-300 leading-relaxed">
+              {contentLoading ? <Skeleton className="h-40 w-full" /> : contentData?.content || ''}
             </div>
           </div>
         </div>

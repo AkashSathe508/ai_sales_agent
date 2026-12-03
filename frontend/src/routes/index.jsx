@@ -1,41 +1,50 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
+import { ProtectedRoute } from '@/routes/ProtectedRoute';
+import { Skeleton } from '@/components/ui/skeleton';
 
-import { Dashboard } from '@/pages/Dashboard';
-import { Workspace } from '@/pages/Workspace';
-import { Leads } from '@/pages/Leads';
-import { LeadDetails } from '@/pages/LeadDetails';
-import { Customers } from '@/pages/Customers';
-import { CustomerDetails } from '@/pages/CustomerDetails';
-import { Intelligence } from '@/pages/Intelligence';
-import { Proposals } from '@/pages/Proposals';
-import { ProposalDetails } from '@/pages/ProposalDetails';
-import { Approvals } from '@/pages/Approvals';
-import { Documents } from '@/pages/Documents';
-import { Activities } from '@/pages/Activities';
-import { Settings } from '@/pages/Settings';
+const Login = lazy(() => import('@/pages/Login').then((m) => ({ default: m.Login })));
+const Register = lazy(() => import('@/pages/Register').then((m) => ({ default: m.Register })));
+const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })));
+const Workspace = lazy(() => import('@/pages/Workspace').then((m) => ({ default: m.Workspace })));
+const Leads = lazy(() => import('@/pages/Leads').then((m) => ({ default: m.Leads })));
+const Proposals = lazy(() => import('@/pages/Proposals').then((m) => ({ default: m.Proposals })));
+const ProposalDetails = lazy(() =>
+  import('@/pages/ProposalDetails').then((m) => ({ default: m.ProposalDetails }))
+);
+const Documents = lazy(() => import('@/pages/Documents').then((m) => ({ default: m.Documents })));
+const Settings = lazy(() => import('@/pages/Settings').then((m) => ({ default: m.Settings })));
+
+function RouteFallback() {
+  return (
+    <div className="space-y-4 p-4">
+      <Skeleton className="h-10 w-64" />
+      <Skeleton className="h-40 w-full" />
+    </div>
+  );
+}
 
 export function AppRoutes() {
   return (
-    <Routes>
-      <Route element={<DashboardLayout />}>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/workspace" element={<Workspace />} />
-        <Route path="/leads" element={<Leads />} />
-        <Route path="/leads/:id" element={<LeadDetails />} />
-        <Route path="/customers" element={<Customers />} />
-        <Route path="/customers/:id" element={<CustomerDetails />} />
-        <Route path="/intelligence" element={<Intelligence />} />
-        <Route path="/proposals" element={<Proposals />} />
-        <Route path="/proposals/:id" element={<ProposalDetails />} />
-        <Route path="/approvals" element={<Approvals />} />
-        <Route path="/documents" element={<Documents />} />
-        <Route path="/activities" element={<Activities />} />
-        <Route path="/settings" element={<Settings />} />
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/workspace" element={<Workspace />} />
+            <Route path="/leads" element={<Leads />} />
+            <Route path="/proposals" element={<Proposals />} />
+            <Route path="/proposals/:id" element={<ProposalDetails />} />
+            <Route path="/knowledge" element={<Documents />} />
+            <Route path="/documents" element={<Navigate to="/knowledge" replace />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Route>
+      </Routes>
+    </Suspense>
   );
 }

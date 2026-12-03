@@ -72,3 +72,24 @@ async def test_end_to_end_rag_tool():
     # Every chunk has valid evidence_id
     assert all(ev.evidence_id.startswith("ev_") for ev in data["evidence"])
     assert data["evaluation"] is not None
+
+
+@pytest.mark.asyncio
+async def test_offline_embeddings_never_call_litellm(monkeypatch):
+    import litellm
+    from app.config.settings import get_settings
+    from app.rag.embeddings import MockEmbeddingService, create_embedding_service
+
+    monkeypatch.setenv("GOOGLE_API_KEY", "your_google_api_key_here")
+    monkeypatch.setenv("RAG_STORAGE_BACKEND", "memory")
+    get_settings.cache_clear()
+
+    def fail_embedding(*args, **kwargs):
+        raise AssertionError("LiteLLM embedding should not be called in offline mode")
+
+    monkeypatch.setattr(litellm, "aembedding", fail_embedding)
+    svc = create_embedding_service()
+    assert isinstance(svc, MockEmbeddingService)
+    vec = await svc.embed_query("sales reporting")
+    assert len(vec) == svc.dimension
+    get_settings.cache_clear()

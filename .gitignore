@@ -19,4 +19,12 @@ env/
 .coverage
 htmlcov/
 *.log
+data/presentations/
+data/uploads/
+data/company_documents/
+*.db
+*.sqlite
+*.pptx
+test-results/
+playwright-report/
 

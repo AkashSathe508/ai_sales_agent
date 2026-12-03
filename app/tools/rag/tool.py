@@ -45,6 +45,8 @@ class RAGTool:
         limit: int = 5,
         min_relevance: float = 0.0,
         run_self_rag: bool = True,
+        organization_id: str | None = None,
+        company_hint: str | None = None,
     ) -> ToolResult:
         """
         Execute full RAG pipeline returning validated evidence.
@@ -66,26 +68,48 @@ class RAGTool:
         logger.info("RAG Tool search initiated", tool_call_id=call_id, query=query[:80])
 
         try:
-            # 1. Hybrid Search (Semantic + Lexical + RRF + Reranker)
-            chunks: list[RetrievedChunk] = await self._search_service.search(
-                query=query,
-                limit=limit,
-            )
+            org_evidence: list[Evidence] = []
+            if organization_id:
+                from app.knowledge.service import knowledge_service
 
-            # Filter by relevance threshold if needed
-            if min_relevance > 0.0:
-                chunks = [c for c in chunks if c.score >= min_relevance]
+                org_evidence = knowledge_service.search_org_knowledge(
+                    query=query,
+                    organization_id=organization_id,
+                    company_hint=company_hint,
+                    limit=limit,
+                )
 
-            # 2. Self-RAG Quality Gate
-            evaluation: EvidenceEvaluation | None = None
-            if run_self_rag:
-                evaluation = await self._evaluator.evaluate(query=query, chunks=chunks)
+            if org_evidence:
+                evidence_list = org_evidence
+                evaluation = EvidenceEvaluation(
+                    relevant=True,
+                    sufficient=True,
+                    recommended_action=EvidenceAction.ACCEPT,
+                    confidence=max(ev.relevance_score for ev in org_evidence),
+                    reasoning="Retrieved tenant-scoped knowledge base chunks.",
+                )
+                chunks = []
+            else:
+                # 1. Hybrid Search (Semantic + Lexical + RRF + Reranker)
+                chunks = await self._search_service.search(
+                    query=query,
+                    limit=limit,
+                )
 
-            # 3. Convert accepted chunks to Evidence schemas
-            evidence_list: list[Evidence] = [
-                c.to_evidence() for c in chunks
-                if evaluation is None or evaluation.sufficient
-            ]
+                # Filter by relevance threshold if needed
+                if min_relevance > 0.0:
+                    chunks = [c for c in chunks if c.score >= min_relevance]
+
+                # 2. Self-RAG Quality Gate
+                evaluation = None
+                if run_self_rag:
+                    evaluation = await self._evaluator.evaluate(query=query, chunks=chunks)
+
+                # 3. Convert accepted chunks to Evidence schemas
+                evidence_list = [
+                    c.to_evidence() for c in chunks
+                    if evaluation is None or evaluation.sufficient
+                ]
 
             latency_ms = (time.time() - start) * 1000
             tool_calls_total.labels(tool_name=TOOL_NAME, agent="rag", status="success").inc()
@@ -94,7 +118,7 @@ class RAGTool:
             result_data = {
                 "evidence": evidence_list,
                 "evaluation": evaluation,
-                "chunks_count": len(chunks),
+                "chunks_count": len(evidence_list) if org_evidence else len(chunks),
                 "is_sufficient": evaluation.sufficient if evaluation else True,
             }
 

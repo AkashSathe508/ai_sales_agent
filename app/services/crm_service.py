@@ -13,7 +13,7 @@ This service:
 from __future__ import annotations
 
 from app.database.repositories.crm_repository import CRMRepositoryProtocol
-from app.database.repositories.mock_crm_adapter import MockCRMAdapter
+from app.database.repositories.sql_crm_repository import SQLCRMRepository
 from app.exceptions import CRMNotFoundError, CRMAccessError
 from app.observability.logging import get_logger
 from app.schemas import (
@@ -33,7 +33,7 @@ _DEFAULT_ADAPTER: CRMRepositoryProtocol | None = None
 def get_default_crm_adapter() -> CRMRepositoryProtocol:
     global _DEFAULT_ADAPTER
     if _DEFAULT_ADAPTER is None:
-        _DEFAULT_ADAPTER = MockCRMAdapter()
+        _DEFAULT_ADAPTER = SQLCRMRepository()
     return _DEFAULT_ADAPTER
 
 
@@ -115,20 +115,29 @@ class CRMService:
 
         # Try to find associated deal
         deal: DealData | None = None
-        try:
-            from app.database.repositories.mock_crm_adapter import _SEED_DEALS
-            for deal_data in _SEED_DEALS.values():
-                if deal_data.get("lead_id") == lead_id:
-                    deal = DealData(**deal_data)
-                    break
-        except Exception:
-            pass
+        if hasattr(self._repo, "get_deal_for_lead"):
+            deal = await self._repo.get_deal_for_lead(lead_id, organization_id)
 
         return CRMData(
             lead=lead,
             deal=deal,
             interactions=interactions,
         )
+
+    async def list_leads(self, organization_id: str) -> list[LeadData]:
+        if hasattr(self._repo, "list_leads"):
+            return await self._repo.list_leads(organization_id)
+        return []
+
+    async def list_customers(self, organization_id: str) -> list[CustomerData]:
+        if hasattr(self._repo, "list_customers"):
+            return await self._repo.list_customers(organization_id)
+        return []
+
+    async def create_lead(self, organization_id: str, payload: dict) -> LeadData:
+        if hasattr(self._repo, "create_lead"):
+            return await self._repo.create_lead(organization_id, payload)
+        raise RuntimeError("CRM repository does not support creating leads")
 
     async def update_lead(
         self, lead_id: str, organization_id: str, updates: dict

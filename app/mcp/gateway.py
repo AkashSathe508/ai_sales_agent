@@ -10,6 +10,7 @@ import asyncio
 import time
 from typing import Any
 
+from app.config.settings import get_settings
 from app.exceptions import MCPConnectionError, MCPError, MCPTimeoutError
 from app.mcp.adapters.presentation_adapter import (
     LocalPresentationAdapter,
@@ -33,7 +34,12 @@ class MCPGateway:
         presentation_adapter: PresentationAdapterProtocol | None = None,
         timeout_seconds: float = 10.0,
     ) -> None:
-        self._presentation = presentation_adapter or LocalPresentationAdapter()
+        if presentation_adapter is not None:
+            self._presentation = presentation_adapter
+        elif get_settings().mcp.use_mock:
+            self._presentation = MockPresentationAdapter()
+        else:
+            self._presentation = LocalPresentationAdapter()
         self._timeout = timeout_seconds
 
     async def call_tool(

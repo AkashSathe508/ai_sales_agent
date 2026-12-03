@@ -11,6 +11,9 @@ branch_labels = None
 depends_on = None
 
 def upgrade():
+    if op.get_bind().dialect.name == "sqlite":
+        # SQLite is the local API store and has no PostgreSQL RAG tables.
+        return
     dim = get_settings().rag.embedding_dimensions
     op.execute("CREATE EXTENSION IF NOT EXISTS vector")
     op.create_table("rag_documents",
@@ -49,6 +52,8 @@ def upgrade():
     op.execute("CREATE TRIGGER trg_rag_chunks_search_vector BEFORE INSERT OR UPDATE OF content, metadata ON rag_document_chunks FOR EACH ROW EXECUTE FUNCTION rag_chunks_search_vector_update()")
 
 def downgrade():
+    if op.get_bind().dialect.name == "sqlite":
+        return
     op.execute("DROP TRIGGER IF EXISTS trg_rag_chunks_search_vector ON rag_document_chunks")
     op.execute("DROP FUNCTION IF EXISTS rag_chunks_search_vector_update()")
     op.drop_table("rag_document_chunks")

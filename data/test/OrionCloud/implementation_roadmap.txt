@@ -1,0 +1,15 @@
+ORIONCLOUD SYSTEMS - IMPLEMENTATION & ONBOARDING ROADMAP
+==============================================================
+
+Phase 1 (Weeks 1-2): Security & CRM Integration
+- Enable Okta SAML 2.0 SSO and SCIM role mapping for 60 initial seats.
+- Connect bi-directional Salesforce CRM adapter in read-verified mode.
+- Validate data residency controls and audit log export.
+
+Phase 2 (Weeks 3-4): Knowledge Base & Playbook Ingestion
+- Import OrionCloud battlecards, FinOps pricing tiers, and regional case studies.
+- Calibrate company-scoped RAG retrieval thresholds and citation verification.
+
+Phase 3 (Weeks 5-6): Enablement & Executive Sign-off
+- Train 60 AEs and Solutions Engineers across Austin, London, and Bengaluru.
+- Launch mandatory human-in-the-loop proposal approval gate for discounts above 15%.

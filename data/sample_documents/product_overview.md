@@ -1,7 +1,7 @@
-# SalesFlow Intelligence Platform — Product Overview
+# SalesPilot AI Platform — Product Overview
 
 ## Executive Summary
-SalesFlow Intelligence is an enterprise AI-powered sales execution and revenue intelligence platform. It transforms disparate sales activities, CRM records, and pipeline interactions into real-time actionable insights, automated reporting, and guided deal progression.
+SalesPilot AI is an enterprise AI-powered sales execution and revenue intelligence platform. It transforms disparate sales activities, CRM records, and pipeline interactions into real-time actionable insights, automated reporting, and guided deal progression.
 
 ## Core Capabilities
 - **Automated Sales Reporting**: Real-time sales dashboards, pipeline velocity tracking, and forecast accuracy models. Eliminates manual spreadsheet reporting.

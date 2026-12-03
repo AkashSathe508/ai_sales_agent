@@ -104,8 +104,11 @@ class LiteLLMEmbeddingService:
     ) -> None:
         settings = get_settings()
         configured = settings.rag.embedding_model
-        model_name = configured.removeprefix("models/")
-        self._model = model or (configured if "/" in configured else f"gemini/{model_name}")
+        if configured.startswith("models/"):
+            model_name = configured.removeprefix("models/")
+            self._model = model or f"gemini/{model_name}"
+        else:
+            self._model = model or (configured if "/" in configured else f"gemini/{configured}")
         self._dimension = dimension
         self._api_key = settings.llm.google_api_key
 
@@ -142,7 +145,7 @@ def create_embedding_service(use_mock: bool | None = None) -> EmbeddingServicePr
     """Factory to create the configured embedding service."""
     settings = get_settings()
     if use_mock is None:
-        use_mock = not bool(settings.llm.google_api_key and settings.llm.google_api_key not in {"your_google_api_key_here", "test_key"})
+        use_mock = (not settings.llm.has_valid_google_key) or (settings.rag.storage_backend == "memory")
     if use_mock:
         return MockEmbeddingService(dimension=settings.rag.embedding_dimensions)
     try:

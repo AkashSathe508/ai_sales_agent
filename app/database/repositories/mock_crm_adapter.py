@@ -41,8 +41,8 @@ _SEED_LEADS: dict[str, dict[str, Any]] = {
         "industry": "Financial Services",
         "company_size": "500-1000 employees",
         "annual_revenue": 85_000_000.0,
-        "contact_name": "Sarah Chen",
-        "contact_email": "s.chen@meridianfg.com",
+        "contact_name": "Elena Vance",
+        "contact_email": "e.vance@meridianfg.com",
         "contact_title": "VP of Sales Operations",
         "pain_points": [
             "Manual sales reporting taking 3 days per month per rep",
@@ -120,7 +120,7 @@ _SEED_DEALS: dict[str, dict[str, Any]] = {
         "metadata": {
             "next_step": "Present proposal to CTO and VP Sales",
             "competitors": ["Tableau", "Power BI", "Clari"],
-            "champion": "Sarah Chen",
+            "champion": "Elena Vance",
         },
     },
 }
@@ -131,11 +131,11 @@ _SEED_INTERACTIONS: list[dict[str, Any]] = [
         "type": "meeting",
         "subject": "Discovery Call — Meridian Financial Group",
         "notes": (
-            "Met with Sarah Chen and her team. Key pain points: manual reporting, "
+            "Met with Elena Vance and her team. Key pain points: manual reporting, "
             "no pipeline visibility. They currently spend 3 days/month per rep on "
             "Excel-based reports. Leadership cannot get real-time forecasts. "
             "Budget approved in principle — $150K-$300K range. Timeline: Q1 next year "
-            "due to board mandate. Strong champion in Sarah. Technical evaluator is "
+            "due to board mandate. Strong champion in Elena. Technical evaluator is "
             "CTO James Liu."
         ),
         "occurred_at": "2024-01-15",
@@ -146,7 +146,7 @@ _SEED_INTERACTIONS: list[dict[str, Any]] = [
         "interaction_id": "INT-002",
         "type": "email",
         "subject": "Follow-up: Product Demo Scheduled",
-        "notes": "Confirmed product demo for Jan 22. Sarah forwarded to James Liu (CTO). Decision expected by Feb 15.",
+        "notes": "Confirmed product demo for Jan 22. Elena forwarded to James Liu (CTO). Decision expected by Feb 15.",
         "occurred_at": "2024-01-16",
         "lead_id": "LEAD-001",
         "customer_id": None,

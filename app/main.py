@@ -174,6 +174,8 @@ async def run_agent_workflow(
     organization_id: str = "org_demo",
     user_id: str = "user_demo",
     approve_automatically: bool = False,
+    requested_seats: int | None = None,
+    roi_assumptions: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Main entry point for the agent workflow.
@@ -214,6 +216,8 @@ async def run_agent_workflow(
             "organization_id": organization_id,
             "user_id": user_id,
             "auto_approve": approve_automatically,
+            "requested_seats": requested_seats,
+            "roi_assumptions": roi_assumptions,
             "intent": None,
             "supervisor_decision": None,
             "lead_id": None,
@@ -262,6 +266,81 @@ async def run_agent_workflow(
             "errors": [f"{type(exc).__name__}: {str(exc)}"],
             "warnings": [],
         }
+
+
+async def stream_agent_workflow(
+    query: str,
+    organization_id: str = "org_demo",
+    user_id: str = "user_demo",
+    approve_automatically: bool = False,
+    requested_seats: int | None = None,
+    roi_assumptions: dict[str, Any] | None = None,
+):
+    """Stream LangGraph node updates as (event_type, payload) tuples."""
+    request_id, agent_run_id = initialize_request_context(
+        organization_id=organization_id,
+        user_id=user_id,
+    )
+    yield ("stage", {"stage": "request", "label": "Request accepted", "request_id": request_id, "agent_run_id": agent_run_id})
+
+    try:
+        from app.graph.graph import create_sales_agent_graph
+
+        graph = create_sales_agent_graph()
+        initial_state = {
+            "request_id": request_id,
+            "user_query": query,
+            "organization_id": organization_id,
+            "user_id": user_id,
+            "auto_approve": approve_automatically,
+            "requested_seats": requested_seats,
+            "roi_assumptions": roi_assumptions,
+            "intent": None,
+            "supervisor_decision": None,
+            "lead_id": None,
+            "customer_id": None,
+            "deal_id": None,
+            "crm_data": None,
+            "retrieved_evidence": [],
+            "qualification_result": None,
+            "intelligence_result": None,
+            "roi_result": None,
+            "pricing_result": None,
+            "proposal": None,
+            "presentation_request": None,
+            "approval_state": None,
+            "tool_results": [],
+            "errors": [],
+            "warnings": [],
+            "final_response": None,
+        }
+        config = {"configurable": {"thread_id": request_id}}
+        accumulated: dict[str, Any] = dict(initial_state)
+
+        async for chunk in graph.astream(initial_state, config=config, stream_mode="updates"):
+            for node_name, update in chunk.items():
+                if isinstance(update, dict):
+                    accumulated.update(update)
+                yield ("stage", {"stage": node_name, "label": f"Completed {node_name.replace('_', ' ')}"})
+
+        yield ("complete", {
+            **accumulated,
+            "request_id": request_id,
+            "agent_run_id": agent_run_id,
+        })
+    except Exception as exc:
+        logger.error(
+            "Agent workflow stream failed",
+            error=str(exc),
+            error_type=type(exc).__name__,
+            request_id=request_id,
+        )
+        yield ("complete", {
+            "request_id": request_id,
+            "agent_run_id": agent_run_id,
+            "errors": [f"{type(exc).__name__}: {str(exc)}"],
+            "warnings": [],
+        })
 
 
 @click.command()

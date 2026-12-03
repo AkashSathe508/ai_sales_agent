@@ -2,7 +2,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 from app.config.settings import get_settings
 from app.database.base import Base
-from app.database.models.orm_models import RagDocument, RagDocumentChunk
+import app.database.models.orm_models  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", str(get_settings().database.sqlalchemy_url).replace("%", "%%"))

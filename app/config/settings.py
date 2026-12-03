@@ -30,6 +30,16 @@ class LLMSettings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    @property
+    def has_valid_google_key(self) -> bool:
+        key = (self.google_api_key or "").strip()
+        return bool(key and key not in {"your_google_api_key_here", "test_key", "replace_me"})
+
+    @property
+    def has_valid_groq_key(self) -> bool:
+        key = (self.groq_api_key or "").strip()
+        return bool(key and key not in {"your_groq_api_key_here", "test_key", "replace_me"})
+
 
 class DatabaseSettings(BaseSettings):
     """PostgreSQL / SQLAlchemy configuration."""
@@ -40,6 +50,7 @@ class DatabaseSettings(BaseSettings):
     user: str = Field(default="postgres", alias="POSTGRES_USER")
     password: str = Field(default="replace_me", alias="POSTGRES_PASSWORD", repr=False)
     url: str = Field(default="", alias="DATABASE_URL")
+    sqlite_path: str = Field(default="data/sales_ai.db", alias="SQLITE_DATABASE_PATH")
     pool_size: int = Field(default=10, alias="DATABASE_POOL_SIZE")
     max_overflow: int = Field(default=20, alias="DATABASE_MAX_OVERFLOW")
     echo: bool = Field(default=False, alias="DATABASE_ECHO")
@@ -55,8 +66,7 @@ class DatabaseSettings(BaseSettings):
             if parsed.drivername in {"postgres", "postgresql", "postgresql+asyncpg", "postgresql+psycopg2"}:
                 parsed = parsed.set(drivername="postgresql+psycopg")
             return parsed
-        return URL.create("postgresql+psycopg", username=self.user, password=self.password,
-                          host=self.host, port=self.port, database=self.name)
+        return URL.create("sqlite", database=self.sqlite_path)
 
 
 class RAGSettings(BaseSettings):
@@ -115,6 +125,13 @@ class AppSettings(BaseSettings):
     )
     debug: bool = Field(default=False, alias="DEBUG")
     secret_key: str = Field(default="change_this_in_production", alias="SECRET_KEY")
+    brand_name: str = Field(default="SalesPilot AI", alias="BRAND_NAME")
+    access_token_expire_minutes: int = Field(default=15, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
+    refresh_token_expire_days: int = Field(default=7, alias="REFRESH_TOKEN_EXPIRE_DAYS")
+    storage_backend: Literal["local", "s3"] = Field(default="local", alias="STORAGE_BACKEND")
+    upload_dir: str = Field(default="data/uploads", alias="UPLOAD_DIR")
+    max_upload_size_mb: int = Field(default=10, alias="MAX_UPLOAD_SIZE_MB")
+    s3_bucket: str = Field(default="", alias="S3_BUCKET")
 
     approval_required: bool = Field(default=True, alias="APPROVAL_REQUIRED")
     approval_timeout_seconds: int = Field(

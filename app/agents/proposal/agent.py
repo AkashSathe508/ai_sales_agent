@@ -8,8 +8,11 @@ Ensures all pricing and ROI metrics are verified by tools rather than hallucinat
 """
 from __future__ import annotations
 
+import re
 import time
 from typing import Any
+
+from app.config.settings import get_settings
 
 from app.agents.proposal.prompts import PROPOSAL_SYSTEM_PROMPT, PROPOSAL_USER_PROMPT
 from app.exceptions import AgentError
@@ -37,6 +40,44 @@ logger = get_logger(__name__)
 AGENT_NAME = "proposal"
 
 
+def extract_deal_params(query: str, company_size: str | None = None) -> dict[str, Any]:
+    """Deterministically extract seats, contract term (years), and optional budget from query/CRM."""
+    seats: int | None = None
+    m_seats = re.search(
+        r"\b(\d{1,5})\s*(?:seats?|users?|reps?|licenses?|licences?)\b",
+        query,
+        re.IGNORECASE,
+    )
+    if m_seats:
+        seats = max(1, min(10000, int(m_seats.group(1))))
+    elif company_size:
+        nums = [int(n) for n in re.findall(r"\d+", company_size)]
+        if nums:
+            # Estimate sales org ~10% of mid-range company headcount, bounded sensibly
+            approx = sum(nums[:2]) // min(2, len(nums))
+            seats = max(5, min(250, approx // 15 or 10))
+    if seats is None:
+        seats = 20
+
+    term_years = 3
+    m_term = re.search(r"\b(\d{1,2})\s*-?\s*(?:year|yr)s?\b", query, re.IGNORECASE)
+    if m_term:
+        term_years = max(1, min(10, int(m_term.group(1))))
+
+    budget: float | None = None
+    m_budget = re.search(r"\$\s*([\d,]+(?:\.\d+)?)\s*([km])?\b", query, re.IGNORECASE)
+    if m_budget:
+        val = float(m_budget.group(1).replace(",", ""))
+        suffix = (m_budget.group(2) or "").lower()
+        if suffix == "k":
+            val *= 1_000
+        elif suffix == "m":
+            val *= 1_000_000
+        budget = val
+
+    return {"seats": seats, "term_years": term_years, "budget": budget}
+
+
 class ProposalAgent:
     """
     Coordinates enterprise proposal generation across CRM, RAG, Pricing, and ROI tools.
@@ -62,7 +103,9 @@ class ProposalAgent:
         lead_id: str | None = None,
         customer_id: str | None = None,
         organization_id: str = "org-default",
-        requested_seats: int = 20,
+        requested_seats: int | None = None,
+        roi_assumptions: dict[str, Any] | None = None,
+        company_name_hint: str | None = None,
     ) -> Proposal:
         """
         Generate a fully validated proposal for a prospect or existing customer.
@@ -109,7 +152,18 @@ class ProposalAgent:
                         "pain_points": lead.pain_points,
                     }
 
-        company_name = customer_info.get("company_name", "Prospective Enterprise Client")
+        company_name = customer_info.get("company_name") or company_name_hint or "Prospective Enterprise Client"
+        if not customer_info.get("company_name") and company_name_hint:
+            customer_info["company_name"] = company_name_hint
+
+        deal_params = extract_deal_params(query, customer_info.get("company_size"))
+        seats = requested_seats if requested_seats is not None else deal_params["seats"]
+        assumptions_cfg = roi_assumptions or {}
+        hourly_rate = float(assumptions_cfg.get("hourly_rate", 100.0))
+        hours_saved_per_month = float(assumptions_cfg.get("hours_saved_per_month", 10.0))
+        expected_savings_pct = float(assumptions_cfg.get("expected_savings_pct", 0.30))
+        time_period_years = int(assumptions_cfg.get("time_period_years", deal_params["term_years"]))
+
         problem_desc = (
             ", ".join(customer_info.get("pain_points", []))
             if customer_info.get("pain_points")
@@ -120,7 +174,12 @@ class ProposalAgent:
         evidence_list: list[Evidence] = []
         if self._rag:
             rag_query = f"sales reporting product guide implementation {query}"
-            rag_res = await self._rag.search(rag_query, limit=4)
+            rag_res = await self._rag.search(
+                rag_query,
+                limit=4,
+                organization_id=organization_id,
+                company_hint=company_name if (lead_id or company_name_hint) else None,
+            )
             if rag_res.success and rag_res.data:
                 evidence_list = rag_res.data.get("evidence", [])
 
@@ -129,7 +188,7 @@ class ProposalAgent:
         # Subscription software
         sub_res = await self._pricing.get_price(
             product_id="PROD-REP-01",
-            quantity=requested_seats,
+            quantity=seats,
             organization_id=organization_id,
         )
         if sub_res.success and sub_res.data:
@@ -146,17 +205,16 @@ class ProposalAgent:
 
         total_investment = sum(p.total_price for p in pricing_items)
 
-        # 4. Deterministic ROI Calculation
-        # Assume rep cost $120,000 baseline; 20 seats * $120k * 10% reporting time = $240k baseline
+        # 4. Deterministic ROI Calculation driven by explicit assumptions
         annual_ongoing = next((p.total_price for p in pricing_items if p.product_id == "PROD-REP-01"), 24000.0)
         onetime_imp = next((p.total_price for p in pricing_items if p.product_id == "PROD-IMP-01"), 15000.0)
-        baseline_reporting_cost = max(100000.0, requested_seats * 12000.0)
+        baseline_reporting_cost = max(10000.0, seats * hourly_rate * hours_saved_per_month * 12.0)
 
         roi_tool_res = await self._roi.calculate_roi(
             current_cost=baseline_reporting_cost,
-            expected_savings_pct=0.30,
+            expected_savings_pct=expected_savings_pct,
             implementation_cost=onetime_imp,
-            time_period_years=3,
+            time_period_years=time_period_years,
             ongoing_cost=annual_ongoing,
         )
         roi_result: ROIResult | None = roi_tool_res.data if roi_tool_res.success else None
@@ -195,17 +253,23 @@ class ProposalAgent:
             ),
         ]
 
+        if roi_result and roi_result.payback_period_years is not None:
+            payback_months = round(roi_result.payback_period_years * 12.0, 1)
+            payback_benefit = f"Achieve project payback within {payback_months} months of rollout."
+        else:
+            payback_benefit = "Payback period could not be achieved within the modeled horizon."
+
         expected_benefits = [
-            "Recover 4 to 6 hours per week per sales representative by automating manual spreadsheet compilation.",
+            f"Recover {hours_saved_per_month:.0f} hours per month per sales representative by automating manual spreadsheet compilation.",
             "Eliminate reporting latency from 3 business days to real-time automated briefs.",
             "Improve quarterly revenue forecast accuracy with predictive deal velocity modeling.",
-            f"Achieve project payback within {roi_result.payback_period_years if roi_result else '6'} months of rollout.",
+            payback_benefit,
         ]
 
         assumptions = [
-            f"Pricing valid for {requested_seats} user licenses over a 12-month initial term.",
+            f"Pricing valid for {seats} user licenses over a {time_period_years}-year ROI horizon.",
             "Client CRM admin access will be provisioned during Week 1 of implementation.",
-            "ROI modeled using industry standard $120,000/year fully loaded rep compensation.",
+            f"ROI modeled using ${hourly_rate:,.0f}/hour loaded rep rate and {hours_saved_per_month:.0f} hours/month saved per rep ({expected_savings_pct:.0%} efficiency capture).",
         ]
 
         risks = [
@@ -214,20 +278,20 @@ class ProposalAgent:
         ]
 
         # Check if remote LLM key is configured
-        from app.config.settings import get_settings
         settings = get_settings()
+        brand_name = settings.app.brand_name
 
-        if not settings.llm.google_api_key or settings.llm.google_api_key in {"your_google_api_key_here", "test_key", ""}:
+        if not settings.llm.has_valid_google_key:
             # Deterministic construction for offline/test environments
             proposal = Proposal(
                 customer_information=customer_info,
                 executive_summary=(
-                    f"SalesFlow Intelligence proposal for {company_name} to modernize revenue reporting, "
+                    f"{brand_name} proposal for {company_name} to modernize revenue reporting, "
                     f"eliminate spreadsheet administrative overhead, and deliver executive deal visibility."
                 ),
                 customer_problem=f"{company_name} currently experiences: {problem_desc}",
                 proposed_solution=(
-                    f"Deploy SalesFlow Intelligence with Sales Reporting Pro across {requested_seats} user seats, "
+                    f"Deploy {brand_name} with Sales Reporting Pro across {seats} user seats, "
                     "supported by our Enterprise Implementation package to ensure rapid time-to-value."
                 ),
                 solution_components=solution_components,
@@ -275,9 +339,9 @@ class ProposalAgent:
                 logger.error("LLM proposal generation failed, using deterministic construction", error=str(exc))
                 proposal = Proposal(
                     customer_information=customer_info,
-                    executive_summary=f"SalesFlow Intelligence proposal for {company_name}.",
+                    executive_summary=f"{brand_name} proposal for {company_name}.",
                     customer_problem=f"Addressing: {problem_desc}",
-                    proposed_solution=f"Deploy Sales Reporting Pro across {requested_seats} user seats.",
+                    proposed_solution=f"Deploy Sales Reporting Pro across {seats} user seats.",
                     solution_components=solution_components,
                     implementation_plan=implementation_plan,
                     expected_benefits=expected_benefits,

@@ -4,7 +4,6 @@ import {
   FileCheck,
   Target,
   BrainCircuit,
-  TrendingUp,
   DollarSign,
   ShieldCheck,
   AlertTriangle,
@@ -12,13 +11,20 @@ import {
   Download,
   ArrowRight,
   HelpCircle,
-  Clock,
+  Loader2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
-export function StructuredResultCard({ result }) {
+export function StructuredResultCard({
+  result,
+  proposalStatus,
+  onApprove,
+  onDownloadPptx,
+  isApproving = false,
+  isDownloading = false,
+}) {
   const navigate = useNavigate();
 
   if (!result) return null;
@@ -36,16 +42,19 @@ export function StructuredResultCard({ result }) {
 
   // 1. Enterprise Proposal Result
   if (proposal || intent === 'proposal_generation' || intent === 'proposal') {
-    const propId = proposal?.proposal_id || 'PROP-2024-001';
-    const summary =
-      proposal?.executive_summary ||
-      'Nexus AI proposes automated reporting architecture to reclaim 150 hours/month across sales operations.';
+    const propId = proposal?.proposal_id;
+    const summary = proposal?.executive_summary || 'Not available';
     const annualSavings = roi_result?.annual_savings;
     const roiPct = roi_result?.roi_percentage;
-    const payback = roi_result?.payback_period_years
-      ? `${(roi_result.payback_period_years * 12).toFixed(1)} months`
-      : '—';
-    const approvalStatus = approval_state?.status || proposal?.approval_status || 'Pending Approval';
+    const payback =
+      roi_result?.payback_period_years != null
+        ? `${(roi_result.payback_period_years * 12).toFixed(1)} months`
+        : 'Not available';
+    const rawStatus =
+      proposalStatus || approval_state?.status || proposal?.approval_status || 'pending';
+    const normalizedStatus = String(rawStatus).toLowerCase();
+    const isApproved = normalizedStatus === 'approved';
+    const isRejected = normalizedStatus === 'rejected';
 
     return (
       <Card className="overflow-hidden border-indigo-200 dark:border-indigo-900/80 shadow-premium">
@@ -57,38 +66,41 @@ export function StructuredResultCard({ result }) {
               </div>
               <div>
                 <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  Generated Enterprise Proposal
-                  <Badge variant="outline" className="font-mono text-xs">
-                    {propId}
-                  </Badge>
+                  Generated Proposal
+                  {propId && (
+                    <Badge variant="outline" className="font-mono text-xs">
+                      {propId}
+                    </Badge>
+                  )}
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Deterministic ROI Engine • Zero Hallucination Pricing
+                  Deterministic ROI Engine • Catalog Pricing
                 </CardDescription>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
               <Badge
-                variant={approvalStatus === 'Approved' ? 'success' : 'warning'}
-                className="text-xs"
+                variant={isApproved ? 'success' : isRejected ? 'destructive' : 'warning'}
+                className="text-xs capitalize"
               >
-                {approvalStatus}
+                {normalizedStatus}
               </Badge>
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() => navigate(`/proposals/${propId}`)}
-                className="gap-1 text-xs"
-              >
-                Full Proposal <ArrowRight className="h-3 w-3" />
-              </Button>
+              {propId && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  onClick={() => navigate(`/proposals/${propId}`)}
+                  className="gap-1 text-xs"
+                >
+                  Open Detail <ArrowRight className="h-3 w-3" />
+                </Button>
+              )}
             </div>
           </div>
         </div>
 
         <CardContent className="p-5 space-y-4 text-xs">
-          {/* Executive Summary */}
           <div>
             <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-1">
               Executive Summary
@@ -98,17 +110,13 @@ export function StructuredResultCard({ result }) {
             </p>
           </div>
 
-          {/* ROI Metric Highlight Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/40">
               <span className="text-[10px] text-emerald-800 dark:text-emerald-300 font-semibold block">
                 Deterministic ROI
               </span>
               <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 block">
-                {roiPct == null ? '—' : `${roiPct}%`}
-              </span>
-              <span className="text-[10px] text-emerald-700 dark:text-emerald-300">
-                Calculated strictly via roi_tool
+                {roiPct == null ? 'Not available' : `${roiPct}%`}
               </span>
             </div>
 
@@ -117,10 +125,7 @@ export function StructuredResultCard({ result }) {
                 Annual Cost Savings
               </span>
               <span className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-0.5 block">
-                {annualSavings == null ? '—' : `$${annualSavings.toLocaleString()}`}
-              </span>
-              <span className="text-[10px] text-slate-500">
-                Loaded labor cost model
+                {annualSavings == null ? 'Not available' : `$${annualSavings.toLocaleString()}`}
               </span>
             </div>
 
@@ -131,13 +136,9 @@ export function StructuredResultCard({ result }) {
               <span className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-0.5 block">
                 {payback}
               </span>
-              <span className="text-[10px] text-slate-500">
-                Guaranteed adoption timeline
-              </span>
             </div>
           </div>
 
-          {/* Catalog Pricing List */}
           {pricing_result && (
             <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
               <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-2 flex items-center gap-1.5">
@@ -152,10 +153,12 @@ export function StructuredResultCard({ result }) {
                       className="flex items-center justify-between p-2 rounded bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800"
                     >
                       <span className="font-medium text-slate-800 dark:text-slate-200">
-                        {item.product_name || item.name || 'Enterprise License'}
+                        {item.product_name || item.name || 'Not available'}
                       </span>
                       <span className="font-bold text-slate-900 dark:text-slate-100 font-mono">
-                        {item.total_price == null && item.price == null ? '—' : `$${(item.total_price ?? item.price).toLocaleString()}`}{' '}
+                        {item.total_price == null && item.price == null
+                          ? 'Not available'
+                          : `$${(item.total_price ?? item.price).toLocaleString()}`}{' '}
                         {item.currency || 'USD'}
                       </span>
                     </div>
@@ -165,31 +168,59 @@ export function StructuredResultCard({ result }) {
             </div>
           )}
 
-          {/* Action buttons */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
-            <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-emerald-500" />
-              Human approval gate enforced before presentation generation.
+          {/* Inline Approval & PPTX Action Bar */}
+          {propId && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                {isApproved
+                  ? 'Approved — presentation deck ready for download.'
+                  : isRejected
+                  ? 'Proposal was rejected.'
+                  : 'Pending approval before presentation generation.'}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate(`/proposals/${propId}`)}
+                  className="text-xs"
+                >
+                  {isApproved || isRejected ? 'View Proposal' : 'Send for Approval'}
+                </Button>
+                {!isApproved && !isRejected && onApprove && (
+                  <Button
+                    size="sm"
+                    disabled={isApproving}
+                    onClick={() => onApprove(propId)}
+                    className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                  >
+                    {isApproving ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    )}
+                    Approve & Generate PPTX
+                  </Button>
+                )}
+                {isApproved && onDownloadPptx && (
+                  <Button
+                    size="sm"
+                    disabled={isDownloading}
+                    onClick={() => onDownloadPptx(propId)}
+                    className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                  >
+                    {isDownloading ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Download className="h-3.5 w-3.5" />
+                    )}
+                    Download PPTX
+                  </Button>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate('/approvals')}
-                className="text-xs"
-              >
-                Review Approval Gate
-              </Button>
-              <Button
-                size="sm"
-                className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold"
-                onClick={() => navigate(`/proposals/${propId}`)}
-              >
-                <Download className="h-3.5 w-3.5" />
-                Open Presentation Deck
-              </Button>
-            </div>
-          </div>
+          )}
         </CardContent>
       </Card>
     );
@@ -198,9 +229,14 @@ export function StructuredResultCard({ result }) {
   // 2. Lead Qualification Result
   if (qualification_result || intent === 'lead_qualification' || intent === 'qualification') {
     const qual = qualification_result || {};
-    const leadId = qual.lead_id || result.lead_id || 'LEAD-001';
-    const score = qual.qualification_score ?? qual.score ?? (qual.confidence != null ? Math.round(qual.confidence * 100) : null);
-    const recommendation = qual.recommendation || 'No recommendation returned';
+    const leadId = qual.lead_id || result.lead_id || 'Not available';
+    const score =
+      qual.qualification_score ??
+      qual.score ??
+      (qual.confidence != null ? Math.round(qual.confidence * 100) : null);
+    const recommendation = qual.recommendation || 'Not available';
+    const risks = qual.risks || [];
+    const missingInfo = qual.missing_information || [];
 
     return (
       <Card className="overflow-hidden border-amber-200 dark:border-amber-900/60 shadow-premium">
@@ -225,15 +261,15 @@ export function StructuredResultCard({ result }) {
 
             <div className="flex items-center gap-2">
               <Badge variant="success" className="text-xs">
-                Score: {score == null ? '—' : `${score} / 100`}
+                Score: {score == null ? 'Not available' : `${score} / 100`}
               </Badge>
               <Button
                 size="xs"
                 variant="outline"
-                onClick={() => navigate(`/leads/${leadId}`)}
+                onClick={() => navigate('/leads')}
                 className="gap-1 text-xs"
               >
-                Lead Dossier <ArrowRight className="h-3 w-3" />
+                View Leads <ArrowRight className="h-3 w-3" />
               </Button>
             </div>
           </div>
@@ -249,7 +285,6 @@ export function StructuredResultCard({ result }) {
             </span>
           </div>
 
-          {/* Pain Points */}
           {qual.pain_points && qual.pain_points.length > 0 && (
             <div>
               <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-1.5 flex items-center gap-1.5">
@@ -269,34 +304,37 @@ export function StructuredResultCard({ result }) {
             </div>
           )}
 
-          {/* Risks & Missing Information */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
             <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800">
-              <span className="font-semibold text-rose-600 dark:text-rose-400 block mb-1 flex items-center gap-1">
+              <span className="font-semibold text-rose-600 dark:text-rose-400 mb-1 flex items-center gap-1">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Identified Risk Factors
               </span>
-              <ul className="space-y-1 text-slate-600 dark:text-slate-400 text-[11px]">
-                {(qual.risks || ['Tight Q1 timeline requires expedited security review']).map(
-                  (risk, idx) => (
+              {risks.length === 0 ? (
+                <p className="text-[11px] text-slate-500">None reported</p>
+              ) : (
+                <ul className="space-y-1 text-slate-600 dark:text-slate-400 text-[11px]">
+                  {risks.map((risk, idx) => (
                     <li key={idx}>• {risk}</li>
-                  )
-                )}
-              </ul>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800">
-              <span className="font-semibold text-slate-700 dark:text-slate-300 block mb-1 flex items-center gap-1">
+              <span className="font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
                 <HelpCircle className="h-3.5 w-3.5 text-amber-500" />
                 Information Gaps
               </span>
-              <ul className="space-y-1 text-slate-600 dark:text-slate-400 text-[11px]">
-                {(qual.missing_information || ['Exact internal security committee review dates']).map(
-                  (info, idx) => (
+              {missingInfo.length === 0 ? (
+                <p className="text-[11px] text-slate-500">None reported</p>
+              ) : (
+                <ul className="space-y-1 text-slate-600 dark:text-slate-400 text-[11px]">
+                  {missingInfo.map((info, idx) => (
                     <li key={idx}>• {info}</li>
-                  )
-                )}
-              </ul>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         </CardContent>
@@ -304,15 +342,17 @@ export function StructuredResultCard({ result }) {
     );
   }
 
-  // 3. Sales Intelligence Result
+  // 3. Sales Intelligence Result (needs matching, objection playbook, discovery questions, next actions)
   if (intelligence_result || intent === 'sales_intelligence' || intent === 'intelligence') {
     const intel = intelligence_result || {};
     const insights = intel.insights || [];
+    const actions = intel.recommended_actions || [];
+    const docFacts = intel.document_facts || [];
 
     return (
       <Card className="overflow-hidden border-sky-200 dark:border-sky-900/60 shadow-premium">
         <div className="border-b border-sky-100 bg-gradient-to-r from-sky-50/80 via-white to-transparent p-4 dark:border-sky-950 dark:from-sky-950/40 dark:via-slate-900">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-600 text-white shadow-sm">
                 <BrainCircuit className="h-4 w-4" />
@@ -322,40 +362,106 @@ export function StructuredResultCard({ result }) {
                   Sales Intelligence Synthesis
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Synthesized from CRM history & Hybrid RAG documents
+                  Needs matching, objections, discovery & next actions from CRM + Hybrid RAG
                 </CardDescription>
               </div>
             </div>
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() => navigate('/intelligence')}
-              className="gap-1 text-xs"
-            >
-              Full Intelligence <ArrowRight className="h-3 w-3" />
-            </Button>
+            {(intel.lead_id || intel.customer_id) && (
+              <Badge variant="outline" className="font-mono text-xs">
+                {intel.lead_id || intel.customer_id}
+              </Badge>
+            )}
           </div>
         </div>
 
-        <CardContent className="p-5 space-y-3.5 text-xs">
-          <h4 className="font-semibold text-slate-800 dark:text-slate-200">
-            Synthesized Account Insights
-          </h4>
-          <div className="space-y-2">
-            {insights.map((item, idx) => (
-              <div
-                key={idx}
-                className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex items-start gap-2.5"
-              >
-                <Badge variant="outline" className="text-[10px] shrink-0 font-mono mt-0.5">
-                  {item.source_type || 'SOURCE'}
-                </Badge>
-                <span className="text-slate-700 dark:text-slate-300 leading-relaxed">
-                  {item.insight || item.text || item}
-                </span>
+        <CardContent className="p-5 space-y-4 text-xs">
+          {intel.summary && (
+            <div className="p-3 rounded-lg bg-sky-50/60 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-900/40">
+              <span className="text-[10px] text-sky-800 dark:text-sky-300 font-semibold block uppercase mb-1">
+                Executive Synthesis
+              </span>
+              <p className="text-slate-800 dark:text-slate-200 leading-relaxed">{intel.summary}</p>
+            </div>
+          )}
+
+          {insights.length > 0 && (
+            <div>
+              <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-2">
+                Needs Matching & Playbook Insights
+              </h4>
+              <div className="space-y-2">
+                {insights.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 space-y-1.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant="outline" className="text-[10px] font-mono uppercase">
+                          {item.source_type || 'source'}
+                        </Badge>
+                        {item.category && (
+                          <Badge variant="secondary" className="text-[10px]">
+                            {item.category}
+                          </Badge>
+                        )}
+                      </div>
+                      {item.confidence != null && (
+                        <span className="text-[10px] font-mono text-slate-500">
+                          {Math.round(item.confidence * 100)}% confidence
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-slate-800 dark:text-slate-200 font-medium leading-relaxed">
+                      {item.insight || item.text || String(item)}
+                    </p>
+                    {item.reasoning && (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {item.reasoning}
+                      </p>
+                    )}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
+          )}
+
+          {docFacts.length > 0 && (
+            <div>
+              <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+                Grounded Document Facts
+              </h4>
+              <ul className="space-y-1 text-slate-600 dark:text-slate-300">
+                {docFacts.map((fact, idx) => (
+                  <li
+                    key={idx}
+                    className="p-2 rounded bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
+                  >
+                    {fact}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {actions.length > 0 && (
+            <div>
+              <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+                Recommended Next Actions & Discovery
+              </h4>
+              <ul className="space-y-1.5">
+                {actions.map((act, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2 p-2 rounded bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/40 text-slate-800 dark:text-slate-200"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                    <span>{act}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </CardContent>
       </Card>
     );

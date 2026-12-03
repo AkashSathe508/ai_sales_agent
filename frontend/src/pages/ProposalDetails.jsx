@@ -1,436 +1,562 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
-  FileCheck,
-  TrendingUp,
-  DollarSign,
   Download,
-  Edit3,
-  ShieldCheck,
   CheckCircle2,
-  Calendar,
+  XCircle,
   AlertTriangle,
   FileText,
   Clock,
-  Sparkles,
-  Layers,
-  ChevronRight,
+  DollarSign,
+  TrendingUp,
+  Loader2,
+  AlertCircle,
+  Presentation,
+  MessageSquareWarning,
 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-
-import { ProposalROISection } from '@/components/proposals/ProposalROISection';
-import { ProposalPricingTable } from '@/components/proposals/ProposalPricingTable';
-import { ProposalImplementationTimeline } from '@/components/proposals/ProposalImplementationTimeline';
-import { ProposalDraftEditModal } from '@/components/proposals/ProposalDraftEditModal';
-
-// Detailed proposals matching Python backend ProposalAgent
-const PROPOSALS_DB = {
-  'PROP-2024-001': {
-    id: 'PROP-2024-001',
-    customer: 'Meridian Financial Group',
-    leadId: 'LEAD-001',
-    status: 'Ready for Review',
-    approvalStatus: 'Pending',
-    createdAt: '2024-01-18',
-    version: 1,
-    executiveSummary:
-      'Nexus AI proposes to deploy an autonomous sales intelligence and reporting automation architecture for Meridian Financial Group’s 50 sales representatives. By replacing manual Excel spreadsheet consolidation with CRM-grounded automated reporting and executive forecasting, Meridian will reclaim 150 hours per month across sales operations, reduce forecast variance from ±40% to under ±8%, and achieve a deterministic 240% ROI within a 6.5-month payback horizon.',
-    customerProblem:
-      'Meridian sales representatives currently expend an average of 3 working days per month compiling manual sales reports across spreadsheets. Disconnected data sources cause forecast variances exceeding ±40%, hindering board-level strategic planning and leaving executive leadership without real-time visibility into weekly pipeline progression.',
-    proposedSolution:
-      'Deploy the Nexus Enterprise Sales Intelligence Platform with direct bi-directional Salesforce API integration, automated CRM activity hygiene, and deterministic forecasting dashboards. The solution operates headlessly without requiring rep workflow changes, ensuring zero adoption friction while providing leadership with board-ready real-time pipeline clarity.',
-    solutionComponents: [
-      {
-        name: 'Nexus Core Multi-Agent Orchestration Engine',
-        description: 'LangGraph StateGraph supervisor with LiteLLM gateway and SOC2 Type II isolated deployment.',
-        sku: 'PROD-CORE-01',
-      },
-      {
-        name: '50 Enterprise Sales Rep User Licenses',
-        description: 'Automated CRM sync, meeting brief synthesis, and rep reporting automation.',
-        sku: 'PROD-REP-01',
-      },
-      {
-        name: 'Deterministic ROI & Presentation Deck Generator',
-        description: 'Automated ROI modeling and PowerPoint deck compilation via python-pptx adapter.',
-        sku: 'PROD-PPTX-01',
-      },
-    ],
-    expectedBenefits: [
-      'Reclaim 24 hours per month per sales representative (150 hours total team capacity recovered).',
-      'Increase quarterly forecast precision from ±40% to within ±8% for executive board reviews.',
-      '100% automated CRM pipeline hygiene eliminating Friday rep admin overhead.',
-      'Net economic benefit of $576,000 in recovered operational labor in the first year alone.',
-    ],
-    roi: {
-      percentage: '240%',
-      annualSavings: '$576,000 / yr',
-      paybackPeriod: '6.5 months',
-      threeYearBenefit: '$1,488,000',
-      assumptions: [
-        '50 sales representatives with an average loaded labor cost of $125.00/hour.',
-        '24 hours/month saved per representative by automating manual reporting and CRM sync.',
-        'Conservative 65% adoption velocity across the first 60 days of enterprise deployment.',
-        '15% reduction in rep administrative churn based on case study benchmarks.',
-      ],
-    },
-    pricing: [
-      {
-        sku: 'PROD-REP-01',
-        name: 'Nexus Enterprise Platform & 50 Rep Licenses',
-        description: 'Multi-agent orchestration, real-time CRM connector, and executive forecasting.',
-        quantity: 50,
-        unitPrice: '$400 / seat / mo',
-        discount: '0%',
-        totalPrice: '$240,000',
-        frequency: 'Annual',
-        version: 'catalog_v2024.1',
-      },
-      {
-        sku: 'PROD-IMP-01',
-        name: 'Enterprise Onboarding & Salesforce Schema Mapping',
-        description: 'Dedicated solution architect, custom object mapping, and RAG index priming.',
-        quantity: 1,
-        unitPrice: '$25,000 one-time',
-        discount: '0%',
-        totalPrice: '$25,000',
-        frequency: 'One-Time',
-        version: 'catalog_v2024.1',
-      },
-    ],
-    totalInvestment: '$265,000 (First-Year Total)',
-    assumptions: [
-      'Customer will grant read/write OAuth2 API access to existing Salesforce Enterprise instance.',
-      'Client internal security review will conclude within the agreed 14-day expedited review period.',
-      'Loaded labor cost of $125/hour confirmed by VP of Sales Operations Sarah Chen.',
-    ],
-    risks: [
-      'Tight Q1 board deadline requires expedited technical evaluation before mid-February.',
-      'Rep resistance to changes in pipeline reporting (mitigated by headless background operation).',
-    ],
-    evidence: [
-      {
-        title: 'Sales Reporting & Analytics Guide',
-        file: 'sales_reporting_guide.md',
-        chunkId: 'chunk-srg-04',
-        relevanceScore: '96%',
-        excerpt:
-          'Standardizing reporting schemas saves an average of 24 hours per sales rep per month, eliminating manual spreadsheet consolidation and increasing pipeline forecast reliability by 78%.',
-      },
-      {
-        title: 'Enterprise ROI Calculation Framework',
-        file: 'roi_assumptions.md',
-        chunkId: 'chunk-roi-02',
-        relevanceScore: '94%',
-        excerpt:
-          'Financial services sales rep hourly loaded cost standard is $125/hr. A 50-rep team saving 24 hours/month yields $150,000 in monthly recovered productivity ($1.8M gross team capacity).',
-      },
-    ],
-  },
-};
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { proposalService } from '@/services/proposalService';
+import { useToast } from '@/context/ToastContext';
+import { useAuth } from '@/context/AuthContext';
 
 export function ProposalDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { addToast } = useToast();
+  const { user } = useAuth();
+  const canDecide = ['admin', 'manager'].includes((user?.role || '').toLowerCase());
 
-  const proposalId = id || 'PROP-2024-001';
-  const proposal = PROPOSALS_DB[proposalId] || PROPOSALS_DB['PROP-2024-001'];
+  const [reason, setReason] = useState('');
+  const [isDownloading, setIsDownloading] = useState(false);
 
-  const [activeTab, setActiveTab] = useState('summary');
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [downloadNotice, setDownloadNotice] = useState(null);
+  const { data: proposal, isLoading, error, refetch } = useQuery({
+    queryKey: ['proposal', id],
+    queryFn: () => proposalService.getProposalById(id),
+    enabled: Boolean(id),
+  });
 
-  const handleDownloadPPTX = () => {
-    setDownloadNotice('Compiling enterprise PowerPoint (.pptx) deck via python-pptx adapter...');
-    setTimeout(() => setDownloadNotice(null), 3000);
+  const { data: presMeta } = useQuery({
+    queryKey: ['proposal-presentation', id],
+    queryFn: () => proposalService.getPresentationMetadata(id),
+    enabled: Boolean(id) && (proposal?.status || '').toLowerCase() === 'approved',
+    retry: false,
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: () =>
+      proposalService.approveProposal(id, { reason: reason.trim() || 'Approved' }),
+    onSuccess: () => {
+      setReason('');
+      queryClient.invalidateQueries({ queryKey: ['proposal', id] });
+      queryClient.invalidateQueries({ queryKey: ['proposal-presentation', id] });
+      queryClient.invalidateQueries({ queryKey: ['proposals'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      addToast('Proposal approved and 12-slide PPTX presentation generated.');
+    },
+    onError: (err) => {
+      addToast(err.message || 'Approval failed', 'error');
+    },
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: () =>
+      proposalService.rejectProposal(id, reason.trim() || 'Rejected by reviewer'),
+    onSuccess: () => {
+      setReason('');
+      queryClient.invalidateQueries({ queryKey: ['proposal', id] });
+      queryClient.invalidateQueries({ queryKey: ['proposals'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      addToast('Proposal rejected and recorded in approval history.');
+    },
+    onError: (err) => {
+      addToast(err.message || 'Rejection failed', 'error');
+    },
+  });
+
+  const requestChangesMutation = useMutation({
+    mutationFn: () =>
+      proposalService.requestChanges(id, reason.trim() || 'Changes requested'),
+    onSuccess: () => {
+      setReason('');
+      queryClient.invalidateQueries({ queryKey: ['proposal', id] });
+      queryClient.invalidateQueries({ queryKey: ['proposals'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      addToast('Changes requested and logged in approval history.');
+    },
+    onError: (err) => {
+      addToast(err.message || 'Request changes failed', 'error');
+    },
+  });
+
+  const generateDeckMutation = useMutation({
+    mutationFn: () => proposalService.generatePresentation(id),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['proposal-presentation', id] });
+      queryClient.invalidateQueries({ queryKey: ['proposal', id] });
+      addToast(`Generated presentation v${res?.presentation?.version || 1} (${res?.presentation?.slide_count || 12} slides).`);
+    },
+    onError: (err) => {
+      addToast(err.message || 'Presentation generation failed', 'error');
+    },
+  });
+
+  const handleDownload = async () => {
+    setIsDownloading(true);
+    try {
+      await proposalService.downloadPresentation(id);
+      addToast(`Downloaded ${id}.pptx`);
+    } catch (err) {
+      addToast(err.message || 'Unable to download presentation', 'error');
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
-  const handleDownloadDOCX = () => {
-    setDownloadNotice('Exporting structured proposal agreement (.docx) with catalog pricing appendices...');
-    setTimeout(() => setDownloadNotice(null), 3000);
-  };
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    );
+  }
+
+  if (error || !proposal) {
+    return (
+      <div className="space-y-4">
+        <Button variant="ghost" size="sm" onClick={() => navigate('/proposals')} className="gap-1.5 text-xs">
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Proposals
+        </Button>
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error?.message || 'Proposal not found'}</span>
+          </div>
+          <Button size="xs" variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const status = proposal.status || 'Pending';
+  const isApproved = status.toLowerCase() === 'approved';
+  const isRejected = status.toLowerCase() === 'rejected';
+  const roi = proposal.roi;
+  const pricing = proposal.pricing || [];
+  const timeline = proposal.implementation_plan || [];
+  const evidence = proposal.evidence || [];
+  const history = proposal.approvalHistory || [];
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
+        <div className="space-y-1">
+          <button
+            type="button"
             onClick={() => navigate('/proposals')}
-            className="gap-1.5 text-xs"
+            className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Proposals
-          </Button>
-
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                {proposal.customer}
-              </h2>
-              <Badge variant="outline" className="font-mono text-xs">
-                {proposal.id}
-              </Badge>
-              <Badge
-                variant={proposal.approvalStatus === 'Approved' ? 'success' : 'warning'}
-                className="text-xs"
-              >
-                {proposal.approvalStatus}
-              </Badge>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Grounded Enterprise Proposal • Target Lead: {proposal.leadId} • Created: {proposal.createdAt} • Version {proposal.version}
-            </p>
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Proposals
+          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              {proposal.customer || 'Not available'}
+            </h2>
+            <Badge variant="outline" className="font-mono text-xs">
+              {proposal.proposal_id}
+            </Badge>
+            <Badge
+              variant={isApproved ? 'success' : isRejected ? 'destructive' : 'warning'}
+              className="text-xs"
+            >
+              {status}
+            </Badge>
           </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Lead: {proposal.lead_id || 'Not available'} • Run: {proposal.run_id || 'Not available'}
+          </p>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsEditModalOpen(true)}
-            className="gap-1.5 text-xs"
-          >
-            <Edit3 className="h-3.5 w-3.5" />
-            Edit Draft
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate('/approvals')}
-            className="gap-1.5 text-xs text-amber-600 dark:text-amber-400"
-          >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Approval Gate
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleDownloadDOCX}
-            className="gap-1.5 text-xs"
-          >
-            <FileText className="h-3.5 w-3.5" />
-            Export DOCX
-          </Button>
-
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {isApproved && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={generateDeckMutation.isPending}
+              onClick={() => generateDeckMutation.mutate()}
+              className="gap-1.5 text-xs"
+            >
+              {generateDeckMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Presentation className="h-3.5 w-3.5" />
+              )}
+              {presMeta?.latest ? `Regenerate (v${presMeta.latest.version + 1})` : 'Generate Deck'}
+            </Button>
+          )}
           <Button
             size="sm"
-            onClick={handleDownloadPPTX}
-            className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold shadow-sm"
+            disabled={!isApproved || isDownloading}
+            onClick={handleDownload}
+            className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
           >
-            <Download className="h-3.5 w-3.5" />
+            {isDownloading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
             Download PPTX
           </Button>
         </div>
       </div>
 
-      {/* Notice Banner */}
-      {downloadNotice && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-xs text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300 flex items-center justify-between animate-in fade-in-50 duration-200">
-          <div className="flex items-center gap-2">
-            <Download className="h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-            <span>{downloadNotice}</span>
-          </div>
-          <Badge variant="outline" className="text-[10px]">
-            Presentation Adapter Triggered
-          </Badge>
-        </div>
-      )}
-
-      {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 text-xs">
-        {[
-          { id: 'summary', label: 'Executive Summary & Architecture' },
-          { id: 'roi', label: 'Deterministic ROI Engine' },
-          { id: 'pricing', label: 'Catalog Pricing' },
-          { id: 'implementation', label: 'Implementation Plan (8 Weeks)' },
-          { id: 'evidence', label: `Supporting Evidence (${proposal.evidence.length})` },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${
-              activeTab === tab.id
-                ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 font-semibold'
-                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Tab 1: Summary & Problem/Solution */}
-      {activeTab === 'summary' && (
-        <div className="space-y-6">
-          {/* Executive Summary Card */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm">Executive Summary</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-900/50 p-4 rounded-xl border border-slate-200/80 dark:border-slate-800">
-                {proposal.executiveSummary}
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Problem & Solution Comparison */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4" />
-                  Client Problem & Bottlenecks
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                  {proposal.customerProblem}
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4" />
-                  Proposed Autonomous Architecture
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                  {proposal.proposedSolution}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Solution Components Grid */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <Layers className="h-4 w-4 text-indigo-500" />
-                Solution Architecture Components
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                {proposal.solutionComponents.map((comp, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3.5 rounded-xl border border-slate-200/90 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-900/60 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-slate-900 dark:text-slate-100">
-                        {comp.name}
-                      </span>
-                    </div>
-                    <Badge variant="outline" className="font-mono text-[10px]">
-                      {comp.sku}
-                    </Badge>
-                    <p className="text-slate-600 dark:text-slate-400 text-[11px] leading-relaxed pt-1">
-                      {comp.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Expected Benefits Checklist */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-emerald-500" />
-                Audited Business Outcomes & ROI Impact
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                {proposal.expectedBenefits.map((benefit, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3 rounded-lg border border-emerald-100 bg-emerald-50/30 dark:border-emerald-900/30 dark:bg-emerald-950/20 flex items-start gap-2.5 text-slate-800 dark:text-slate-200"
-                  >
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                    <span>{benefit}</span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* Tab 2: Deterministic ROI */}
-      {activeTab === 'roi' && <ProposalROISection roi={proposal.roi} />}
-
-      {/* Tab 3: Catalog Pricing */}
-      {activeTab === 'pricing' && (
-        <ProposalPricingTable
-          items={proposal.pricing}
-          totalInvestment={proposal.totalInvestment}
-        />
-      )}
-
-      {/* Tab 4: Implementation Schedule */}
-      {activeTab === 'implementation' && <ProposalImplementationTimeline />}
-
-      {/* Tab 5: Grounded Evidence */}
-      {activeTab === 'evidence' && (
+      {/* Presentation Deck Outline */}
+      {isApproved && presMeta?.latest && (
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <FileText className="h-4 w-4 text-indigo-500" />
-              Traceable Document Citations
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Every fact, labor assumption, and efficiency multiplier is grounded in verified documentation
-            </CardDescription>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                <Presentation className="h-4 w-4 text-indigo-500" />
+                Presentation Deck Outline
+              </CardTitle>
+              <Badge variant="outline" className="text-[11px] font-mono">
+                v{presMeta.latest.version} • {presMeta.latest.slide_count} slides •{' '}
+                {Math.round((presMeta.latest.size_bytes || 0) / 1024)} KB
+              </Badge>
+            </div>
           </CardHeader>
-          <CardContent className="space-y-3 text-xs">
-            {proposal.evidence.map((ev, idx) => (
-              <div
-                key={idx}
-                className="p-3.5 rounded-xl border border-slate-200/90 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-900/40 space-y-2"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-900 dark:text-slate-100">
-                    {ev.title}
+          <CardContent>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+              {(presMeta.latest.slide_titles || []).map((title, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2 bg-slate-50/60 dark:bg-slate-900/40"
+                >
+                  <span className="font-mono text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
+                    {String(idx + 1).padStart(2, '0')}
                   </span>
-                  <Badge variant="outline" className="font-mono text-[10px]">
-                    {ev.chunkId}
-                  </Badge>
+                  <span className="truncate text-slate-700 dark:text-slate-200">{title}</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80 italic text-slate-700 dark:text-slate-300">
-                  "{ev.excerpt}"
-                </div>
-                <div className="text-[10px] text-slate-400 font-mono">
-                  File: data/sample_documents/{ev.file} • Match Score: {ev.relevanceScore}
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </CardContent>
         </Card>
       )}
 
-      {/* Draft Edit Modal */}
-      <ProposalDraftEditModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        proposal={proposal}
-        onSave={(updated) => {
-          proposal.executiveSummary = updated.executiveSummary;
-        }}
-      />
+      {/* Approve / Reject / Request Changes Panel */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-semibold">Approval Gate</CardTitle>
+          <CardDescription className="text-xs">
+            Approving records an audit entry and generates the PowerPoint presentation deck.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {!isApproved && !isRejected && canDecide && (
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <Input
+                placeholder="Optional review notes or rejection reason..."
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                className="text-xs h-9 flex-1"
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  disabled={approveMutation.isPending || rejectMutation.isPending || requestChangesMutation.isPending}
+                  onClick={() => approveMutation.mutate()}
+                  className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Approve &amp; Generate PPTX
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={approveMutation.isPending || rejectMutation.isPending || requestChangesMutation.isPending}
+                  onClick={() => requestChangesMutation.mutate()}
+                  className="gap-1.5 text-xs"
+                >
+                  <MessageSquareWarning className="h-3.5 w-3.5" />
+                  Request Changes
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={approveMutation.isPending || rejectMutation.isPending || requestChangesMutation.isPending}
+                  onClick={() => rejectMutation.mutate()}
+                  className="gap-1.5 text-xs"
+                >
+                  <XCircle className="h-3.5 w-3.5" />
+                  Reject
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {history.length === 0 ? (
+            <p className="text-xs text-slate-500">No approval decisions recorded yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {history.map((h, idx) => (
+                <div
+                  key={idx}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 p-3 text-xs"
+                >
+                  <div className="flex items-center gap-2">
+                    <Badge
+                      variant={h.action === 'approved' ? 'success' : 'destructive'}
+                      className="text-[10px] capitalize"
+                    >
+                      {h.action}
+                    </Badge>
+                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                      {h.reviewer}
+                    </span>
+                    {h.reason && <span className="text-slate-500">— {h.reason}</span>}
+                  </div>
+                  <span className="text-[11px] text-slate-400">
+                    {h.timestamp ? new Date(h.timestamp).toLocaleString() : 'Not available'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Executive Summary & Solution */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold">Executive Summary</CardTitle>
+          </CardHeader>
+          <CardContent className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed space-y-3">
+            <p>{proposal.executive_summary || 'Not available'}</p>
+            <div>
+              <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1">
+                Customer Problem
+              </span>
+              <p>{proposal.customer_problem || 'Not available'}</p>
+            </div>
+            <div>
+              <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1">
+                Proposed Solution
+              </span>
+              <p>{proposal.proposed_solution || 'Not available'}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ROI Section */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+              <TrendingUp className="h-4 w-4 text-emerald-500" />
+              Deterministic ROI
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-xs">
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                <span className="text-[10px] text-slate-400 block">ROI %</span>
+                <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
+                  {roi?.roi_percentage != null ? `${roi.roi_percentage}%` : 'Not available'}
+                </span>
+              </div>
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                <span className="text-[10px] text-slate-400 block">Annual Savings</span>
+                <span className="text-lg font-bold text-slate-900 dark:text-white">
+                  {roi?.annual_savings != null
+                    ? `$${roi.annual_savings.toLocaleString()}`
+                    : 'Not available'}
+                </span>
+              </div>
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                <span className="text-[10px] text-slate-400 block">Payback</span>
+                <span className="text-lg font-bold text-slate-900 dark:text-white">
+                  {roi?.payback_period_years != null
+                    ? `${(roi.payback_period_years * 12).toFixed(1)} mo`
+                    : 'Not available'}
+                </span>
+              </div>
+            </div>
+
+            {proposal.expected_benefits?.length > 0 && (
+              <div>
+                <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1.5">
+                  Expected Benefits
+                </span>
+                <ul className="space-y-1 text-slate-600 dark:text-slate-300">
+                  {proposal.expected_benefits.map((b, i) => (
+                    <li key={i}>• {b}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Pricing Table */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+            <DollarSign className="h-4 w-4 text-indigo-500" />
+            Catalog Pricing
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {pricing.length === 0 ? (
+            <p className="text-xs text-slate-500">Not available</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                    <th className="py-2 pr-4">Product</th>
+                    <th className="py-2 pr-4">Qty</th>
+                    <th className="py-2 pr-4">Unit Price</th>
+                    <th className="py-2 pr-4">Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {pricing.map((item, idx) => (
+                    <tr key={idx}>
+                      <td className="py-2.5 pr-4 font-medium text-slate-900 dark:text-slate-100">
+                        {item.product_name || item.name || 'Not available'}
+                      </td>
+                      <td className="py-2.5 pr-4">{item.quantity ?? 'Not available'}</td>
+                      <td className="py-2.5 pr-4 font-mono">
+                        {item.unit_price != null ? `$${item.unit_price.toLocaleString()}` : 'Not available'}
+                      </td>
+                      <td className="py-2.5 pr-4 font-mono font-semibold">
+                        {item.total_price != null ? `$${item.total_price.toLocaleString()}` : 'Not available'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Implementation Timeline & Evidence */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+              <Clock className="h-4 w-4 text-indigo-500" />
+              Implementation Timeline
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-xs space-y-2">
+            {timeline.length === 0 ? (
+              <p className="text-slate-500">Not available</p>
+            ) : (
+              timeline.map((step, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-lg border border-slate-200 dark:border-slate-800 p-3"
+                >
+                  <div className="font-semibold text-slate-900 dark:text-slate-100">
+                    {typeof step === 'string' ? step : step.phase || step.title || `Phase ${idx + 1}`}
+                  </div>
+                  {typeof step === 'object' && (step.duration || step.description) && (
+                    <p className="text-slate-500 mt-1">
+                      {[step.duration, step.description].filter(Boolean).join(' — ')}
+                    </p>
+                  )}
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+              <FileText className="h-4 w-4 text-sky-500" />
+              Evidence Citations ({evidence.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-xs space-y-2">
+            {evidence.length === 0 ? (
+              <p className="text-slate-500">No evidence citations recorded.</p>
+            ) : (
+              evidence.map((ev, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-1"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">
+                      {ev.title || ev.source || 'Source'}
+                    </span>
+                    {ev.relevance_score != null && (
+                      <Badge variant="outline" className="text-[10px]">
+                        {Math.round(ev.relevance_score * 100)}%
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-slate-600 dark:text-slate-400">{ev.content}</p>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Assumptions & Risks */}
+      {(proposal.assumptions?.length > 0 || proposal.risks?.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-semibold">Assumptions</CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-slate-600 dark:text-slate-300">
+              <ul className="space-y-1">
+                {(proposal.assumptions || []).map((a, i) => (
+                  <li key={i}>• {a}</li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+                <AlertTriangle className="h-4 w-4 text-amber-500" />
+                Risks
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-slate-600 dark:text-slate-300">
+              <ul className="space-y-1">
+                {(proposal.risks || []).map((r, i) => (
+                  <li key={i}>• {r}</li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

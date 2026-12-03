@@ -1,5 +1,4 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   Sparkles,
   ChevronRight,
@@ -12,9 +11,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
-export function LeadTable({ leads = [], onQualifyWithAI }) {
-  const navigate = useNavigate();
-
+export function LeadTable({ leads = [], onQualifyWithAI, onSelectLead }) {
   if (!leads || leads.length === 0) {
     return (
       <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
@@ -72,7 +69,7 @@ export function LeadTable({ leads = [], onQualifyWithAI }) {
             <tr
               key={lead.id}
               className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors cursor-pointer group"
-              onClick={() => navigate(`/leads/${lead.id}`)}
+              onClick={() => onSelectLead?.(lead.id)}
             >
               <td className="p-3.5 font-mono font-medium text-indigo-600 dark:text-indigo-400">
                 {lead.id}
@@ -136,7 +133,7 @@ export function LeadTable({ leads = [], onQualifyWithAI }) {
                   <Button
                     variant="outline"
                     size="xs"
-                    onClick={() => navigate(`/leads/${lead.id}`)}
+                    onClick={() => onSelectLead?.(lead.id)}
                     className="gap-0.5 text-[11px]"
                   >
                     Details <ChevronRight className="h-3 w-3" />

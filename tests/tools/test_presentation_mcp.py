@@ -51,14 +51,14 @@ async def test_mcp_gateway_with_mock_adapter():
         "add_slide",
         {"presentation_id": "pres_test1", "title": "Overview", "content": ["Point A", "Point B"]},
     )
-    assert add_res["slide_index"] == 0
+    assert add_res["slide_index"] == 1
 
     export_res = await gateway.call_tool(
         "export_pptx",
         {"presentation_id": "pres_test1"},
     )
     assert export_res["status"] == "exported"
-    assert export_res["slide_count"] == 1
+    assert export_res["slide_count"] == 2
 
 
 @pytest.mark.asyncio

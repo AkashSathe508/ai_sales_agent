@@ -19,6 +19,10 @@ ALLOWED_MCP_TOOLS: frozenset[str] = frozenset(
         "add_slide",
         "add_title",
         "add_content",
+        "add_table",
+        "add_chart",
+        "add_image",
+        "add_notes",
         "export_pptx",
     ]
 )
@@ -28,6 +32,10 @@ REQUIRED_TOOL_ARGS: dict[str, set[str]] = {
     "add_slide": {"presentation_id", "title"},
     "add_title": {"presentation_id", "title"},
     "add_content": {"presentation_id", "content"},
+    "add_table": {"presentation_id", "title", "headers", "rows"},
+    "add_chart": {"presentation_id", "title", "categories", "series"},
+    "add_image": {"presentation_id", "image_path"},
+    "add_notes": {"presentation_id", "slide_index", "notes"},
     "export_pptx": {"presentation_id"},
 }
 
@@ -37,13 +45,7 @@ class MCPSecurityValidator:
 
     @staticmethod
     def validate_tool_call(tool_name: str, arguments: dict[str, Any]) -> None:
-        """
-        Validate tool name against allowlist and verify argument requirements.
-
-        Raises:
-            MCPNotAllowedError: If tool is not on allowlist
-            MCPValidationError: If arguments are missing or malformed
-        """
+        """Validate tool name against allowlist and verify argument requirements."""
         if tool_name not in ALLOWED_MCP_TOOLS:
             logger.error("Unauthorized MCP tool access attempt", tool_name=tool_name)
             raise MCPNotAllowedError(tool_name)

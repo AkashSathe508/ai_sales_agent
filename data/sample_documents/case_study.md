@@ -7,7 +7,7 @@ Apex Logistics is a national freight and supply chain provider with 120 sales re
 Sales managers spent 15 hours each month collating manual Excel spreadsheets from fragmented CRM records. Deals were stalled without visibility, and quarterly forecast errors exceeded 28%.
 
 ## The Solution
-Apex deployed SalesFlow Intelligence with the automated Sales Reporting module across all regional divisions.
+Apex deployed SalesPilot AI with the automated Sales Reporting module across all regional divisions.
 
 ## Results & Business Impact
 - **Time Savings**: Recovered 5 hours per week per sales rep previously wasted on administrative spreadsheet updates.

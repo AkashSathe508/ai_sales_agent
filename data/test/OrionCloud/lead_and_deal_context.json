@@ -1,0 +1,21 @@
+{
+  "company_name": "OrionCloud Systems Inc.",
+  "industry": "Cloud Infrastructure & FinOps",
+  "company_size": "500-1000 employees",
+  "contact_name": "Marcus Patel",
+  "contact_email": "mpatel@orioncloud-demo.test",
+  "contact_title": "VP of Revenue Operations",
+  "requested_seats": 60,
+  "pain_points": [
+    "12+ hours/week spent manually consolidating forecast spreadsheets",
+    "4.5-day proposal turnaround across pricing and security reviews",
+    "Inconsistent competitive objection handling across 3 regions"
+  ],
+  "top_objections": [
+    "How are pricing figures protected from LLM hallucination?",
+    "Can EU and US teams enforce strict tenant isolation?",
+    "What is the time-to-value for a 60-seat rollout?"
+  ],
+  "budget_range": "$75,000 - $120,000",
+  "timeline": "Q1 rollout (6 weeks)"
+}

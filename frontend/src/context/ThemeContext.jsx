@@ -20,22 +20,32 @@ export function ThemeProvider({ children, defaultTheme = 'dark', storageKey = 'n
 
   useEffect(() => {
     const root = window.document.documentElement;
-    root.classList.remove('light', 'dark');
+    const apply = (mode) => {
+      root.classList.remove('light', 'dark');
+      if (mode === 'system') {
+        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light';
+        root.classList.add(systemTheme);
+      } else {
+        root.classList.add(mode);
+      }
+    };
 
-    if (theme === 'system') {
-      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light';
-      root.classList.add(systemTheme);
-      return;
-    }
-
-    root.classList.add(theme);
+    apply(theme);
     try {
       localStorage.setItem(storageKey, theme);
     } catch {
       // Storage unavailable
     }
+
+    if (theme === 'system') {
+      const mql = window.matchMedia('(prefers-color-scheme: dark)');
+      const onChange = () => apply('system');
+      mql.addEventListener?.('change', onChange);
+      return () => mql.removeEventListener?.('change', onChange);
+    }
+    return undefined;
   }, [theme, storageKey]);
 
   const toggleTheme = () => {

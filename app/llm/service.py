@@ -91,19 +91,23 @@ class LLMService:
         self._timeout = timeout or settings.llm.timeout
         self._max_retries = settings.llm.max_retries
         self._agent_name = agent_name
-        self._api_key = settings.llm.google_api_key
-        self._groq_api_key = settings.llm.groq_api_key
+        self._api_key = (settings.llm.google_api_key or "").strip()
+        self._groq_api_key = (settings.llm.groq_api_key or "").strip()
+        self._has_google_key = settings.llm.has_valid_google_key
+        self._has_groq_key = settings.llm.has_valid_groq_key
+        if not self._has_google_key and not self._has_groq_key:
+            self._max_retries = 0
 
         # Register provider API keys with LiteLLM
-        if self._api_key:
+        if self._has_google_key:
             litellm.api_key = self._api_key
-        if self._groq_api_key:
+        if self._has_groq_key:
             import os
             os.environ.setdefault("GROQ_API_KEY", self._groq_api_key)
 
-        # Build ordered fallback chain: Gemini fallback → Groq (if key is set)
-        self._fallbacks: list[str] = [self._fallback_model]
-        if self._groq_api_key and self._groq_model not in self._fallbacks:
+        # Build ordered fallback chain: Gemini fallback -> Groq (if key is set)
+        self._fallbacks: list[str] = [self._fallback_model] if self._has_google_key else []
+        if self._has_groq_key and self._groq_model not in self._fallbacks:
             self._fallbacks.append(self._groq_model)
 
         # Suppress verbose litellm logs unless DEBUG
@@ -127,6 +131,9 @@ class LLMService:
         Returns:
             LLMResponse with content and usage metadata
         """
+        if not self._has_google_key and not self._has_groq_key:
+            raise LLMError("No valid LLM API key configured; failing fast for offline fallback.")
+
         if system_prompt:
             messages = [{"role": "system", "content": system_prompt}] + messages
 
@@ -219,7 +226,7 @@ class LLMService:
             Validated Pydantic object of type output_schema
         """
         # If no real Google API key is configured, return deterministic mock output
-        if not self._api_key or self._api_key in {"your_google_api_key_here", "test_key", ""}:
+        if not self._has_google_key:
             return self._mock_structured(messages, output_schema)
 
         schema = output_schema.model_json_schema()
@@ -281,19 +288,56 @@ class LLMService:
         last_lower = last_msg.lower()
 
         if name == "SupervisorDecision":
-            if "qualif" in last_lower:
+            import re
+
+            intel_terms = [
+                r"\bcompetit\w*", r"\badvantage\w*", r"\binsight\w*", r"\bobjection\w*",
+                r"\bdiscover\w*", r"\bmarket\b", r"\bcompar\w*", r"\banaly\w*",
+                r"\bbattlecard\w*", r"\bbrief\b", r"\bintellig\w*", r"\bstrength\w*",
+                r"\bpositioning\b",
+            ]
+            qual_terms = [
+                r"\bqualif\w*", r"\bscore\w*", r"\bbant\b", r"\bfit\b",
+                r"\breadiness\b", r"\bready\b", r"\bevaluat\w*", r"\bprospect\w*",
+            ]
+            prop_terms = [
+                r"\bproposal\w*", r"\bquote\w*", r"\bdeck\b", r"\bpptx?\b",
+                r"\bpric\w*", r"\broi\b", r"\bprepare\b", r"\bdraft\b",
+                r"\bgenerat\w*", r"\boffer\w*", r"\bseats?\b", r"\blicense\w*",
+            ]
+
+            intel_score = sum(len(re.findall(p, last_lower)) for p in intel_terms)
+            qual_score = sum(len(re.findall(p, last_lower)) for p in qual_terms)
+            prop_score = sum(len(re.findall(p, last_lower)) for p in prop_terms)
+
+            scores = {
+                "intelligence": intel_score,
+                "qualification": qual_score,
+                "proposal": prop_score,
+            }
+            best_intent = max(scores, key=lambda k: scores[k])
+            best_score = scores[best_intent]
+
+            if best_score == 0:
                 intent = "qualification"
-                reason = "Natural language request asks to evaluate lead qualification."
-            elif "intellig" in last_lower:
-                intent = "intelligence"
-                reason = "Natural language request asks for competitive or deal intelligence."
+                confidence = 0.40
+                reason = "Offline router could not confidently determine intent from query."
             else:
-                intent = "proposal"
-                reason = "Natural language request asks to prepare a proposal."
+                sorted_scores = sorted(scores.values(), reverse=True)
+                margin = sorted_scores[0] - sorted_scores[1]
+                confidence = 0.95 if margin >= 1 else 0.72
+                reasons = {
+                    "intelligence": "Scored keyword match indicates competitive/account intelligence analysis.",
+                    "qualification": "Scored keyword match indicates lead qualification / BANT assessment.",
+                    "proposal": "Scored keyword match indicates proposal, pricing, or ROI generation.",
+                }
+                intent = best_intent
+                reason = reasons[best_intent]
+
             return output_schema.model_validate({
                 "intent": intent,
                 "reason": reason,
-                "confidence": 0.95,
+                "confidence": confidence,
                 "sub_intents": [],
             })
 

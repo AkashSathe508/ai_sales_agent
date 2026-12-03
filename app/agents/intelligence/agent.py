@@ -106,7 +106,12 @@ class SalesIntelligenceAgent:
             search_query = query
             if lead and lead.pain_points:
                 search_query = f"{query} {' '.join(lead.pain_points)}"
-            rag_res = await self._rag.search(search_query, limit=4)
+            rag_res = await self._rag.search(
+                search_query,
+                limit=4,
+                organization_id=organization_id,
+                company_hint=lead.company_name if lead else None,
+            )
             if rag_res.success and rag_res.data:
                 evidence_list = rag_res.data.get("evidence", [])
 
