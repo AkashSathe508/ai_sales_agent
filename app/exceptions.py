@@ -307,6 +307,37 @@ class AgentError(SalesAgentError):
     """Raised when an agent execution encounters an unrecoverable failure."""
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Email Delivery
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class EmailError(SalesAgentError):
+    """Root email dispatch error."""
+
+
+class EmailConfigurationError(EmailError):
+    """Raised when required SMTP/email configuration is missing or invalid."""
+
+
+class EmailValidationError(EmailError):
+    """Raised when recipient, header, or attachment validation fails."""
+
+
+class EmailDeliveryError(EmailError):
+    """Raised when SMTP transport fails or produces an uncertain outcome."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        uncertain: bool = False,
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message, details)
+        self.uncertain = uncertain
+
+
 __all__ = [
     "SalesAgentError",
     "AgentError",
@@ -351,4 +382,8 @@ __all__ = [
     "EntityNotFoundError",
     "SupervisorError",
     "RoutingError",
+    "EmailError",
+    "EmailConfigurationError",
+    "EmailValidationError",
+    "EmailDeliveryError",
 ]
