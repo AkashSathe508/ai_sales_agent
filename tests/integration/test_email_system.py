@@ -19,12 +19,14 @@ from app.exceptions import (
     EmailDeliveryError,
     EmailValidationError,
 )
+from app.schemas import Proposal, ROIInputs
 from app.services.email_service import (
     EmailService,
     render_proposal_email,
     validate_attachment_path,
     validate_email_address,
 )
+from app.tools.roi.calculator import ROICalculator
 from fastapi_app import app
 
 
@@ -62,35 +64,54 @@ def _seed_proposal(
     status: str = "Pending",
     contact_email: str | None = "buyer@acme.test",
 ) -> dict:
-    proposal = {
-        "proposal_id": proposal_id,
-        "customer_information": {
-            "lead_id": "LEAD-001",
-            "company_name": "Acme Corp",
-            "contact_name": "Jane Buyer",
-            "contact_email": contact_email,
-        },
-        "executive_summary": "Automate reporting workflows and improve forecast accuracy.",
-        "customer_problem": "Manual spreadsheet reporting.",
-        "proposed_solution": "SalesPilot AI Enterprise Suite",
-        "roi": {
-            "roi_percentage": 240.0,
-            "annual_savings": 120000.0,
-            "payback_period_years": 0.5,
-        },
-        "pricing": [
-            {
-                "product_id": "PROD-REP-01",
-                "product_name": "Enterprise Reporting",
-                "quantity": 25,
-                "unit_price": 1200.0,
-                "total_price": 30000.0,
-                "currency": "USD",
-                "pricing_version": "v1",
-            }
-        ],
-        "total_investment": 30000.0,
-    }
+    roi_result = ROICalculator.calculate(
+        ROIInputs(
+            current_cost=400000.0,
+            implementation_cost=15000.0,
+            expected_savings_pct=0.30,
+            time_period_years=3,
+            ongoing_cost=30000.0,
+        )
+    )
+    proposal_model = Proposal.model_validate(
+        {
+            "proposal_id": proposal_id,
+            "customer_information": {
+                "lead_id": "LEAD-001",
+                "company_name": "Acme Corp",
+                "contact_name": "Jane Buyer",
+                "contact_email": contact_email,
+            },
+            "executive_summary": "Automate reporting workflows and improve forecast accuracy.",
+            "customer_problem": "Manual spreadsheet reporting.",
+            "proposed_solution": "SalesPilot AI Enterprise Suite",
+            "roi": roi_result.model_dump(mode="json"),
+            "pricing": [
+                {
+                    "product_id": "PROD-REP-01",
+                    "product_name": "Enterprise Reporting",
+                    "quantity": 25,
+                    "unit_price": 1200.0,
+                    "discount_pct": 0.0,
+                    "total_price": 30000.0,
+                    "currency": "USD",
+                    "pricing_version": "v1",
+                },
+                {
+                    "product_id": "PROD-IMP-01",
+                    "product_name": "Enterprise Implementation Package",
+                    "quantity": 1,
+                    "unit_price": 15000.0,
+                    "discount_pct": 0.0,
+                    "total_price": 15000.0,
+                    "currency": "USD",
+                    "pricing_version": "v1",
+                },
+            ],
+            "total_investment": 45000.0,
+        }
+    )
+    proposal = proposal_model.model_dump(mode="json")
     store.upsert_proposal(
         proposal=proposal,
         organization_id=organization_id,
