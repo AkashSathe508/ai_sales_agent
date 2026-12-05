@@ -116,7 +116,7 @@ export function Proposals() {
 
       {/* Status Tabs & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white p-1 shadow-subtle dark:border-slate-800/80 dark:bg-slate-900/90">
           {STATUS_TABS.map((tab) => {
             const count =
               tab.id === 'all'
@@ -132,10 +132,10 @@ export function Proposals() {
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusTab(tab.id)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`rounded-md px-3 py-1.5 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                   active
                     ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
                 }`}
               >
                 {tab.label} ({count})
@@ -184,7 +184,7 @@ export function Proposals() {
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
               Generate your first enterprise proposal in the AI Workspace to review ROI, pricing, and approval status.
             </p>
-            <Button size="sm" onClick={handleGenerateProposal} className="gap-1.5 bg-indigo-600 text-white text-xs">
+            <Button size="sm" onClick={handleGenerateProposal} className="gap-1.5 text-xs font-semibold">
               <Sparkles className="h-3.5 w-3.5" />
               Draft Proposal
             </Button>

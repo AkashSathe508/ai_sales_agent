@@ -315,7 +315,7 @@ export function Documents() {
               aria-label="Target folder for upload"
               value={uploadFolderTarget}
               onChange={(e) => setUploadFolderTarget(e.target.value)}
-              className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs dark:border-slate-800 dark:bg-slate-950"
+              className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 shadow-sm transition-colors focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/25 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:focus-visible:border-indigo-400"
             >
               <option value="">{selectedFolderId !== 'all' ? 'Current folder' : 'General (default)'}</option>
               {folders.map((f) => (
@@ -328,7 +328,7 @@ export function Documents() {
               placeholder="Or new company folder (e.g. Tata)"
               value={uploadNewFolderName}
               onChange={(e) => setUploadNewFolderName(e.target.value)}
-              className="h-8 w-52 text-xs"
+              className="h-8 w-full sm:w-52 text-xs"
             />
           </div>
         </div>
@@ -362,7 +362,7 @@ export function Documents() {
                 type="button"
                 onClick={() => setShowNewFolderInput((prev) => !prev)}
                 aria-label="New folder"
-                className="rounded p-1 text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950"
+                className="rounded p-1 text-indigo-600 transition-colors hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-400 dark:hover:bg-indigo-950"
                 title="New folder"
               >
                 <FolderPlus className="h-4 w-4" />
@@ -394,7 +394,7 @@ export function Documents() {
               <button
                 type="button"
                 onClick={() => setSelectedFolderId('all')}
-                className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 transition-colors ${
+                className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                   selectedFolderId === 'all'
                     ? 'bg-indigo-50 text-indigo-700 font-semibold dark:bg-indigo-950/60 dark:text-indigo-300'
                     : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900'
@@ -473,7 +473,7 @@ export function Documents() {
                               setRenamingFolderId(folder.id);
                               setRenameValue(folder.name);
                             }}
-                            className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-slate-700"
+                            className="rounded opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 p-1 text-slate-400 transition-opacity hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-slate-200"
                           >
                             <Edit3 className="h-3 w-3" />
                           </button>
@@ -482,7 +482,7 @@ export function Documents() {
                               type="button"
                               aria-label={`Delete ${folder.name}`}
                               onClick={() => deleteFolderMut.mutate(folder.id)}
-                              className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600"
+                              className="rounded opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 p-1 text-slate-400 transition-opacity hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                             >
                               <Trash2 className="h-3 w-3" />
                             </button>
@@ -502,7 +502,7 @@ export function Documents() {
           <Card>
             <CardContent className="p-3.5 flex flex-wrap items-center gap-2.5 text-xs">
               <div className="relative flex-1 min-w-[200px]">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
                 <Input
                   placeholder="Search folders or files..."
                   value={searchTerm}
@@ -514,7 +514,7 @@ export function Documents() {
                 aria-label="Filter by type"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="h-9 rounded-md border border-slate-200 bg-white px-2.5 dark:border-slate-800 dark:bg-slate-950"
+                className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-700 shadow-sm transition-colors focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/25 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:focus-visible:border-indigo-400"
               >
                 <option value="all">All Types</option>
                 <option value="md">Markdown</option>
@@ -528,7 +528,7 @@ export function Documents() {
                 aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-9 rounded-md border border-slate-200 bg-white px-2.5 dark:border-slate-800 dark:bg-slate-950"
+                className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-700 shadow-sm transition-colors focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/25 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:focus-visible:border-indigo-400"
               >
                 <option value="all">All Statuses</option>
                 <option value="indexed">Indexed</option>
@@ -539,7 +539,7 @@ export function Documents() {
                 aria-label="Sort documents"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="h-9 rounded-md border border-slate-200 bg-white px-2.5 dark:border-slate-800 dark:bg-slate-950"
+                className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-700 shadow-sm transition-colors focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/25 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:focus-visible:border-indigo-400"
               >
                 <option value="name">Sort: Name</option>
                 <option value="size">Sort: Size</option>
@@ -559,12 +559,12 @@ export function Documents() {
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
-                      <th className="p-3.5 font-semibold">Document</th>
-                      <th className="p-3.5 font-semibold">Folder</th>
-                      <th className="p-3.5 font-semibold">Size</th>
-                      <th className="p-3.5 font-semibold">Chunks</th>
-                      <th className="p-3.5 font-semibold">Status</th>
-                      <th className="p-3.5 font-semibold text-right">Actions</th>
+                      <th className="p-3.5 font-semibold whitespace-nowrap">Document</th>
+                      <th className="p-3.5 font-semibold whitespace-nowrap">Folder</th>
+                      <th className="p-3.5 font-semibold whitespace-nowrap">Size</th>
+                      <th className="p-3.5 font-semibold whitespace-nowrap">Chunks</th>
+                      <th className="p-3.5 font-semibold whitespace-nowrap">Status</th>
+                      <th className="p-3.5 font-semibold whitespace-nowrap text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -607,13 +607,13 @@ export function Documents() {
                               {doc.folder_name || 'General'}
                             </Badge>
                           </td>
-                          <td className="p-3.5 font-mono text-slate-600 dark:text-slate-400">
+                          <td className="p-3.5 font-mono tabular-nums whitespace-nowrap text-slate-600 dark:text-slate-400">
                             {doc.size_bytes} B
                           </td>
-                          <td className="p-3.5 font-mono text-slate-700 dark:text-slate-300">
+                          <td className="p-3.5 font-mono tabular-nums whitespace-nowrap text-slate-700 dark:text-slate-300">
                             {doc.chunk_count}
                           </td>
-                          <td className="p-3.5" title={doc.error || ''}>
+                          <td className="p-3.5 whitespace-nowrap" title={doc.error || ''}>
                             {statusBadge(doc.status)}
                           </td>
                           <td className="p-3.5 text-right">
@@ -698,7 +698,7 @@ export function Documents() {
                 type="button"
                 onClick={() => setInspectedDoc(null)}
                 aria-label="Close chunk viewer"
-                className="rounded-md p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900"
+                className="rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-slate-900 dark:hover:text-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -748,7 +748,7 @@ export function Documents() {
                 type="button"
                 onClick={() => setPreviewDoc(null)}
                 aria-label="Close preview"
-                className="rounded-md p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900"
+                className="rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-slate-900 dark:hover:text-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>

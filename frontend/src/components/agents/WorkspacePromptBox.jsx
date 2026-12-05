@@ -98,7 +98,7 @@ export function WorkspacePromptBox({
                   aria-label="Target CRM Lead"
                   value={selectedLead}
                   onChange={(e) => handleLeadChange(e.target.value)}
-                  className="h-7 rounded-lg border border-slate-200 bg-slate-50 px-2 text-[11px] text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+                  className="h-7 rounded-lg border border-slate-200 bg-slate-50 px-2 text-[11px] text-slate-700 transition-colors focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/25 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300 dark:focus-visible:border-indigo-400"
                 >
                   <option value="">Target lead (auto-detect)</option>
                   {leads.map((l) => (
@@ -113,7 +113,7 @@ export function WorkspacePromptBox({
             <button
               type="button"
               onClick={() => setShowAdvanced(!showAdvanced)}
-              className="text-[11px] text-slate-500 hover:text-slate-900 dark:hover:text-slate-200 flex items-center gap-1 transition-colors"
+              className="rounded px-1.5 py-0.5 text-[11px] text-slate-500 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-slate-200 flex items-center gap-1 transition-colors"
             >
               <SlidersHorizontal className="h-3 w-3" />
               {showAdvanced ? 'Hide Options' : 'ROI & Seat Options'}
@@ -171,7 +171,7 @@ export function WorkspacePromptBox({
                 placeholder="e.g. 50"
                 value={requestedSeats}
                 onChange={(e) => setRequestedSeats(e.target.value)}
-                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 transition-colors focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/25 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus-visible:border-indigo-400"
               />
             </label>
             <label className="flex flex-col gap-1 text-[11px] text-slate-600 dark:text-slate-400">
@@ -182,7 +182,7 @@ export function WorkspacePromptBox({
                 placeholder="Default: 75"
                 value={hourlyRate}
                 onChange={(e) => setHourlyRate(e.target.value)}
-                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 transition-colors focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/25 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus-visible:border-indigo-400"
               />
             </label>
             <label className="flex flex-col gap-1 text-[11px] text-slate-600 dark:text-slate-400">
@@ -193,7 +193,7 @@ export function WorkspacePromptBox({
                 placeholder="Auto from seats"
                 value={hoursSaved}
                 onChange={(e) => setHoursSaved(e.target.value)}
-                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 transition-colors focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/25 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus-visible:border-indigo-400"
               />
             </label>
             <div className="flex items-end pb-1.5">
@@ -223,7 +223,7 @@ export function WorkspacePromptBox({
               type="button"
               disabled={isLoading}
               onClick={() => handleSelectSample(sp)}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-left text-[11px] text-slate-600 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:border-indigo-500/60 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300 transition-colors disabled:opacity-50"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-left text-[11px] text-slate-600 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:border-indigo-500/60 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300 transition-colors disabled:opacity-50"
             >
               {sp}
             </button>

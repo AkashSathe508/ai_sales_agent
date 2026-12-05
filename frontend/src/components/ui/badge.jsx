@@ -3,7 +3,7 @@ import { cva } from 'class-variance-authority';
 import { cn } from '@/utils/cn';
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium leading-none transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
   {
     variants: {
       variant: {
@@ -42,6 +42,8 @@ function Badge({ className, variant, children, icon: Icon, dot, ...props }) {
             variant === 'warning' && 'bg-amber-500',
             variant === 'destructive' && 'bg-rose-500',
             variant === 'info' && 'bg-sky-500',
+            variant === 'purple' && 'bg-purple-500',
+            variant === 'secondary' && 'bg-slate-400',
             (!variant || variant === 'default') && 'bg-indigo-500'
           )}
         />

@@ -54,7 +54,7 @@ export function EvidenceSourcesViewer({ evidence = [] }) {
                     </Badge>
                   </div>
 
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 italic line-clamp-3 bg-white dark:bg-slate-950/80 p-2 rounded border border-slate-100 dark:border-slate-800/80">
+                  <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed line-clamp-3 bg-white dark:bg-slate-950/80 px-2.5 py-2 rounded border border-slate-100 border-l-2 border-l-indigo-400/70 dark:border-slate-800/80 dark:border-l-indigo-500/70">
                     "{item.text || item.content || item.excerpt || 'Excerpt grounding output facts.'}"
                   </p>
                 </div>

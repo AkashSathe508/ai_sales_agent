@@ -161,6 +161,19 @@ export function Dashboard() {
   const hasProposalChartData = statusData.some((d) => d.count > 0);
   const hasIndustryChartData = industryData.length > 0;
 
+  const chartTooltipProps = {
+    cursor: { fill: 'rgba(99, 102, 241, 0.08)' },
+    contentStyle: {
+      backgroundColor: 'hsl(var(--popover))',
+      borderColor: 'hsl(var(--border))',
+      borderRadius: '0.5rem',
+      color: 'hsl(var(--popover-foreground))',
+      fontSize: '12px',
+      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)',
+    },
+    itemStyle: { color: 'hsl(var(--popover-foreground))' },
+  };
+
   return (
     <div className="space-y-6">
       {/* Greeting Header & Quick Actions */}
@@ -265,13 +278,13 @@ export function Dashboard() {
       {/* Real-Data Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold">Proposals by Approval Status</CardTitle>
             <CardDescription className="text-xs">
               Live database distribution across your organization
             </CardDescription>
           </CardHeader>
-          <CardContent className="h-56">
+          <CardContent className="h-56 text-slate-500 dark:text-slate-400">
             {isLoading ? (
               <Skeleton className="h-full w-full" />
             ) : !hasProposalChartData ? (
@@ -287,9 +300,9 @@ export function Dashboard() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={statusData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-                  <XAxis dataKey="status" tick={{ fontSize: 11 }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <RechartsTooltip />
+                  <XAxis dataKey="status" tick={{ fontSize: 11, fill: 'currentColor' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'currentColor' }} />
+                  <RechartsTooltip {...chartTooltipProps} />
                   <Bar dataKey="count" fill="#6366f1" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -298,13 +311,13 @@ export function Dashboard() {
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold">Pipeline Leads by Industry</CardTitle>
             <CardDescription className="text-xs">
               Active CRM accounts segmented by industry vertical
             </CardDescription>
           </CardHeader>
-          <CardContent className="h-56">
+          <CardContent className="h-56 text-slate-500 dark:text-slate-400">
             {isLoading ? (
               <Skeleton className="h-full w-full" />
             ) : !hasIndustryChartData ? (
@@ -317,9 +330,9 @@ export function Dashboard() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={industryData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-                  <XAxis dataKey="industry" tick={{ fontSize: 11 }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <RechartsTooltip />
+                  <XAxis dataKey="industry" tick={{ fontSize: 11, fill: 'currentColor' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'currentColor' }} />
+                  <RechartsTooltip {...chartTooltipProps} />
                   <Bar dataKey="count" fill="#0ea5e9" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -381,7 +394,7 @@ export function Dashboard() {
                   key={prop.proposal_id}
                   type="button"
                   onClick={() => navigate(`/proposals/${prop.proposal_id}`)}
-                  className="w-full text-left flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 hover:border-indigo-400 dark:border-slate-800 dark:hover:border-indigo-700 transition-colors"
+                  className="w-full text-left flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 hover:border-indigo-400 hover:bg-slate-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-800 dark:hover:border-indigo-700 dark:hover:bg-slate-900/60 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -455,7 +468,7 @@ export function Dashboard() {
                   key={run.run_id}
                   type="button"
                   onClick={() => navigate('/workspace', { state: { runId: run.run_id } })}
-                  className="w-full text-left flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 hover:border-indigo-400 dark:border-slate-800 dark:hover:border-indigo-700 transition-colors"
+                  className="w-full text-left flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 hover:border-indigo-400 hover:bg-slate-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-800 dark:hover:border-indigo-700 dark:hover:bg-slate-900/60 transition-colors"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-slate-900 dark:text-slate-100 truncate">
@@ -466,7 +479,13 @@ export function Dashboard() {
                     </p>
                   </div>
                   <Badge
-                    variant={run.status === 'completed' ? 'success' : 'destructive'}
+                    variant={
+                      run.status === 'completed'
+                        ? 'success'
+                        : run.status === 'failed' || run.status === 'error'
+                        ? 'destructive'
+                        : 'secondary'
+                    }
                     className="text-[10px] shrink-0"
                   >
                     {run.status}
@@ -523,8 +542,8 @@ export function Dashboard() {
                       {act.entity}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-slate-400">{act.duration}</span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[11px] tabular-nums text-slate-400">{act.duration}</span>
                     <Badge
                       variant={act.status === 'success' ? 'success' : 'secondary'}
                       className="text-[10px]"

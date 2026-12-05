@@ -43,11 +43,11 @@ export function ToolExecutionTelemetry({ toolResults = [] }) {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-y border-slate-200 bg-slate-50/70 text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
-                <th className="p-3 font-semibold">Tool Name</th>
-                <th className="p-3 font-semibold">Operation</th>
-                <th className="p-3 font-semibold">Status</th>
-                <th className="p-3 font-semibold">Latency</th>
-                <th className="p-3 font-semibold text-right">Details</th>
+                <th className="p-3 font-semibold whitespace-nowrap">Tool Name</th>
+                <th className="p-3 font-semibold whitespace-nowrap">Operation</th>
+                <th className="p-3 font-semibold whitespace-nowrap">Status</th>
+                <th className="p-3 font-semibold whitespace-nowrap">Latency</th>
+                <th className="p-3 font-semibold whitespace-nowrap text-right">Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -60,13 +60,13 @@ export function ToolExecutionTelemetry({ toolResults = [] }) {
                     key={idx}
                     className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40 transition-colors"
                   >
-                    <td className="p-3 font-semibold font-mono text-indigo-600 dark:text-indigo-400">
+                    <td className="p-3 font-semibold font-mono whitespace-nowrap text-indigo-600 dark:text-indigo-400">
                       {tr.tool_name || tr.name || 'tool'}
                     </td>
-                    <td className="p-3 text-slate-700 dark:text-slate-300 font-mono text-[11px]">
+                    <td className="p-3 text-slate-700 dark:text-slate-300 font-mono text-[11px] whitespace-nowrap">
                       {tr.operation || tr.action || 'execute'}
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 whitespace-nowrap">
                       {isSuccess ? (
                         <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
                           <CheckCircle2 className="h-3.5 w-3.5" />
@@ -79,11 +79,13 @@ export function ToolExecutionTelemetry({ toolResults = [] }) {
                         </span>
                       )}
                     </td>
-                    <td className="p-3 font-mono text-slate-500 text-[11px]">
+                    <td className="p-3 font-mono tabular-nums whitespace-nowrap text-slate-500 text-[11px]">
                       {latency}
                     </td>
-                    <td className="p-3 text-right text-[11px] text-slate-400 font-mono truncate max-w-xs">
-                      {tr.summary || tr.details || (tr.data ? 'Payload returned' : 'OK')}
+                    <td className="p-3 text-right text-[11px] text-slate-400 font-mono">
+                      <span className="block truncate max-w-[180px] ml-auto">
+                        {tr.summary || tr.details || (tr.data ? 'Payload returned' : 'OK')}
+                      </span>
                     </td>
                   </tr>
                 );
