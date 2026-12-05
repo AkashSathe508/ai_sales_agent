@@ -22,7 +22,7 @@ export function ExecutionTimeline({ currentStage, status = 'idle' }) {
   const currentIndex = PIPELINE_STAGES.findIndex((s) => s.id === currentStage);
 
   return (
-    <div className="w-full rounded-xl border border-slate-200/90 bg-white p-4 shadow-subtle dark:border-slate-800/90 dark:bg-slate-900/60">
+    <div className="w-full rounded-xl border border-slate-200/80 bg-white p-4 shadow-subtle dark:border-slate-800/80 dark:bg-slate-900/90">
       <div className="flex items-center justify-between mb-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           Agent Execution Timeline
@@ -30,7 +30,7 @@ export function ExecutionTimeline({ currentStage, status = 'idle' }) {
         <span className="text-[11px] font-mono text-slate-400">
           {status === 'running' ? (
             <span className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 font-semibold">
-              <span className="h-1.5 w-1.5 rounded-full bg-indigo-500 animate-ping" />
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-500 animate-pulse" />
               Streaming live stages...
             </span>
           ) : status === 'completed' ? (

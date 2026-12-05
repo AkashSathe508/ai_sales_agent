@@ -109,11 +109,11 @@ export function Settings() {
           <CardContent>
             <form onSubmit={handleSaveProfile} className="space-y-3 text-xs">
               <div>
-                <label className="block text-slate-500 mb-1">Email</label>
+                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Email</label>
                 <Input value={user?.email || ''} disabled className="text-xs h-9" />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Full Name</label>
+                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
                 <Input
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -121,7 +121,7 @@ export function Settings() {
                   required
                 />
               </div>
-              <Button type="submit" size="sm" disabled={savingProfile} className="bg-indigo-600 text-white text-xs">
+              <Button type="submit" size="sm" disabled={savingProfile} className="text-xs font-semibold">
                 {savingProfile ? 'Saving...' : 'Save Profile'}
               </Button>
             </form>
@@ -141,7 +141,7 @@ export function Settings() {
           <CardContent>
             <form onSubmit={handleChangePassword} className="space-y-3 text-xs">
               <div>
-                <label className="block text-slate-500 mb-1">Current Password</label>
+                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Current Password</label>
                 <Input
                   type="password"
                   value={currentPassword}
@@ -151,7 +151,7 @@ export function Settings() {
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">New Password (8+ chars)</label>
+                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">New Password (8+ chars)</label>
                 <Input
                   type="password"
                   minLength={8}
@@ -161,7 +161,7 @@ export function Settings() {
                   required
                 />
               </div>
-              <Button type="submit" size="sm" disabled={savingPassword} className="bg-indigo-600 text-white text-xs">
+              <Button type="submit" size="sm" disabled={savingPassword} className="text-xs font-semibold">
                 {savingPassword ? 'Updating...' : 'Update Password'}
               </Button>
             </form>
@@ -211,7 +211,7 @@ export function Settings() {
                   className="text-xs h-9"
                   required
                 />
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <Input
                     type="password"
                     minLength={8}
@@ -225,14 +225,14 @@ export function Settings() {
                     value={inviteRole}
                     onChange={(e) => setInviteRole(e.target.value)}
                     aria-label="User role"
-                    className="rounded-md border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-800 dark:bg-slate-950"
+                    className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-700 shadow-sm transition-colors focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/25 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:focus-visible:border-indigo-400"
                   >
                     <option value="rep">rep</option>
                     <option value="manager">manager</option>
                     <option value="admin">admin</option>
                   </select>
                 </div>
-                <Button type="submit" size="sm" disabled={inviting} className="bg-indigo-600 text-white text-xs">
+                <Button type="submit" size="sm" disabled={inviting} className="text-xs font-semibold">
                   {inviting ? 'Adding...' : 'Add User'}
                 </Button>
               </form>

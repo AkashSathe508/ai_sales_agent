@@ -61,7 +61,7 @@ export function SupervisorRoutingCard({ decision, intent, leadId, customerId, de
               <div className="w-16 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                 <div
                   className="h-full bg-indigo-500 rounded-full"
-                  style={{ width: `${confidence}%` }}
+                  style={{ width: `${confidence ?? 0}%` }}
                 />
               </div>
               {confidence == null ? '—' : `${confidence}%`}
@@ -88,9 +88,9 @@ export function SupervisorRoutingCard({ decision, intent, leadId, customerId, de
             <span className="text-[10px] text-slate-400 block uppercase font-semibold">
               Delegated Agent
             </span>
-            <span className="font-semibold text-indigo-600 dark:text-indigo-400 mt-0.5 block flex items-center gap-1">
-              <Bot className="h-3.5 w-3.5" />
-              {selectedAgent}
+            <span className="font-semibold text-indigo-600 dark:text-indigo-400 mt-0.5 flex items-center gap-1">
+              <Bot className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{selectedAgent}</span>
             </span>
             <span className="text-[10px] text-slate-400">
               Autonomous execution node

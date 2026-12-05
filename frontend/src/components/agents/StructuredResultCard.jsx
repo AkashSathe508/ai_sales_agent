@@ -100,40 +100,40 @@ export function StructuredResultCard({
           </div>
         </div>
 
-        <CardContent className="p-5 space-y-4 text-xs">
+        <CardContent className="p-5 space-y-5 text-xs">
           <div>
-            <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-1">
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
               Executive Summary
             </h4>
-            <p className="text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-900/50 p-3 rounded-lg border border-slate-200/80 dark:border-slate-800">
+            <p className="text-[13px] text-slate-700 dark:text-slate-200 leading-relaxed bg-slate-50 dark:bg-slate-900/50 p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800">
               {summary}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/40">
-              <span className="text-[10px] text-emerald-800 dark:text-emerald-300 font-semibold block">
+            <div className="p-3.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/40">
+              <span className="text-[10px] uppercase tracking-wider text-emerald-800 dark:text-emerald-300 font-semibold block">
                 Deterministic ROI
               </span>
-              <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+              <span className="text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-1 block">
                 {roiPct == null ? 'Not available' : `${roiPct}%`}
               </span>
             </div>
 
-            <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <span className="text-[10px] text-slate-400 font-semibold block">
+            <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <span className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold block">
                 Annual Cost Savings
               </span>
-              <span className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-0.5 block">
+              <span className="text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-100 mt-1 block">
                 {annualSavings == null ? 'Not available' : `$${annualSavings.toLocaleString()}`}
               </span>
             </div>
 
-            <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <span className="text-[10px] text-slate-400 font-semibold block">
+            <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <span className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold block">
                 Payback Period
               </span>
-              <span className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-0.5 block">
+              <span className="text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-100 mt-1 block">
                 {payback}
               </span>
             </div>
@@ -155,7 +155,7 @@ export function StructuredResultCard({
                       <span className="font-medium text-slate-800 dark:text-slate-200">
                         {item.product_name || item.name || 'Not available'}
                       </span>
-                      <span className="font-bold text-slate-900 dark:text-slate-100 font-mono">
+                      <span className="font-bold tabular-nums text-slate-900 dark:text-slate-100 font-mono">
                         {item.total_price == null && item.price == null
                           ? 'Not available'
                           : `$${(item.total_price ?? item.price).toLocaleString()}`}{' '}
@@ -275,19 +275,19 @@ export function StructuredResultCard({
           </div>
         </div>
 
-        <CardContent className="p-5 space-y-4 text-xs">
-          <div className="p-3 rounded-lg bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40">
-            <span className="text-[10px] text-amber-800 dark:text-amber-300 font-semibold block uppercase">
+        <CardContent className="p-5 space-y-5 text-xs">
+          <div className="p-3.5 rounded-lg bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40">
+            <span className="text-[10px] tracking-wider text-amber-800 dark:text-amber-300 font-semibold block uppercase">
               Recommendation
             </span>
-            <span className="text-sm font-bold text-slate-900 dark:text-slate-100 mt-0.5 block">
+            <span className="text-[14px] font-bold text-slate-900 dark:text-slate-100 mt-1 block leading-snug">
               {recommendation}
             </span>
           </div>
 
           {qual.pain_points && qual.pain_points.length > 0 && (
             <div>
-              <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-1.5 flex items-center gap-1.5">
+              <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-2 flex items-center gap-1.5">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                 Verified CRM Pain Points
               </h4>
@@ -295,7 +295,7 @@ export function StructuredResultCard({
                 {qual.pain_points.map((pt, i) => (
                   <li
                     key={i}
-                    className="p-2 rounded bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+                    className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300 leading-relaxed"
                   >
                     {pt}
                   </li>
@@ -374,26 +374,26 @@ export function StructuredResultCard({
           </div>
         </div>
 
-        <CardContent className="p-5 space-y-4 text-xs">
+        <CardContent className="p-5 space-y-5 text-xs">
           {intel.summary && (
-            <div className="p-3 rounded-lg bg-sky-50/60 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-900/40">
-              <span className="text-[10px] text-sky-800 dark:text-sky-300 font-semibold block uppercase mb-1">
+            <div className="p-3.5 rounded-lg bg-sky-50/60 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-900/40">
+              <span className="text-[10px] tracking-wider text-sky-800 dark:text-sky-300 font-semibold block uppercase mb-1.5">
                 Executive Synthesis
               </span>
-              <p className="text-slate-800 dark:text-slate-200 leading-relaxed">{intel.summary}</p>
+              <p className="text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed">{intel.summary}</p>
             </div>
           )}
 
           {insights.length > 0 && (
             <div>
-              <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-2">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                 Needs Matching & Playbook Insights
               </h4>
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {insights.map((item, idx) => (
                   <div
                     key={idx}
-                    className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 space-y-1.5"
+                    className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 space-y-1.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
@@ -407,16 +407,16 @@ export function StructuredResultCard({
                         )}
                       </div>
                       {item.confidence != null && (
-                        <span className="text-[10px] font-mono text-slate-500">
+                        <span className="text-[10px] font-mono tabular-nums text-slate-500">
                           {Math.round(item.confidence * 100)}% confidence
                         </span>
                       )}
                     </div>
-                    <p className="text-slate-800 dark:text-slate-200 font-medium leading-relaxed">
+                    <p className="text-[13px] text-slate-800 dark:text-slate-200 font-medium leading-relaxed">
                       {item.insight || item.text || String(item)}
                     </p>
                     {item.reasoning && (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                         {item.reasoning}
                       </p>
                     )}
@@ -428,14 +428,14 @@ export function StructuredResultCard({
 
           {docFacts.length > 0 && (
             <div>
-              <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                 Grounded Document Facts
               </h4>
-              <ul className="space-y-1 text-slate-600 dark:text-slate-300">
+              <ul className="space-y-1.5 text-slate-700 dark:text-slate-300">
                 {docFacts.map((fact, idx) => (
                   <li
                     key={idx}
-                    className="p-2 rounded bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
+                    className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 leading-relaxed"
                   >
                     {fact}
                   </li>
@@ -446,14 +446,14 @@ export function StructuredResultCard({
 
           {actions.length > 0 && (
             <div>
-              <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                 Recommended Next Actions & Discovery
               </h4>
               <ul className="space-y-1.5">
                 {actions.map((act, idx) => (
                   <li
                     key={idx}
-                    className="flex items-start gap-2 p-2 rounded bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/40 text-slate-800 dark:text-slate-200"
+                    className="flex items-start gap-2 px-3 py-2 rounded-lg bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/40 text-slate-800 dark:text-slate-200 leading-relaxed"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />
                     <span>{act}</span>
@@ -475,7 +475,7 @@ export function StructuredResultCard({
           <CardTitle className="text-sm">Agent Response</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200 whitespace-pre-wrap font-sans leading-relaxed">
+          <div className="p-4 sm:p-5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-[13px] text-slate-800 dark:text-slate-200 whitespace-pre-wrap font-sans leading-relaxed">
             {final_response}
           </div>
         </CardContent>

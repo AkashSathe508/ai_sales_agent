@@ -138,23 +138,23 @@ export function Leads() {
 
       {/* Real Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-subtle dark:border-slate-800/90 dark:bg-slate-900/60">
-          <span className="text-xs text-slate-500 block">Total Leads</span>
-          <span className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1 block">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-subtle dark:border-slate-800/80 dark:bg-slate-900/90">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">Total Leads</span>
+          <span className="text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100 mt-1 block">
             {isLoading ? '—' : leads.length}
           </span>
         </div>
 
-        <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-subtle dark:border-slate-800/90 dark:bg-slate-900/60">
-          <span className="text-xs text-slate-500 block">Qualified Leads</span>
-          <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 block">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-subtle dark:border-slate-800/80 dark:bg-slate-900/90">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">Qualified Leads</span>
+          <span className="text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-1 block">
             {isLoading ? '—' : leads.filter((l) => l.status.toLowerCase() === 'qualified').length}
           </span>
         </div>
 
-        <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-subtle dark:border-slate-800/90 dark:bg-slate-900/60">
-          <span className="text-xs text-slate-500 block">Average CRM Score</span>
-          <span className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1 block">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-subtle dark:border-slate-800/80 dark:bg-slate-900/90">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">Average CRM Score</span>
+          <span className="text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100 mt-1 block">
             {avgScore == null ? 'Not available' : `${avgScore} / 100`}
           </span>
         </div>
@@ -224,7 +224,7 @@ export function Leads() {
                 type="button"
                 onClick={() => setSelectedLeadId(null)}
                 aria-label="Close lead drawer"
-                className="rounded-md p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900"
+                className="rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-slate-900 dark:hover:text-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -266,29 +266,29 @@ export function Leads() {
                   </div>
 
                   {/* Contact & Company */}
-                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Contact</span>
-                      <span className="font-medium text-slate-900 dark:text-slate-100">
+                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-4">
+                      <span className="text-slate-500 shrink-0">Contact</span>
+                      <span className="font-medium text-right text-slate-900 dark:text-slate-100">
                         {selectedLead.contact_name || 'Not available'}
                         {selectedLead.contact_title ? ` (${selectedLead.contact_title})` : ''}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Email</span>
-                      <span className="text-slate-700 dark:text-slate-300">
+                    <div className="flex items-start justify-between gap-4">
+                      <span className="text-slate-500 shrink-0">Email</span>
+                      <span className="text-right break-all text-slate-700 dark:text-slate-300">
                         {selectedLead.contact_email || 'Not available'}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Company Size</span>
-                      <span className="text-slate-700 dark:text-slate-300">
+                    <div className="flex items-start justify-between gap-4">
+                      <span className="text-slate-500 shrink-0">Company Size</span>
+                      <span className="text-right text-slate-700 dark:text-slate-300">
                         {selectedLead.company_size || 'Not available'}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Current Solution</span>
-                      <span className="text-slate-700 dark:text-slate-300">
+                    <div className="flex items-start justify-between gap-4">
+                      <span className="text-slate-500 shrink-0">Current Solution</span>
+                      <span className="text-right text-slate-700 dark:text-slate-300">
                         {selectedLead.current_solution || 'Not available'}
                       </span>
                     </div>

@@ -51,17 +51,17 @@ export function LeadTable({ leads = [], onQualifyWithAI, onSelectLead }) {
       <table className="w-full text-left border-collapse text-xs">
         <thead>
           <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
-            <th className="p-3.5 font-semibold">Lead ID</th>
-            <th className="p-3.5 font-semibold">Company</th>
-            <th className="p-3.5 font-semibold">Industry</th>
-            <th className="p-3.5 font-semibold">Budget</th>
-            <th className="p-3.5 font-semibold">Timeline</th>
-            <th className="p-3.5 font-semibold">Source</th>
-            <th className="p-3.5 font-semibold">BANT Score</th>
-            <th className="p-3.5 font-semibold">Status</th>
-            <th className="p-3.5 font-semibold">Priority</th>
-            <th className="p-3.5 font-semibold">Assigned Rep</th>
-            <th className="p-3.5 font-semibold text-right">Actions</th>
+            <th className="p-3.5 font-semibold whitespace-nowrap">Lead ID</th>
+            <th className="p-3.5 font-semibold whitespace-nowrap">Company</th>
+            <th className="p-3.5 font-semibold whitespace-nowrap">Industry</th>
+            <th className="p-3.5 font-semibold whitespace-nowrap">Budget</th>
+            <th className="p-3.5 font-semibold whitespace-nowrap">Timeline</th>
+            <th className="p-3.5 font-semibold whitespace-nowrap">Source</th>
+            <th className="p-3.5 font-semibold whitespace-nowrap">BANT Score</th>
+            <th className="p-3.5 font-semibold whitespace-nowrap">Status</th>
+            <th className="p-3.5 font-semibold whitespace-nowrap">Priority</th>
+            <th className="p-3.5 font-semibold whitespace-nowrap">Assigned Rep</th>
+            <th className="p-3.5 font-semibold whitespace-nowrap text-right">Actions</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -71,7 +71,7 @@ export function LeadTable({ leads = [], onQualifyWithAI, onSelectLead }) {
               className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors cursor-pointer group"
               onClick={() => onSelectLead?.(lead.id)}
             >
-              <td className="p-3.5 font-mono font-medium text-indigo-600 dark:text-indigo-400">
+              <td className="p-3.5 font-mono font-medium whitespace-nowrap text-indigo-600 dark:text-indigo-400">
                 {lead.id}
               </td>
               <td className="p-3.5 font-semibold text-slate-900 dark:text-slate-100">
@@ -80,17 +80,17 @@ export function LeadTable({ leads = [], onQualifyWithAI, onSelectLead }) {
               <td className="p-3.5 text-slate-600 dark:text-slate-400">
                 {lead.industry}
               </td>
-              <td className="p-3.5 font-medium text-slate-800 dark:text-slate-200">
+              <td className="p-3.5 font-medium tabular-nums whitespace-nowrap text-slate-800 dark:text-slate-200">
                 {lead.budget}
               </td>
-              <td className="p-3.5 text-slate-600 dark:text-slate-400">
+              <td className="p-3.5 whitespace-nowrap text-slate-600 dark:text-slate-400">
                 {lead.timeline}
               </td>
-              <td className="p-3.5 text-slate-500 dark:text-slate-400 text-[11px]">
+              <td className="p-3.5 text-slate-500 dark:text-slate-400 text-[11px] whitespace-nowrap">
                 {lead.source}
               </td>
-              <td className="p-3.5">
-                <div className="flex items-center gap-1.5 font-semibold">
+              <td className="p-3.5 whitespace-nowrap">
+                <div className="flex items-center gap-1.5 font-semibold tabular-nums">
                   <span
                     className={
                       lead.score >= 70
@@ -105,17 +105,17 @@ export function LeadTable({ leads = [], onQualifyWithAI, onSelectLead }) {
                   <span className="text-slate-400 text-[10px]">/ 100</span>
                 </div>
               </td>
-              <td className="p-3.5">
-                <Badge variant={getStatusVariant(lead.status)}>
+              <td className="p-3.5 whitespace-nowrap">
+                <Badge variant={getStatusVariant(lead.status)} className="text-[11px]">
                   {lead.status}
                 </Badge>
               </td>
-              <td className="p-3.5">
-                <Badge variant={getPriorityVariant(lead.priority)} className="text-[10px]">
+              <td className="p-3.5 whitespace-nowrap">
+                <Badge variant={getPriorityVariant(lead.priority)} className="text-[11px]">
                   {lead.priority}
                 </Badge>
               </td>
-              <td className="p-3.5 text-slate-600 dark:text-slate-300">
+              <td className="p-3.5 whitespace-nowrap text-slate-600 dark:text-slate-300">
                 {lead.rep}
               </td>
               <td className="p-3.5 text-right">

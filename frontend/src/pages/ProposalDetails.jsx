@@ -169,7 +169,7 @@ export function ProposalDetails() {
           <button
             type="button"
             onClick={() => navigate('/proposals')}
-            className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
+            className="inline-flex items-center gap-1 rounded text-xs text-slate-500 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-slate-200"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Proposals
@@ -321,10 +321,16 @@ export function ProposalDetails() {
                 >
                   <div className="flex items-center gap-2">
                     <Badge
-                      variant={h.action === 'approved' ? 'success' : 'destructive'}
+                      variant={
+                        h.action === 'approved'
+                          ? 'success'
+                          : h.action === 'changes_requested'
+                          ? 'warning'
+                          : 'destructive'
+                      }
                       className="text-[10px] capitalize"
                     >
-                      {h.action}
+                      {String(h.action || '').replace(/_/g, ' ')}
                     </Badge>
                     <span className="font-medium text-slate-800 dark:text-slate-200">
                       {h.reviewer}
@@ -344,7 +350,7 @@ export function ProposalDetails() {
       {/* Executive Summary & Solution */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold">Executive Summary</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed space-y-3">
@@ -366,31 +372,31 @@ export function ProposalDetails() {
 
         {/* ROI Section */}
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
               <TrendingUp className="h-4 w-4 text-emerald-500" />
               Deterministic ROI
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
-                <span className="text-[10px] text-slate-400 block">ROI %</span>
-                <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">ROI %</span>
+                <span className="text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5 block">
                   {roi?.roi_percentage != null ? `${roi.roi_percentage}%` : 'Not available'}
                 </span>
               </div>
               <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
-                <span className="text-[10px] text-slate-400 block">Annual Savings</span>
-                <span className="text-lg font-bold text-slate-900 dark:text-white">
+                <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">Annual Savings</span>
+                <span className="text-lg font-bold tabular-nums text-slate-900 dark:text-white mt-0.5 block">
                   {roi?.annual_savings != null
                     ? `$${roi.annual_savings.toLocaleString()}`
                     : 'Not available'}
                 </span>
               </div>
               <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
-                <span className="text-[10px] text-slate-400 block">Payback</span>
-                <span className="text-lg font-bold text-slate-900 dark:text-white">
+                <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">Payback</span>
+                <span className="text-lg font-bold tabular-nums text-slate-900 dark:text-white mt-0.5 block">
                   {roi?.payback_period_years != null
                     ? `${(roi.payback_period_years * 12).toFixed(1)} mo`
                     : 'Not available'}
@@ -416,7 +422,7 @@ export function ProposalDetails() {
 
       {/* Pricing Table */}
       <Card>
-        <CardHeader className="pb-2">
+        <CardHeader className="pb-3">
           <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
             <DollarSign className="h-4 w-4 text-indigo-500" />
             Catalog Pricing
@@ -426,27 +432,27 @@ export function ProposalDetails() {
           {pricing.length === 0 ? (
             <p className="text-xs text-slate-500">Not available</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
-                    <th className="py-2 pr-4">Product</th>
-                    <th className="py-2 pr-4">Qty</th>
-                    <th className="py-2 pr-4">Unit Price</th>
-                    <th className="py-2 pr-4">Total</th>
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+                    <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Product</th>
+                    <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Qty</th>
+                    <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Unit Price</th>
+                    <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap text-right">Total</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   {pricing.map((item, idx) => (
-                    <tr key={idx}>
-                      <td className="py-2.5 pr-4 font-medium text-slate-900 dark:text-slate-100">
+                    <tr key={idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40 transition-colors">
+                      <td className="px-3.5 py-2.5 font-medium text-slate-900 dark:text-slate-100">
                         {item.product_name || item.name || 'Not available'}
                       </td>
-                      <td className="py-2.5 pr-4">{item.quantity ?? 'Not available'}</td>
-                      <td className="py-2.5 pr-4 font-mono">
+                      <td className="px-3.5 py-2.5 tabular-nums">{item.quantity ?? 'Not available'}</td>
+                      <td className="px-3.5 py-2.5 font-mono tabular-nums whitespace-nowrap">
                         {item.unit_price != null ? `$${item.unit_price.toLocaleString()}` : 'Not available'}
                       </td>
-                      <td className="py-2.5 pr-4 font-mono font-semibold">
+                      <td className="px-3.5 py-2.5 font-mono font-semibold tabular-nums whitespace-nowrap text-right">
                         {item.total_price != null ? `$${item.total_price.toLocaleString()}` : 'Not available'}
                       </td>
                     </tr>
@@ -461,7 +467,7 @@ export function ProposalDetails() {
       {/* Implementation Timeline & Evidence */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
               <Clock className="h-4 w-4 text-indigo-500" />
               Implementation Timeline
@@ -491,7 +497,7 @@ export function ProposalDetails() {
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
               <FileText className="h-4 w-4 text-sky-500" />
               Evidence Citations ({evidence.length})
@@ -528,11 +534,11 @@ export function ProposalDetails() {
       {(proposal.assumptions?.length > 0 || proposal.risks?.length > 0) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card>
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-3">
               <CardTitle className="text-sm font-semibold">Assumptions</CardTitle>
             </CardHeader>
-            <CardContent className="text-xs text-slate-600 dark:text-slate-300">
-              <ul className="space-y-1">
+            <CardContent className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <ul className="space-y-1.5">
                 {(proposal.assumptions || []).map((a, i) => (
                   <li key={i}>• {a}</li>
                 ))}
@@ -541,14 +547,14 @@ export function ProposalDetails() {
           </Card>
 
           <Card>
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-3">
               <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
                 <AlertTriangle className="h-4 w-4 text-amber-500" />
                 Risks
               </CardTitle>
             </CardHeader>
-            <CardContent className="text-xs text-slate-600 dark:text-slate-300">
-              <ul className="space-y-1">
+            <CardContent className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <ul className="space-y-1.5">
                 {(proposal.risks || []).map((r, i) => (
                   <li key={i}>• {r}</li>
                 ))}

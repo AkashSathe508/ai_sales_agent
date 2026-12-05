@@ -280,10 +280,10 @@ export function Workspace() {
                   role="tab"
                   aria-selected={activeTab === tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                     activeTab === tab.id
                       ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-900'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
                   {tab.label}
@@ -380,7 +380,7 @@ export function Workspace() {
                 type="button"
                 onClick={() => setHistoryOpen(false)}
                 aria-label="Close run history"
-                className="rounded-md p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900"
+                className="rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-slate-900 dark:hover:text-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -401,14 +401,20 @@ export function Workspace() {
                   key={run.run_id}
                   type="button"
                   onClick={() => handleSelectRun(run.run_id)}
-                  className="w-full text-left rounded-lg border border-slate-200 p-3 hover:border-indigo-400 dark:border-slate-800 dark:hover:border-indigo-700 transition-colors space-y-1"
+                  className="w-full text-left rounded-lg border border-slate-200 p-3 hover:border-indigo-400 hover:bg-slate-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-800 dark:hover:border-indigo-700 dark:hover:bg-slate-900/60 transition-colors space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                       {run.query}
                     </span>
                     <Badge
-                      variant={run.status === 'completed' ? 'success' : 'destructive'}
+                      variant={
+                        run.status === 'completed'
+                          ? 'success'
+                          : run.status === 'failed' || run.status === 'error'
+                          ? 'destructive'
+                          : 'secondary'
+                      }
                       className="text-[10px] shrink-0"
                     >
                       {run.status}
@@ -417,7 +423,7 @@ export function Workspace() {
                   <div className="flex items-center gap-2 text-[11px] text-slate-500">
                     <span>{run.intent || 'unknown'}</span>
                     <span>•</span>
-                    <span className="flex items-center gap-1">
+                    <span className="flex items-center gap-1 tabular-nums">
                       <Clock className="h-3 w-3" />
                       {run.latency_ms != null ? `${Math.round(run.latency_ms)}ms` : 'Not available'}
                     </span>
