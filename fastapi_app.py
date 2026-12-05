@@ -1,6 +1,7 @@
 """FastAPI adapter for the SalesPilot AI Sales Intelligence & Proposal Platform."""
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import time
@@ -19,11 +20,17 @@ from app.auth.router import router as auth_router
 from app.knowledge.router import router as knowledge_router
 from app.config.settings import get_settings
 from app.database.api_store import get_session_factory, store
+from app.exceptions import (
+    EmailConfigurationError,
+    EmailDeliveryError,
+    EmailValidationError,
+)
 from app.mcp.adapters.presentation_adapter import LocalPresentationAdapter
 from app.mcp.gateway import MCPGateway
 from app.observability.logging import get_logger
 from app.schemas import Proposal
 from app.services.crm_service import CRMService, get_default_crm_adapter
+from app.services.email_service import EmailService
 from app.tools.presentation.tool import PresentationTool
 
 logger = get_logger("fastapi_app")
@@ -130,6 +137,16 @@ class AgentRunRequest(BaseModel):
 
 class ApprovalActionRequest(BaseModel):
     reason: str | None = None
+
+
+class SendProposalEmailRequest(BaseModel):
+    to_email: str | None = Field(default=None, max_length=254)
+    cc: list[str] = Field(default_factory=list, max_length=10)
+    subject: str | None = Field(default=None, max_length=200)
+    message: str | None = Field(default=None, max_length=10000)
+    attach_presentation: bool = True
+    presentation_version: int | None = Field(default=None, ge=1)
+    idempotency_key: str | None = Field(default=None, max_length=128)
 
 
 class CreateLeadRequest(BaseModel):
@@ -593,6 +610,204 @@ async def download_presentation(
         media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
         filename=path.name,
     )
+
+
+_EMAIL_INFLIGHT_LOCK = asyncio.Lock()
+_EMAIL_INFLIGHT_PROPOSALS: set[tuple[str, str]] = set()
+_EMAIL_RECENT_IDEMPOTENCY: dict[tuple[str, str, str], float] = {}
+_EMAIL_IDEMPOTENCY_TTL_SECONDS = 300.0
+
+
+@app.post("/api/v1/proposals/{proposal_id}/send-email")
+async def send_proposal_email(
+    proposal_id: str,
+    req: SendProposalEmailRequest,
+    request: Request,
+    current_user: AuthUser = Depends(get_current_user),
+):
+    organization_id = current_user.organization_id
+    proposal = store.get_proposal(proposal_id, organization_id)
+    if not proposal:
+        raise HTTPException(status_code=404, detail="Proposal not found")
+    if str(proposal.get("status", "")).lower() != "approved":
+        raise HTTPException(
+            status_code=409,
+            detail="Only approved proposals can be dispatched by email",
+        )
+
+    raw_idem = req.idempotency_key or request.headers.get("Idempotency-Key")
+    idem_key = raw_idem.strip() if isinstance(raw_idem, str) and raw_idem.strip() else None
+    inflight_key = (organization_id, proposal_id)
+    now_mono = time.monotonic()
+
+    async with _EMAIL_INFLIGHT_LOCK:
+        expired = [
+            k for k, ts in _EMAIL_RECENT_IDEMPOTENCY.items()
+            if now_mono - ts > _EMAIL_IDEMPOTENCY_TTL_SECONDS
+        ]
+        for k in expired:
+            _EMAIL_RECENT_IDEMPOTENCY.pop(k, None)
+
+        if inflight_key in _EMAIL_INFLIGHT_PROPOSALS:
+            raise HTTPException(
+                status_code=409,
+                detail="An email dispatch for this proposal is already in progress",
+            )
+        if idem_key and (organization_id, proposal_id, idem_key) in _EMAIL_RECENT_IDEMPOTENCY:
+            raise HTTPException(
+                status_code=409,
+                detail="Duplicate email submission blocked for this idempotency key",
+            )
+        _EMAIL_INFLIGHT_PROPOSALS.add(inflight_key)
+
+    started = time.perf_counter()
+    req_id = getattr(request.state, "request_id", None)
+    attachment_path: str | None = None
+    recipient_email: str | None = req.to_email
+
+    try:
+        if recipient_email is None or (isinstance(recipient_email, str) and recipient_email == ""):
+            customer_info = proposal.get("customer_information") or {}
+            recipient_email = customer_info.get("contact_email")
+            if not recipient_email and proposal.get("lead_id"):
+                try:
+                    lead = await CRMService(get_default_crm_adapter()).get_lead(
+                        str(proposal["lead_id"]), organization_id
+                    )
+                    recipient_email = lead.contact_email
+                except Exception:
+                    recipient_email = None
+            if not recipient_email and proposal.get("customer_id"):
+                try:
+                    customer = await CRMService(get_default_crm_adapter()).get_customer(
+                        str(proposal["customer_id"]), organization_id
+                    )
+                    recipient_email = customer.contact_email
+                except Exception:
+                    recipient_email = None
+
+        if not recipient_email:
+            raise HTTPException(
+                status_code=422,
+                detail="Recipient email address is required; no contact email found on proposal or CRM record",
+            )
+
+        if req.attach_presentation:
+            versions = store.list_presentations(proposal_id, organization_id)
+            if req.presentation_version is not None:
+                target = next(
+                    (v for v in versions if v["version"] == req.presentation_version),
+                    None,
+                )
+                if not target:
+                    raise HTTPException(
+                        status_code=404,
+                        detail=f"Presentation version {req.presentation_version} not found",
+                    )
+                attachment_path = target.get("storage_path")
+            else:
+                target = versions[0] if versions else None
+                attachment_path = (
+                    target["storage_path"] if target else proposal.get("presentation_path")
+                )
+            if not attachment_path:
+                raise HTTPException(
+                    status_code=409,
+                    detail="No generated PPTX presentation is available to attach",
+                )
+
+        subject_arg = req.subject
+        if isinstance(subject_arg, str) and not subject_arg.strip() and not any(
+            ch in subject_arg for ch in ("\r", "\n", "\x00")
+        ):
+            subject_arg = None
+
+        org_presentations_root = (BASE_DIR / "data" / "presentations" / organization_id).resolve()
+        email_service = EmailService()
+        dispatch_result = await email_service.send_proposal_email(
+            proposal=proposal,
+            to_email=recipient_email,
+            sender_name=current_user.full_name,
+            organization_name=current_user.organization_name,
+            cc=req.cc,
+            subject=subject_arg,
+            custom_message=req.message,
+            reply_to=current_user.email,
+            attachment_path=attachment_path,
+            allowed_attachment_root=org_presentations_root,
+        )
+        latency_ms = round((time.perf_counter() - started) * 1000, 2)
+
+        if idem_key:
+            async with _EMAIL_INFLIGHT_LOCK:
+                _EMAIL_RECENT_IDEMPOTENCY[(organization_id, proposal_id, idem_key)] = time.monotonic()
+
+        audit_logged = True
+        audit_warning: str | None = None
+        try:
+            store.record_email_activity(
+                organization_id=organization_id,
+                proposal_id=proposal_id,
+                recipient=dispatch_result.recipient,
+                subject=dispatch_result.subject,
+                status=dispatch_result.status,
+                run_id=proposal.get("run_id"),
+                request_id=req_id,
+                latency_ms=latency_ms,
+                detail=dispatch_result.detail,
+            )
+        except Exception as audit_exc:
+            audit_logged = False
+            audit_warning = (
+                "Email dispatch completed, but activity audit logging failed; do not resend automatically."
+            )
+            logger.exception(
+                "Email audit logging failed after dispatch",
+                proposal_id=proposal_id,
+                status=dispatch_result.status,
+                error=str(audit_exc),
+            )
+
+        payload = dispatch_result.to_dict()
+        payload["proposal_id"] = proposal_id
+        payload["audit_logged"] = audit_logged
+        if audit_warning:
+            payload["audit_warning"] = audit_warning
+        return payload
+
+    except HTTPException:
+        raise
+    except EmailValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except EmailConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except EmailDeliveryError as exc:
+        latency_ms = round((time.perf_counter() - started) * 1000, 2)
+        fail_status = "delivery_uncertain" if exc.uncertain else "error"
+        try:
+            store.record_email_activity(
+                organization_id=organization_id,
+                proposal_id=proposal_id,
+                recipient=str(recipient_email or ""),
+                subject=str(req.subject or f"Proposal {proposal_id}"),
+                status=fail_status,
+                run_id=proposal.get("run_id"),
+                request_id=req_id,
+                latency_ms=latency_ms,
+                detail=str(exc),
+            )
+        except Exception:
+            logger.warning("Failed to record email failure activity", proposal_id=proposal_id)
+        logger.error(
+            "Proposal email dispatch failed",
+            proposal_id=proposal_id,
+            uncertain=exc.uncertain,
+            error=str(exc),
+        )
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    finally:
+        async with _EMAIL_INFLIGHT_LOCK:
+            _EMAIL_INFLIGHT_PROPOSALS.discard(inflight_key)
 
 
 @app.get("/api/v1/dashboard/summary")

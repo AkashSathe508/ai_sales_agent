@@ -29,6 +29,10 @@ export const proposalService = {
     return apiClient.get(`/api/v1/proposals/${proposalId}/presentation`);
   },
 
+  async sendProposalEmail(proposalId, payload = {}) {
+    return apiClient.post(`/api/v1/proposals/${proposalId}/send-email`, payload);
+  },
+
   async downloadPresentation(proposalId, version = null) {
     const headers = {};
     const token = getInMemoryAccessToken();

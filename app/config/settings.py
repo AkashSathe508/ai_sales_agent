@@ -141,6 +141,23 @@ class AppSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
+class EmailSettings(BaseSettings):
+    """Outbound SMTP / email dispatch configuration."""
+
+    backend: Literal["mock", "smtp"] = Field(default="mock", alias="EMAIL_BACKEND")
+    smtp_host: str = Field(default="", alias="SMTP_HOST")
+    smtp_port: int = Field(default=587, alias="SMTP_PORT")
+    smtp_username: str = Field(default="", alias="SMTP_USERNAME")
+    smtp_password: str = Field(default="", alias="SMTP_PASSWORD", repr=False)
+    smtp_use_tls: bool = Field(default=True, alias="SMTP_USE_TLS")
+    smtp_use_ssl: bool = Field(default=False, alias="SMTP_USE_SSL")
+    smtp_timeout_seconds: int = Field(default=15, alias="SMTP_TIMEOUT_SECONDS")
+    from_address: str = Field(default="", alias="EMAIL_FROM_ADDRESS")
+    from_name: str = Field(default="SalesPilot AI", alias="EMAIL_FROM_NAME")
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+
 class Settings:
     """Aggregated settings object — single point of truth."""
 
@@ -151,6 +168,7 @@ class Settings:
         self.rag = RAGSettings()
         self.observability = ObservabilitySettings()
         self.mcp = MCPSettings()
+        self.email = EmailSettings()
 
     @property
     def is_production(self) -> bool:

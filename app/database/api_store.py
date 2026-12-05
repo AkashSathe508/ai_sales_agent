@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -523,6 +524,41 @@ class APIStore:
                 "proposals": matching_proposals,
                 "documents": matching_docs,
             }
+
+    def record_email_activity(
+        self,
+        *,
+        organization_id: str,
+        proposal_id: str,
+        recipient: str,
+        subject: str,
+        status: str,
+        run_id: str | None = None,
+        request_id: str | None = None,
+        latency_ms: float | None = None,
+        detail: str | None = None,
+    ) -> str:
+        """Persist an email dispatch audit event in the existing activity_events table."""
+        factory = get_session_factory()
+        event_id = f"activity:email:{uuid.uuid4().hex[:16]}"
+        summary = f"Proposal email ({status}) to {recipient} — {subject}"
+        if detail:
+            summary = f"{summary}: {detail}"
+        with factory.begin() as session:
+            session.add(
+                ActivityEvent(
+                    id=event_id,
+                    organization_id=organization_id,
+                    agent_run_id=run_id or proposal_id,
+                    correlation_id=request_id,
+                    agent="email_dispatch",
+                    action=summary[:1000],
+                    entity_id=proposal_id,
+                    status=status,
+                    latency_ms=latency_ms,
+                )
+            )
+        return event_id
 
 
 store = APIStore()

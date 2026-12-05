@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -15,6 +15,9 @@ import {
   AlertCircle,
   Presentation,
   MessageSquareWarning,
+  Mail,
+  Send,
+  Paperclip,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -35,6 +38,14 @@ export function ProposalDetails() {
 
   const [reason, setReason] = useState('');
   const [isDownloading, setIsDownloading] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [toEmail, setToEmail] = useState('');
+  const [ccEmails, setCcEmails] = useState('');
+  const [emailSubject, setEmailSubject] = useState('');
+  const [emailMessage, setEmailMessage] = useState('');
+  const [attachPresentation, setAttachPresentation] = useState(true);
+  const [lastEmailResult, setLastEmailResult] = useState(null);
+  const emailSubmitGuardRef = useRef(false);
 
   const { data: proposal, isLoading, error, refetch } = useQuery({
     queryKey: ['proposal', id],
@@ -117,6 +128,59 @@ export function ProposalDetails() {
     } finally {
       setIsDownloading(false);
     }
+  };
+
+  const sendEmailMutation = useMutation({
+    mutationFn: (payload) => proposalService.sendProposalEmail(id, payload),
+    onSuccess: (res) => {
+      setLastEmailResult(res);
+      setEmailOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      if (res?.mock) {
+        addToast(`Mock email recorded for ${res.recipient} (not sent to a real inbox).`);
+      } else {
+        addToast(
+          `Email accepted by SMTP for ${res.recipient} (relay accepted; inbox delivery is asynchronous).`
+        );
+      }
+      if (res?.audit_warning) {
+        addToast(res.audit_warning, 'error');
+      }
+    },
+    onError: (err) => {
+      addToast(err.message || 'Failed to dispatch proposal email', 'error');
+    },
+    onSettled: () => {
+      emailSubmitGuardRef.current = false;
+    },
+  });
+
+  const handleOpenEmailPanel = () => {
+    const defaultContact = proposal?.customer_information?.contact_email || '';
+    setToEmail((prev) => prev || defaultContact);
+    setEmailOpen((prev) => !prev);
+  };
+
+  const handleSendEmailSubmit = (e) => {
+    e.preventDefault();
+    if (emailSubmitGuardRef.current || sendEmailMutation.isPending) return;
+    emailSubmitGuardRef.current = true;
+    const ccList = ccEmails
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    const idempotencyKey =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${id}-${Date.now()}`;
+    sendEmailMutation.mutate({
+      to_email: toEmail.trim() || null,
+      cc: ccList,
+      subject: emailSubject.trim() || null,
+      message: emailMessage.trim() || null,
+      attach_presentation: attachPresentation,
+      idempotency_key: idempotencyKey,
+    });
   };
 
   if (isLoading) {
@@ -210,6 +274,17 @@ export function ProposalDetails() {
               {presMeta?.latest ? `Regenerate (v${presMeta.latest.version + 1})` : 'Generate Deck'}
             </Button>
           )}
+          {isApproved && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleOpenEmailPanel}
+              className="gap-1.5 text-xs"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              Send Email
+            </Button>
+          )}
           <Button
             size="sm"
             disabled={!isApproved || isDownloading}
@@ -225,6 +300,147 @@ export function ProposalDetails() {
           </Button>
         </div>
       </div>
+
+      {/* Send Proposal Email Panel */}
+      {isApproved && emailOpen && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <Mail className="h-4 w-4 text-indigo-500" />
+              Send Approved Proposal by Email
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Dispatches this approved proposal summary and optional PPTX deck via configured SMTP or mock mode.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSendEmailSubmit} className="space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="proposal-email-to" className="block text-slate-500 mb-1">
+                    Recipient Email
+                  </label>
+                  <Input
+                    id="proposal-email-to"
+                    type="email"
+                    placeholder="contact@company.com"
+                    value={toEmail}
+                    onChange={(e) => setToEmail(e.target.value)}
+                    required={!proposal?.customer_information?.contact_email}
+                    className="text-xs h-9"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="proposal-email-cc" className="block text-slate-500 mb-1">
+                    CC (optional, comma-separated)
+                  </label>
+                  <Input
+                    id="proposal-email-cc"
+                    placeholder="stakeholder@company.com"
+                    value={ccEmails}
+                    onChange={(e) => setCcEmails(e.target.value)}
+                    className="text-xs h-9"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="proposal-email-subject" className="block text-slate-500 mb-1">
+                  Subject (optional — defaults to proposal title)
+                </label>
+                <Input
+                  id="proposal-email-subject"
+                  placeholder="Leave blank to use default subject"
+                  value={emailSubject}
+                  onChange={(e) => setEmailSubject(e.target.value)}
+                  className="text-xs h-9"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="proposal-email-message" className="block text-slate-500 mb-1">
+                  Personal Note (optional)
+                </label>
+                <textarea
+                  id="proposal-email-message"
+                  rows={3}
+                  placeholder="Optional cover note included above the executive summary and ROI highlights..."
+                  value={emailMessage}
+                  onChange={(e) => setEmailMessage(e.target.value)}
+                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={attachPresentation}
+                    onChange={(e) => setAttachPresentation(e.target.checked)}
+                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <Paperclip className="h-3.5 w-3.5 text-slate-400" />
+                  <span>
+                    Attach PPTX deck
+                    {presMeta?.latest ? ` (v${presMeta.latest.version})` : ''}
+                  </span>
+                </label>
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={sendEmailMutation.isPending}
+                    onClick={() => setEmailOpen(false)}
+                    className="text-xs"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={sendEmailMutation.isPending}
+                    className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                  >
+                    {sendEmailMutation.isPending ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Send className="h-3.5 w-3.5" />
+                    )}
+                    {sendEmailMutation.isPending ? 'Sending...' : 'Send Proposal Email'}
+                  </Button>
+                </div>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Last Email Dispatch Status */}
+      {isApproved && lastEmailResult && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-900/50"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={lastEmailResult.mock ? 'warning' : 'success'} className="text-[10px]">
+              {lastEmailResult.mock ? 'Mocked (Not Delivered)' : 'Accepted by SMTP'}
+            </Badge>
+            <span className="text-slate-700 dark:text-slate-200">
+              Recipient: <strong>{lastEmailResult.recipient}</strong>
+            </span>
+            {lastEmailResult.attachment_filename && (
+              <span className="text-slate-500">
+                • Attachment: {lastEmailResult.attachment_filename}
+              </span>
+            )}
+          </div>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            {lastEmailResult.detail}
+          </span>
+        </div>
+      )}
 
       {/* Presentation Deck Outline */}
       {isApproved && presMeta?.latest && (
