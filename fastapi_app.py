@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import os
 import time
 from contextlib import asynccontextmanager
@@ -19,6 +21,7 @@ from app.auth.router import router as auth_router
 from app.auth.security import _secret_key
 from app.config.settings import get_settings
 from app.database.api_store import get_session_factory
+from app.keep_alive import start_keep_alive
 from app.knowledge.router import router as knowledge_router
 from app.observability.logging import get_logger
 from app.reminders.router import health_router as reminders_health_router
@@ -52,9 +55,14 @@ async def lifespan(_app: FastAPI):
     scheduler = get_reminder_scheduler()
     if settings.reminders.scheduler_enabled:
         scheduler.start()
+    keep_alive = start_keep_alive()
     try:
         yield
     finally:
+        if keep_alive:
+            keep_alive.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await keep_alive
         await scheduler.stop()
 
 
