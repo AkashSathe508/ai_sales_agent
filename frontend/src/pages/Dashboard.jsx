@@ -9,7 +9,6 @@ import {
   Clock,
   TrendingUp,
   ArrowRight,
-  AlertCircle,
   CheckCircle2,
   Play,
   Upload,

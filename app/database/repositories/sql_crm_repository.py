@@ -123,6 +123,8 @@ def seed_demo_crm_for_org(organization_id: str) -> None:
                     meta_data=data.get("metadata", {}),
                 )
             )
+        # PostgreSQL enforces foreign keys: leads and customers must exist before deals.
+        session.flush()
         for deal_id, data in _SEED_DEALS.items():
             session.add(
                 Deal(
@@ -258,34 +260,6 @@ class SQLCRMRepository:
             session.add(row)
             session.flush()
             return _to_lead_data(row)
-
-    async def delete_lead(self, lead_id: str, organization_id: str) -> bool:
-        factory = get_session_factory()
-        with factory.begin() as session:
-            row = session.scalar(
-                select(Lead).where(Lead.id == lead_id, Lead.organization_id == organization_id)
-            )
-            if not row:
-                return False
-            session.execute(
-                delete(Interaction).where(
-                    Interaction.lead_id == lead_id,
-                    Interaction.organization_id == organization_id,
-                )
-            )
-            session.execute(
-                update(Deal)
-                .where(Deal.lead_id == lead_id, Deal.organization_id == organization_id)
-                .values(lead_id=None)
-            )
-            if inspect(session.get_bind()).has_table(Contact.__tablename__):
-                session.execute(
-                    update(Contact)
-                    .where(Contact.lead_id == lead_id, Contact.organization_id == organization_id)
-                    .values(lead_id=None)
-                )
-            session.delete(row)
-            return True
 
     async def update_lead(
         self,

@@ -18,7 +18,9 @@ class LLMSettings(BaseSettings):
     """LLM / LiteLLM configuration."""
 
     model: str = Field(default="gemini/gemini-3.8-flash", alias="LITELLM_MODEL")
-    fallback_model: str = Field(default="gemini/gemini-2.0-flash", alias="LITELLM_FALLBACK_MODEL")
+    fallback_model: str = Field(
+        default="gemini/gemini-3.5-flash-lite", alias="LITELLM_FALLBACK_MODEL"
+    )
     google_api_key: str = Field(default="", alias="GOOGLE_API_KEY")
     groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
     groq_model: str = Field(default="groq/openai/gpt-oss-120b", alias="GROQ_MODEL")
@@ -81,7 +83,7 @@ class RAGSettings(BaseSettings):
     top_k: int = Field(default=10, alias="RAG_TOP_K")
     rerank_top_k: int = Field(default=5, alias="RAG_RERANK_TOP_K")
     rrf_k: int = Field(default=60, alias="RAG_RRF_K")
-    embedding_model: str = Field(default="models/text-embedding-004", alias="EMBEDDING_MODEL")
+    embedding_model: str = Field(default="models/gemini-embedding-001", alias="EMBEDDING_MODEL")
     embedding_dimensions: int = Field(default=768, alias="EMBEDDING_DIMENSIONS")
     storage_backend: Literal["postgres", "memory"] = Field(
         default="memory", alias="RAG_STORAGE_BACKEND"

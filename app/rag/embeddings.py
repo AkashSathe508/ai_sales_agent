@@ -130,6 +130,7 @@ class LiteLLMEmbeddingService:
             response = await litellm.aembedding(
                 model=self._model,
                 input=texts,
+                dimensions=self._dimension,
                 api_key=self._api_key,
             )
             vectors = [list(data["embedding"]) for data in response.data]

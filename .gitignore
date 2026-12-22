@@ -29,3 +29,5 @@ outputs/
 test-results/
 playwright-report/
 
+!.env.production.example
+

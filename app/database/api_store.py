@@ -41,13 +41,15 @@ _db_url = None
 
 
 def _database_url() -> str:
-    raw = os.getenv("API_DATABASE_URL", "").strip() or str(get_settings().database.sqlalchemy_url)
+    raw = os.getenv(
+        "API_DATABASE_URL", ""
+    ).strip() or get_settings().database.sqlalchemy_url.render_as_string(hide_password=False)
     url = make_url(raw)
     if url.drivername == "sqlite+aiosqlite":
         url = url.set(drivername="sqlite")
     if url.drivername in {"postgresql", "postgresql+psycopg2"}:
         url = url.set(drivername="postgresql+psycopg")
-    return str(url)
+    return url.render_as_string(hide_password=False)
 
 
 def get_session_factory() -> sessionmaker[Session]:

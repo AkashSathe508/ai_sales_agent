@@ -12,8 +12,8 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 COPY . .
 
 RUN addgroup --system appuser && adduser --system --ingroup appuser appuser \
-    && mkdir -p /app/data/uploads /app/data/presentations \
-    && chown -R appuser:appuser /app/data
+    && mkdir -p /app/data/uploads /app/data/presentations /app/outputs \
+    && chown -R appuser:appuser /app/data /app/outputs
 
 USER appuser
 

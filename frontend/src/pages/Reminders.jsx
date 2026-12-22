@@ -8,7 +8,6 @@ import {
   Plus,
   Search,
   Trash2,
-  AlertCircle,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";

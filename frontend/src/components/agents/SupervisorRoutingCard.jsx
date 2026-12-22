@@ -1,21 +1,6 @@
 import React from "react";
-import {
-  Cpu,
-  Bot,
-  Compass,
-  CheckCircle2,
-  ShieldCheck,
-  Target,
-  Building2,
-  FileSpreadsheet,
-} from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { Bot, Compass } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 export function SupervisorRoutingCard({
@@ -24,7 +9,6 @@ export function SupervisorRoutingCard({
   leadId,
   customerId,
   dealId,
-  requestId,
 }) {
   if (!decision && !intent) return null;
 

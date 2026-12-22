@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  FileText,
-  ExternalLink,
-  Bookmark,
-  CheckCircle2,
-  ShieldCheck,
-} from "lucide-react";
+import { FileText } from "lucide-react";
 import {
   Card,
   CardContent,

@@ -5,7 +5,10 @@ from app.database.base import Base
 import app.database.models.orm_models  # noqa: F401
 
 config = context.config
-config.set_main_option("sqlalchemy.url", str(get_settings().database.sqlalchemy_url).replace("%", "%%"))
+config.set_main_option(
+    "sqlalchemy.url",
+    get_settings().database.sqlalchemy_url.render_as_string(hide_password=False).replace("%", "%%"),
+)
 target_metadata = Base.metadata
 
 def run_migrations_offline():

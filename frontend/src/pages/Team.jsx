@@ -55,13 +55,6 @@ function formatDateTime(value) {
   });
 }
 
-function roleBadgeVariant(role) {
-  const normalized = (role || "").toLowerCase();
-  if (normalized === "admin") return "info";
-  if (normalized === "manager") return "warning";
-  return "outline";
-}
-
 export function Team() {
   const { user: currentUser } = useAuth();
   const { addToast } = useToast();

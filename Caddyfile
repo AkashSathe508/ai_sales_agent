@@ -1,0 +1,16 @@
+{$DOMAIN} {
+	# Public sign-up is closed. Create users with seed_admin and the Team page.
+	# Delete these two lines to let anyone register.
+	@register path /api/v1/auth/register
+	respond @register "Registration is disabled" 403
+
+	@api path /api/* /health /health/* /ready
+	handle @api {
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy frontend:80
+	}
+}

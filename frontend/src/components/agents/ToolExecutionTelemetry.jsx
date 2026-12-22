@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  Database,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Terminal,
-  Activity,
-  Layers,
-} from "lucide-react";
+import { Database, CheckCircle2, XCircle } from "lucide-react";
 import {
   Card,
   CardContent,
