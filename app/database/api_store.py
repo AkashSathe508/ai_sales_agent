@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import create_engine, func, inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -18,6 +18,7 @@ from app.database.models.orm_models import (
     ActivityEvent,
     AgentRun,
     ApprovalHistory,
+    AuditLog,
     Customer,
     Deal,
     Interaction,
@@ -78,6 +79,7 @@ def get_session_factory() -> sessionmaker[Session]:
         KnowledgeDocument.__table__,
         KnowledgeChunk.__table__,
         AgentRun.__table__,
+        AuditLog.__table__,
         ProposalRecord.__table__,
         ApprovalHistory.__table__,
         PresentationRecord.__table__,
@@ -88,6 +90,15 @@ def get_session_factory() -> sessionmaker[Session]:
         ReminderAudit.__table__,
     ]
     Base.metadata.create_all(_engine, tables=core_tables)
+    if _engine.dialect.name == "sqlite":
+        cols = {c["name"] for c in inspect(_engine).get_columns("users")}
+        if "must_change_password" not in cols:
+            with _engine.begin() as conn:
+                conn.execute(
+                    text(
+                        "ALTER TABLE users ADD COLUMN must_change_password BOOLEAN NOT NULL DEFAULT 0"
+                    )
+                )
     return _session_factory
 
 

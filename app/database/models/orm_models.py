@@ -82,6 +82,7 @@ class User(Base):
     password_hash: Mapped[Optional[str]] = mapped_column(String(256))
     role: Mapped[str] = mapped_column(String(64), default="rep")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
