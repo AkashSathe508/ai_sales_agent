@@ -1,0 +1,20 @@
+ApexHealth Diagnostics — 6-Week Enterprise Implementation Roadmap
+
+Week 1: Kickoff, Tenant Provisioning & SSO
+- Configure isolated tenant workspace and role-based access (Admin, Manager, Rep).
+- Enable SAML 2.0 / OIDC SSO and audit logging with correlation IDs.
+
+Week 2: Knowledge Base Ingestion & Compliance Indexing
+- Ingest HIPAA BAA summary, SOC 2 Type II attestation, and clinical ROI models.
+- Validate Hybrid RAG retrieval (dense + BM25 + RRF) across ApexHealth product lines.
+
+Week 3-4: CRM Integration & Pricing Catalog Calibration
+- Sync enterprise hospital accounts, contacts, and historical deal stages.
+- Lock PROD-REP-01 and PROD-IMP-01 SKU rules with Deal Desk approval thresholds.
+
+Week 5: Enablement & Live Pilot Validation
+- Train 75 Account Executives on AI Workspace routing and objection playbooks.
+- Run live proposal generation and 12-slide PPTX + SMTP dispatch dry runs.
+
+Week 6: Executive Sign-off & Production Cutover
+- Complete CISO security review and transition full Northeast & Midwest teams to production.

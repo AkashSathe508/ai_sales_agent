@@ -26,6 +26,7 @@ class IntentType(str, Enum):
     QUALIFICATION = "qualification"
     PROPOSAL = "proposal"
     INTELLIGENCE = "intelligence"
+    REMINDER = "reminder"
     UNKNOWN = "unknown"
 
 

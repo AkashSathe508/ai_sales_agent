@@ -1,6 +1,19 @@
 import React from 'react';
 import { cn } from '@/utils/cn';
 
+const SIZE_CLASSES = {
+  sm: 'h-7 w-7 text-xs',
+  default: 'h-8 w-8 text-xs',
+  md: 'h-9 w-9 text-sm',
+  lg: 'h-11 w-11 text-base',
+};
+
+const STATUS_STYLE = {
+  online: { backgroundColor: 'var(--color-success)' },
+  busy: { backgroundColor: 'var(--color-warning)' },
+  offline: { backgroundColor: 'var(--text-muted)' },
+};
+
 function Avatar({ name, src, size = 'default', className, status }) {
   const initials = name
     ? name
@@ -11,20 +24,13 @@ function Avatar({ name, src, size = 'default', className, status }) {
         .toUpperCase()
     : 'AI';
 
-  const sizeClasses = {
-    sm: 'h-7 w-7 text-xs',
-    default: 'h-8 w-8 text-xs',
-    md: 'h-9 w-9 text-sm',
-    lg: 'h-11 w-11 text-base',
-  };
-
   return (
     <div className="relative inline-block">
       <div
         className={cn(
           'flex shrink-0 items-center justify-center rounded-full font-medium select-none overflow-hidden',
-          'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60',
-          sizeClasses[size] || sizeClasses.default,
+          'bg-[var(--brand-soft)] text-[var(--brand-primary)] border border-[var(--glass-border)]',
+          SIZE_CLASSES[size] || SIZE_CLASSES.default,
           className
         )}
       >
@@ -36,12 +42,11 @@ function Avatar({ name, src, size = 'default', className, status }) {
       </div>
       {status && (
         <span
+          aria-label={`Status: ${status}`}
+          style={STATUS_STYLE[status] || STATUS_STYLE.offline}
           className={cn(
-            'absolute bottom-0 right-0 block rounded-full ring-2 ring-white dark:ring-slate-900',
-            size === 'sm' ? 'h-2 w-2' : 'h-2.5 w-2.5',
-            status === 'online' && 'bg-emerald-500',
-            status === 'busy' && 'bg-amber-500',
-            status === 'offline' && 'bg-slate-400'
+            'absolute bottom-0 right-0 block rounded-full ring-2 ring-[var(--surface-canvas)]',
+            size === 'sm' ? 'h-2 w-2' : 'h-2.5 w-2.5'
           )}
         />
       )}

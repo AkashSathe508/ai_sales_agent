@@ -55,6 +55,14 @@ class CRMRepositoryProtocol(Protocol):
         """Update lead fields."""
         ...
 
+    async def delete_lead(
+        self,
+        lead_id: str,
+        organization_id: str,
+    ) -> bool:
+        """Delete a lead by ID within an organization."""
+        ...
+
     async def add_note(
         self,
         organization_id: str,

@@ -1,0 +1,21 @@
+{
+  "company_name": "ApexHealth Diagnostics Inc.",
+  "industry": "Healthcare SaaS & Clinical Diagnostics",
+  "company_size": "500-1000 employees",
+  "contact_name": "Dr. Elena Vasquez",
+  "contact_email": "evasquez@apexhealth-demo.test",
+  "contact_title": "Chief Revenue Officer",
+  "requested_seats": 75,
+  "pain_points": [
+    "6+ business days to assemble hospital RFP proposals and compliance packs",
+    "29% deal desk rejection rate caused by manual pricing spreadsheet errors",
+    "Lack of standardized HIPAA and SOC 2 objection-handling playbooks"
+  ],
+  "top_objections": [
+    "Does the platform support HIPAA-aligned tenant isolation and audit trails?",
+    "How do you guarantee zero LLM hallucination in pricing and ROI models?",
+    "Can approved proposals be exported as PPTX and emailed directly to buyers?"
+  ],
+  "budget_range": "$95,000 - $150,000",
+  "timeline": "Q1 rollout (6 weeks)"
+}

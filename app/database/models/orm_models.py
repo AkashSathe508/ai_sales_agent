@@ -552,3 +552,6 @@ class PresentationRecord(Base):
     slide_titles: Mapped[Optional[list]] = mapped_column(JSON, default=list)
     created_by: Mapped[Optional[str]] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+from app.reminders.models import Notification, Reminder, ReminderAudit  # noqa: E402,F401

@@ -1,17 +1,21 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Sparkles,
   ChevronRight,
-  TrendingUp,
-  User,
-  Building2,
-  DollarSign,
-  Calendar,
+  Trash2,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
-export function LeadTable({ leads = [], onQualifyWithAI, onSelectLead }) {
+export function LeadTable({
+  leads = [],
+  onQualifyWithAI,
+  onSelectLead,
+  onDeleteLead,
+  canDelete = false,
+  deletingLeadId = null,
+}) {
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   if (!leads || leads.length === 0) {
     return (
       <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
@@ -138,6 +142,44 @@ export function LeadTable({ leads = [], onQualifyWithAI, onSelectLead }) {
                   >
                     Details <ChevronRight className="h-3 w-3" />
                   </Button>
+                  {canDelete && onDeleteLead && (
+                    confirmDeleteId === lead.id ? (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="destructive"
+                          size="xs"
+                          disabled={deletingLeadId === lead.id}
+                          onClick={() => {
+                            setConfirmDeleteId(null);
+                            onDeleteLead(lead.id);
+                          }}
+                          className="text-[11px]"
+                        >
+                          {deletingLeadId === lead.id ? 'Deleting...' : 'Confirm'}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="text-[11px]"
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        disabled={deletingLeadId === lead.id}
+                        onClick={() => setConfirmDeleteId(lead.id)}
+                        title={`Delete ${lead.company}`}
+                        aria-label={`Delete ${lead.company}`}
+                        className="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    )
+                  )}
                 </div>
               </td>
             </tr>

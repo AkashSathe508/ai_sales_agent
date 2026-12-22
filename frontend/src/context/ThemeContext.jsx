@@ -1,35 +1,61 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+
+export const ACCENT_PRESETS = ['indigo', 'blue', 'emerald', 'violet', 'rose'];
 
 const ThemeContext = createContext({
   theme: 'dark',
+  resolvedTheme: 'dark',
+  accent: 'indigo',
   setTheme: () => null,
+  setAccent: () => null,
   toggleTheme: () => null,
   isDark: true,
 });
 
-export function ThemeProvider({ children, defaultTheme = 'dark', storageKey = 'nexus-theme' }) {
+function resolveMode(mode) {
+  if (mode === 'system' && typeof window !== 'undefined' && window.matchMedia) {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return mode === 'light' ? 'light' : 'dark';
+}
+
+export function ThemeProvider({
+  children,
+  defaultTheme = 'dark',
+  storageKey = 'salespilot-theme',
+  accentStorageKey = 'salespilot-accent',
+}) {
   const [theme, setTheme] = useState(() => {
     try {
-      const storedTheme = localStorage.getItem(storageKey);
-      if (storedTheme) return storedTheme;
+      const stored =
+        localStorage.getItem(storageKey) || localStorage.getItem('nexus-theme');
+      if (stored && ['light', 'dark', 'system'].includes(stored)) return stored;
     } catch {
-      // Fallback
+      // Storage unavailable
     }
     return defaultTheme;
   });
 
+  const [accent, setAccent] = useState(() => {
+    try {
+      const storedAccent = localStorage.getItem(accentStorageKey);
+      if (storedAccent && ACCENT_PRESETS.includes(storedAccent)) return storedAccent;
+    } catch {
+      // Storage unavailable
+    }
+    return 'indigo';
+  });
+
+  const [resolvedTheme, setResolvedTheme] = useState(() => resolveMode(theme));
+
   useEffect(() => {
     const root = window.document.documentElement;
     const apply = (mode) => {
+      const actual = resolveMode(mode);
+      setResolvedTheme(actual);
       root.classList.remove('light', 'dark');
-      if (mode === 'system') {
-        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches
-          ? 'dark'
-          : 'light';
-        root.classList.add(systemTheme);
-      } else {
-        root.classList.add(mode);
-      }
+      root.classList.add(actual);
+      root.setAttribute('data-theme', actual);
     };
 
     apply(theme);
@@ -39,7 +65,7 @@ export function ThemeProvider({ children, defaultTheme = 'dark', storageKey = 'n
       // Storage unavailable
     }
 
-    if (theme === 'system') {
+    if (theme === 'system' && window.matchMedia) {
       const mql = window.matchMedia('(prefers-color-scheme: dark)');
       const onChange = () => apply('system');
       mql.addEventListener?.('change', onChange);
@@ -48,15 +74,37 @@ export function ThemeProvider({ children, defaultTheme = 'dark', storageKey = 'n
     return undefined;
   }, [theme, storageKey]);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
+  useEffect(() => {
+    const safeAccent = ACCENT_PRESETS.includes(accent) ? accent : 'indigo';
+    window.document.documentElement.setAttribute('data-accent', safeAccent);
+    try {
+      localStorage.setItem(accentStorageKey, safeAccent);
+    } catch {
+      // Storage unavailable
+    }
+  }, [accent, accentStorageKey]);
 
-  const isDark = theme === 'dark' || 
-    (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const currentActual = resolveMode(prev);
+      return currentActual === 'dark' ? 'light' : 'dark';
+    });
+  }, []);
+
+  const isDark = resolvedTheme === 'dark';
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, isDark }}>
+    <ThemeContext.Provider
+      value={{
+        theme,
+        resolvedTheme,
+        accent,
+        setTheme,
+        setAccent,
+        toggleTheme,
+        isDark,
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );

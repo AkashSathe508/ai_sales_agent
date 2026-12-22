@@ -1,0 +1,147 @@
+{
+  "proposal_id": "prop_vanguard_001",
+  "version": 1,
+  "company_name": "SalesPilot AI",
+  "client": {
+    "name": "Vanguard Logistics Pvt. Ltd.",
+    "industry": "Cold-Chain Supply Chain & Fleet Logistics",
+    "size": "450 employees (65 regional sales & account managers)",
+    "contact_name": "Ananya Deshmukh",
+    "contact_role": "VP of Commercial Operations",
+    "contact_email": "ananya.deshmukh@vanguardlogistics.example",
+    "pain_points": [
+      "Manual weekly freight quote spreadsheets take 3 business days per enterprise RFP",
+      "Inconsistent discount approvals across 4 regional hubs cause 18% margin leakage",
+      "CRM pipeline forecasts deviate by +/-35% due to incomplete rep activity updates",
+      "Compliance and SLA annexures are compiled from disconnected shared drives"
+    ],
+    "goals": [
+      "Cut enterprise freight proposal turnaround from 3 days to under 30 minutes",
+      "Enforce deterministic catalog pricing, discount thresholds, and GST accuracy",
+      "Improve quarterly revenue forecast reliability across all 65 regional reps",
+      "Standardize customer-ready compliance packs and executive presentations"
+    ]
+  },
+  "requirements": [
+    {
+      "id": "R1",
+      "title": "Automated Quote & Proposal Assembly",
+      "description": "Generate structured commercial proposals and executive summaries from CRM deal context in minutes.",
+      "mapped_pain_point": "Manual weekly freight quote spreadsheets take 3 business days per enterprise RFP",
+      "mapped_goal": "Cut enterprise freight proposal turnaround from 3 days to under 30 minutes"
+    },
+    {
+      "id": "R2",
+      "title": "Deterministic Pricing & GST Governance",
+      "description": "Compute line-item totals, volume discounts, 18% GST, and milestone schedules with zero calculation drift.",
+      "mapped_pain_point": "Inconsistent discount approvals across 4 regional hubs cause 18% margin leakage",
+      "mapped_goal": "Enforce deterministic catalog pricing, discount thresholds, and GST accuracy"
+    },
+    {
+      "id": "R3",
+      "title": "Pipeline Visibility & Qualification Scoring",
+      "description": "Surface structured BANT qualification gaps and weekly pipeline risks across regional hubs.",
+      "mapped_pain_point": "CRM pipeline forecasts deviate by +/-35% due to incomplete rep activity updates",
+      "mapped_goal": "Improve quarterly revenue forecast reliability across all 65 regional reps"
+    },
+    {
+      "id": "R4",
+      "title": "Centralized Compliance & Knowledge Retrieval",
+      "description": "Retrieve verified cold-chain SLA, security, and case-study citations for every buyer RFP.",
+      "mapped_pain_point": "Compliance and SLA annexures are compiled from disconnected shared drives",
+      "mapped_goal": "Standardize customer-ready compliance packs and executive presentations"
+    }
+  ],
+  "selected_solution": {
+    "modules": [
+      {
+        "name": "Revenue Intelligence & Deal Qualification Workspace",
+        "what_it_does": "Consolidates CRM account signals, BANT qualification scoring, and discovery playbooks for regional sales teams.",
+        "requirements_covered": ["R3", "R4"],
+        "benefit": "Raises regional forecast reliability and eliminates manual pipeline spreadsheet audits."
+      },
+      {
+        "name": "Automated Proposal & Compliance Pack Engine",
+        "what_it_does": "Drafts tailored RFP responses grounded in Vanguard Logistics approved SLA documents and reference case studies.",
+        "requirements_covered": ["R1", "R4"],
+        "benefit": "Reduces proposal turnaround from 3 business days to under 30 minutes per deal."
+      },
+      {
+        "name": "Deterministic Commercials & Approval Gate",
+        "what_it_does": "Enforces catalog unit pricing, discount caps, 18% GST calculations, and manager sign-off before client dispatch.",
+        "requirements_covered": ["R2"],
+        "benefit": "Eliminates quoting math errors and protects commercial margins across all 4 regional hubs."
+      }
+    ],
+    "timeline_weeks": 8,
+    "team": [
+      "Engagement Director",
+      "Solutions Architect",
+      "CRM & Data Integration Engineer",
+      "Customer Success Lead"
+    ],
+    "overview": "A modular enterprise revenue automation deployment connecting Vanguard Logistics Pvt. Ltd.'s CRM pipeline, commercial price book, and compliance repository into one governed workflow."
+  },
+  "pricing": {
+    "line_items": [
+      {
+        "name": "Enterprise Revenue Automation Seat Licenses (Annual)",
+        "qty": 65,
+        "unit_price": 24000.0,
+        "unit": "Seat / Year"
+      },
+      {
+        "name": "Deterministic Pricing & GST Governance Add-On",
+        "qty": 1,
+        "unit_price": 320000.0,
+        "unit": "Annual Module"
+      },
+      {
+        "name": "Enterprise Onboarding, CRM Connector & Enablement",
+        "qty": 1,
+        "unit_price": 450000.0,
+        "unit": "One-Time"
+      }
+    ],
+    "currency": "INR",
+    "gst_percent": 18.0,
+    "discount_percent": 10.0
+  },
+  "roi_inputs": {
+    "current_cost": 9600000.0,
+    "expected_savings": 3840000.0,
+    "investment": 2097000.0,
+    "period_months": 36,
+    "ongoing_annual_cost": 1692000.0
+  },
+  "case_studies": [
+    {
+      "title": "Regional Fleet Operator Commercial Transformation",
+      "client_name": "Meridian Cold-Chain Express",
+      "industry": "Cold-Chain Logistics",
+      "challenge": "Quote preparation across 40 account managers required 72 hours of manual spreadsheet reconciliation.",
+      "solution": "Deployed unified catalog pricing rules, automated compliance annexures, and executive approval workflows.",
+      "result_metric": "Proposal cycle time dropped 82% (from 3 days to 25 minutes) and margin leakage fell by 14%.",
+      "source": "Logistics Commercial Benchmark 2026"
+    },
+    {
+      "title": "Multi-Hub Pipeline Governance Rollout",
+      "client_name": "Dakshin Freight Network",
+      "industry": "Supply Chain & Distribution",
+      "challenge": "Regional hubs lacked standardized BANT qualification and consistent RFP evidence citations.",
+      "solution": "Implemented centralized knowledge indexing and automated weekly pipeline audit scorecards.",
+      "result_metric": "Quarterly forecast accuracy improved from 68% to 91% within 90 days.",
+      "source": "Enterprise Case Study Archive"
+    }
+  ],
+  "competitor_notes": [
+    "Legacy point quoting tools lack deterministic GST and ROI verification",
+    "Generic document templates cannot verify requirement coverage automatically"
+  ],
+  "validity_days": 30,
+  "prepared_by": "Raviraj Kulkarni",
+  "prepared_by_title": "Principal Solutions Consultant",
+  "prepared_by_email": "raviraj.kulkarni@salespilot.ai",
+  "prepared_by_phone": "+91-80-4120-8800",
+  "proposal_date": "2026-12-11"
+}

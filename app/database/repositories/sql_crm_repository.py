@@ -5,10 +5,10 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, inspect, select, update
 
 from app.database.api_store import get_session_factory
-from app.database.models.orm_models import Customer, Deal, Interaction, Lead
+from app.database.models.orm_models import Contact, Customer, Deal, Interaction, Lead
 from app.database.repositories.mock_crm_adapter import (
     _SEED_CUSTOMERS,
     _SEED_DEALS,
@@ -258,6 +258,34 @@ class SQLCRMRepository:
             session.flush()
             return _to_lead_data(row)
 
+    async def delete_lead(self, lead_id: str, organization_id: str) -> bool:
+        factory = get_session_factory()
+        with factory.begin() as session:
+            row = session.scalar(
+                select(Lead).where(Lead.id == lead_id, Lead.organization_id == organization_id)
+            )
+            if not row:
+                return False
+            session.execute(
+                delete(Interaction).where(
+                    Interaction.lead_id == lead_id,
+                    Interaction.organization_id == organization_id,
+                )
+            )
+            session.execute(
+                update(Deal)
+                .where(Deal.lead_id == lead_id, Deal.organization_id == organization_id)
+                .values(lead_id=None)
+            )
+            if inspect(session.get_bind()).has_table(Contact.__tablename__):
+                session.execute(
+                    update(Contact)
+                    .where(Contact.lead_id == lead_id, Contact.organization_id == organization_id)
+                    .values(lead_id=None)
+                )
+            session.delete(row)
+            return True
+
     async def update_lead(
         self,
         lead_id: str,
@@ -272,10 +300,42 @@ class SQLCRMRepository:
             if not row:
                 return None
             for key, value in updates.items():
-                if hasattr(row, key):
+                if key == "metadata" and isinstance(value, dict):
+                    merged = dict(row.meta_data or {})
+                    merged.update(value)
+                    row.meta_data = merged
+                elif hasattr(row, key):
                     setattr(row, key, value)
             session.flush()
             return _to_lead_data(row)
+
+    async def delete_lead(self, lead_id: str, organization_id: str) -> bool:
+        factory = get_session_factory()
+        with factory.begin() as session:
+            row = session.scalar(
+                select(Lead).where(Lead.id == lead_id, Lead.organization_id == organization_id)
+            )
+            if not row:
+                return False
+            session.execute(
+                delete(Interaction).where(
+                    Interaction.lead_id == lead_id,
+                    Interaction.organization_id == organization_id,
+                )
+            )
+            session.execute(
+                update(Deal)
+                .where(Deal.lead_id == lead_id, Deal.organization_id == organization_id)
+                .values(lead_id=None)
+            )
+            if inspect(session.get_bind()).has_table(Contact.__tablename__):
+                session.execute(
+                    update(Contact)
+                    .where(Contact.lead_id == lead_id, Contact.organization_id == organization_id)
+                    .values(lead_id=None)
+                )
+            session.delete(row)
+            return True
 
     async def add_note(
         self,

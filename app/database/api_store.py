@@ -62,6 +62,8 @@ def get_session_factory() -> sessionmaker[Session]:
             _engine = create_engine(url, pool_pre_ping=True)
         _session_factory = sessionmaker(_engine, expire_on_commit=False)
         _db_url = url
+    from app.reminders.models import Notification, Reminder, ReminderAudit
+
     # The API persistence subset is portable. The RAG tables remain PostgreSQL only.
     core_tables = [
         Organization.__table__, User.__table__, RefreshToken.__table__,
@@ -69,6 +71,7 @@ def get_session_factory() -> sessionmaker[Session]:
         KnowledgeFolder.__table__, KnowledgeDocument.__table__, KnowledgeChunk.__table__,
         AgentRun.__table__, ProposalRecord.__table__, ApprovalHistory.__table__,
         PresentationRecord.__table__, ActivityEvent.__table__, ToolCallRecord.__table__,
+        Reminder.__table__, Notification.__table__, ReminderAudit.__table__,
     ]
     Base.metadata.create_all(_engine, tables=core_tables)
     return _session_factory
@@ -249,6 +252,148 @@ class APIStore:
                 organization_id=organization_id, proposal_id=proposal_id,
                 reviewer=reviewer, action=action, reason=reason,
             ))
+        return self.get_proposal(proposal_id, organization_id)
+
+    def update_proposal(
+        self,
+        proposal_id: str,
+        organization_id: str,
+        updates: dict[str, Any],
+    ) -> dict[str, Any] | None:
+        """Update proposal fields deterministically within a tenant, recomputing totals and ROI."""
+        from app.schemas import ROIInputs
+        from app.tools.roi.calculator import ROICalculator
+
+        factory = get_session_factory()
+        with factory.begin() as session:
+            record = session.scalar(
+                select(ProposalRecord).where(
+                    ProposalRecord.id == proposal_id,
+                    ProposalRecord.organization_id == organization_id,
+                )
+            )
+            if not record:
+                return None
+
+            data = dict(record.proposal_data or {})
+
+            # Merge customer_information subfields cleanly
+            cust_updates = updates.get("customer_information")
+            if isinstance(cust_updates, dict):
+                cust = dict(data.get("customer_information") or {})
+                for k, v in cust_updates.items():
+                    if v is None or v == "":
+                        cust.pop(k, None)
+                    else:
+                        cust[k] = v
+                data["customer_information"] = cust
+
+            for text_key in (
+                "executive_summary",
+                "customer_problem",
+                "proposed_solution",
+            ):
+                if text_key in updates and updates[text_key] is not None:
+                    data[text_key] = str(updates[text_key]).strip()
+
+            for list_key in ("expected_benefits", "assumptions", "risks"):
+                if list_key in updates and updates[list_key] is not None:
+                    data[list_key] = [
+                        str(x).strip() for x in updates[list_key] if str(x).strip()
+                    ]
+
+            if "implementation_plan" in updates and updates["implementation_plan"] is not None:
+                cleaned_plan = []
+                for idx, step in enumerate(updates["implementation_plan"], start=1):
+                    if isinstance(step, dict):
+                        phase = str(step.get("phase") or f"Phase {idx}").strip()
+                        if not phase:
+                            continue
+                        cleaned_plan.append(
+                            {
+                                "phase": phase,
+                                "duration": str(step.get("duration") or "2 weeks").strip(),
+                                "description": str(step.get("description") or "").strip(),
+                                "deliverables": list(step.get("deliverables") or []),
+                            }
+                        )
+                data["implementation_plan"] = cleaned_plan
+
+            pricing_changed = False
+            if "pricing" in updates and updates["pricing"] is not None:
+                existing_pricing = list(data.get("pricing") or [])
+                recomputed_pricing: list[dict[str, Any]] = []
+                for idx, item in enumerate(updates["pricing"]):
+                    if not isinstance(item, dict):
+                        continue
+                    name = str(item.get("product_name") or item.get("name") or "").strip()
+                    if not name:
+                        continue
+                    qty = max(1, int(item.get("quantity") or 1))
+                    unit_price = max(0.0, float(item.get("unit_price") or 0.0))
+                    line_total = round(qty * unit_price, 2)
+                    prev = existing_pricing[idx] if idx < len(existing_pricing) and isinstance(existing_pricing[idx], dict) else {}
+                    recomputed_pricing.append(
+                        {
+                            "product_id": str(item.get("product_id") or prev.get("product_id") or f"PROD-{idx + 1:03d}"),
+                            "product_name": name,
+                            "quantity": qty,
+                            "unit_price": unit_price,
+                            "discount_pct": float(item.get("discount_pct") or 0.0),
+                            "total_price": line_total,
+                            "pricing_tier": str(item.get("pricing_tier") or prev.get("pricing_tier") or "Enterprise"),
+                            "notes": str(item.get("notes") or prev.get("notes") or ""),
+                        }
+                    )
+                data["pricing"] = recomputed_pricing
+                data["total_investment"] = round(sum(p["total_price"] for p in recomputed_pricing), 2)
+                pricing_changed = True
+
+            roi_override = updates.get("roi_inputs")
+            if isinstance(roi_override, dict) or pricing_changed:
+                existing_roi = data.get("roi") if isinstance(data.get("roi"), dict) else {}
+                existing_inputs = (
+                    existing_roi.get("inputs")
+                    if isinstance(existing_roi.get("inputs"), dict)
+                    else {}
+                )
+                roi_override = roi_override if isinstance(roi_override, dict) else {}
+
+                current_cost = roi_override.get("current_cost", existing_inputs.get("current_cost"))
+                savings_pct = roi_override.get(
+                    "expected_savings_pct", existing_inputs.get("expected_savings_pct")
+                )
+                impl_cost = roi_override.get(
+                    "implementation_cost",
+                    data.get("total_investment")
+                    if pricing_changed
+                    else existing_inputs.get("implementation_cost", 0.0),
+                )
+                period_years = roi_override.get(
+                    "time_period_years", existing_inputs.get("time_period_years", 3)
+                )
+                add_rev = roi_override.get(
+                    "additional_revenue", existing_inputs.get("additional_revenue", 0.0)
+                )
+                ongoing = roi_override.get(
+                    "ongoing_cost", existing_inputs.get("ongoing_cost", 0.0)
+                )
+
+                if current_cost is not None and float(current_cost) > 0 and savings_pct is not None:
+                    roi_in = ROIInputs(
+                        current_cost=float(current_cost),
+                        implementation_cost=max(0.0, float(impl_cost or 0.0)),
+                        expected_savings_pct=max(0.0, min(1.0, float(savings_pct))),
+                        time_period_years=max(1, min(10, int(period_years or 3))),
+                        additional_revenue=max(0.0, float(add_rev or 0.0)),
+                        ongoing_cost=max(0.0, float(ongoing or 0.0)),
+                    )
+                    data["roi"] = ROICalculator.calculate(roi_in).model_dump(mode="json")
+
+            record.version = (record.version or 1) + 1
+            data["version"] = record.version
+            record.proposal_data = data
+
         return self.get_proposal(proposal_id, organization_id)
 
     def set_presentation(self, proposal_id: str, organization_id: str,

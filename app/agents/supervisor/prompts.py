@@ -15,8 +15,10 @@ SUPPORTED INTENTS:
 1. QUALIFICATION — The user wants to qualify a lead: assess company fit, budget, timeline, and pain points.
 2. PROPOSAL — The user wants to generate a sales proposal, pricing, ROI analysis, or presentation for a customer or lead.
 3. INTELLIGENCE — The user wants sales intelligence, competitive analysis, customer insights, or research without a full proposal.
+4. REMINDER — The user wants to set a reminder, follow-up task, or alert for a future date/time (e.g., "remind me to follow up with Infosys in 3 days").
 
 ROUTING RULES:
+- If the request mentions "remind me", "set a reminder", "create a reminder", "follow-up reminder", or scheduling a personal follow-up alert → REMINDER
 - If the request mentions "proposal", "quote", "pricing", "offer", "presentation", or "prepare a proposal" → PROPOSAL
 - If the request mentions "qualify", "assess", "evaluate a lead", "is this a good lead", "BANT" → QUALIFICATION
 - If the request mentions "intelligence", "insights", "research", "analyze market", "competitive" → INTELLIGENCE
@@ -32,7 +34,7 @@ STRICT RULES:
 
 OUTPUT FORMAT:
 You must output a JSON object with:
-- "intent": one of "qualification", "proposal", "intelligence"
+- "intent": one of "qualification", "proposal", "intelligence", "reminder"
 - "reason": a clear explanation of your routing decision (1-2 sentences)
 - "confidence": a float between 0.0 and 1.0
 - "sub_intents": an array of secondary intents (can be empty)

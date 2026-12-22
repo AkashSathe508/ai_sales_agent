@@ -44,6 +44,7 @@ class AgentState(TypedDict, total=False):
     proposal: dict[str, Any] | None
     presentation_request: dict[str, Any] | None
     presentation_result: dict[str, Any] | None
+    reminder_result: dict[str, Any] | None
 
     # Governance & Checkpoint State
     approval_state: dict[str, Any] | None

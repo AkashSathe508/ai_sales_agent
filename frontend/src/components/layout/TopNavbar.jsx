@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 import { NAVIGATION_ITEMS } from '@/constants/navigation';
+import { NotificationBell } from '@/components/reminders/NotificationBell';
 
 export function TopNavbar({ setMobileOpen, onOpenSearch }) {
   const { isDark, toggleTheme } = useTheme();
@@ -73,6 +74,8 @@ export function TopNavbar({ setMobileOpen, onOpenSearch }) {
         >
           {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
+
+        {user && <NotificationBell />}
 
         <Button
           size="sm"

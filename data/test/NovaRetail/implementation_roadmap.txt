@@ -1,0 +1,20 @@
+NovaRetail Commerce — 6-Week Enterprise Implementation Roadmap
+
+Week 1: Workspace Setup, SSO & Tenant Governance
+- Provision isolated NovaRetail tenant workspace with Admin, Manager, and Rep RBAC roles.
+- Configure SAML 2.0 / OIDC SSO and correlation-ID audit logging.
+
+Week 2: Knowledge Base Ingestion & Hybrid RAG Tuning
+- Index retail wholesale pricing playbooks, GDPR compliance brief, and ERP integration docs.
+- Verify Hybrid RAG (dense vector + BM25 + RRF) retrieval across North America and EMEA docs.
+
+Week 3-4: CRM Sync & Catalog Rule Locking
+- Connect B2B wholesale accounts, contacts, and active pipeline deals.
+- Enforce PROD-REP-01 and PROD-IMP-01 pricing rules and deal-desk approval gates.
+
+Week 5: Rep Enablement & Email/PPTX Dry Runs
+- Train 90 reps on AI Workspace qualification, objection handling, and proposal drafting.
+- Validate 12-slide PPTX export and SMTP proposal dispatch with executive approvals.
+
+Week 6: Executive Sign-off & Global Go-Live
+- Complete GDPR/security sign-off and transition Seattle, Austin, and Amsterdam teams to production.

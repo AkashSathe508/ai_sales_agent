@@ -4,10 +4,8 @@ import { cn } from '@/utils/cn';
 function Skeleton({ className, ...props }) {
   return (
     <div
-      className={cn(
-        'animate-pulse rounded-md bg-slate-200/80 dark:bg-slate-800/80',
-        className
-      )}
+      aria-hidden="true"
+      className={cn('animate-pulse rounded-sm bg-[var(--glass-bg-1)] border border-[var(--glass-border-subtle)]', className)}
       {...props}
     />
   );

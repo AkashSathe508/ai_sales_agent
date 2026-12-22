@@ -20,6 +20,7 @@ It ONLY classifies and routes.
 """
 from __future__ import annotations
 
+import re
 import time
 
 from app.agents.supervisor.prompts import (
@@ -35,6 +36,12 @@ from app.schemas import IntentType, SupervisorDecision
 logger = get_logger(__name__)
 
 AGENT_NAME = "supervisor"
+
+
+_REMINDER_FASTPATH_RE = re.compile(
+    r"\b(?:remind\s+me|set\s+(?:a\s+)?reminder|create\s+(?:a\s+)?reminder|schedule\s+(?:a\s+)?follow[\s-]?up\s+reminder)\b",
+    re.IGNORECASE,
+)
 
 
 class SupervisorAgent:
@@ -64,6 +71,20 @@ class SupervisorAgent:
         """
         start = time.time()
         logger.info("Supervisor routing request", query_preview=query[:80])
+
+        if _REMINDER_FASTPATH_RE.search(query or ""):
+            decision = SupervisorDecision(
+                intent=IntentType.REMINDER,
+                reason="Explicit reminder or follow-up scheduling request detected.",
+                confidence=0.98,
+                sub_intents=[],
+            )
+            agent_runs_total.labels(
+                agent=AGENT_NAME,
+                intent=decision.intent,
+                status="success",
+            ).inc()
+            return decision
 
         messages = [
             {

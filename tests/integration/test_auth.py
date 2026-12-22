@@ -129,6 +129,69 @@ def test_cross_tenant_isolation_and_role_enforcement(monkeypatch, tmp_path):
         == 403
     )
 
+    # Org B cannot update Org A's LEAD-001; Org A can edit lead & metadata fields
+    assert (
+        client_b.patch(
+            "/api/v1/leads/LEAD-001",
+            headers={"Authorization": f"Bearer {token_b}"},
+            json={"company_name": "Hijacked Corp"},
+        ).status_code
+        == 404
+    )
+    patch_resp = client_a.patch(
+        "/api/v1/leads/LEAD-001",
+        headers={"Authorization": f"Bearer {token_a}"},
+        json={
+            "company_name": "Acme Updated Logistics",
+            "industry": "Enterprise Logistics",
+            "annual_revenue": "$25M",
+            "budget_range": "$150,000 - $220,000",
+            "status": "qualified",
+            "score": 88,
+            "assigned_rep": "Sarah Chen",
+            "source": "Knowledge Base",
+            "pain_points": ["Manual RFP drafting delays", "Disconnected pricing approvals"],
+        },
+    )
+    assert patch_resp.status_code == 200
+    updated_lead = patch_resp.json()["lead"]
+    assert updated_lead["company_name"] == "Acme Updated Logistics"
+    assert updated_lead["industry"] == "Enterprise Logistics"
+    assert updated_lead["annual_revenue"] == 25_000_000.0
+    assert updated_lead["score"] == 88
+    assert updated_lead["metadata"]["assigned_rep"] == "Sarah Chen"
+    assert updated_lead["metadata"]["source"] == "Knowledge Base"
+    assert len(updated_lead["pain_points"]) == 2
+
+    fetched_after = client_a.get(
+        "/api/v1/leads/LEAD-001", headers={"Authorization": f"Bearer {token_a}"}
+    )
+    assert fetched_after.status_code == 200
+    assert fetched_after.json()["lead"]["company_name"] == "Acme Updated Logistics"
+
+    # Rep cannot delete leads (403); admin can delete org's lead, not cross-tenant
+    assert (
+        client_a.delete(
+            "/api/v1/leads/LEAD-001",
+            headers={"Authorization": f"Bearer {rep_token}"},
+        ).status_code
+        == 403
+    )
+    assert (
+        client_b.delete(
+            "/api/v1/leads/LEAD-001",
+            headers={"Authorization": f"Bearer {token_b}"},
+        ).status_code
+        == 404
+    )
+    del_resp = client_a.delete(
+        "/api/v1/leads/LEAD-001",
+        headers={"Authorization": f"Bearer {token_a}"},
+    )
+    assert del_resp.status_code == 200
+    assert del_resp.json()["status"] == "deleted"
+    assert client_a.get("/api/v1/leads/LEAD-001", headers={"Authorization": f"Bearer {token_a}"}).status_code == 404
+
 
 def test_login_rate_limiting_and_lockout(monkeypatch, tmp_path):
     monkeypatch.setenv("API_DATABASE_URL", f"sqlite:///{(tmp_path / 'auth_limit.db').as_posix()}")

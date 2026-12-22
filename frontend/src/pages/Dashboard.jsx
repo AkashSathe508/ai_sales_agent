@@ -30,6 +30,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { agentService } from '@/services/agentService';
 import { useAuth } from '@/context/AuthContext';
+import { FollowUpsWidget } from '@/components/reminders/FollowUpsWidget';
 
 function getGreetingPrefix() {
   const hour = new Date().getHours();
@@ -340,6 +341,9 @@ export function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Follow-ups Widget */}
+      <FollowUpsWidget />
 
       {/* Awaiting Approval + Recent Runs */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

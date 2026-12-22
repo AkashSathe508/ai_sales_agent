@@ -16,6 +16,7 @@ from sqlalchemy import delete, func, select
 from app.config.settings import get_settings
 from app.database.api_store import get_session_factory
 from app.database.models.orm_models import KnowledgeChunk, KnowledgeDocument, KnowledgeFolder
+from app.knowledge.lead_extractor import sync_lead_from_document
 from app.observability.logging import get_logger
 from app.rag.ingestion.chunker import MarkdownSectionChunker
 from app.rag.ingestion.loader import (
@@ -66,7 +67,7 @@ class KnowledgeService:
                     raw_bytes=raw_bytes,
                     folder_id=general_id,
                 )
-                self.ingest_document(doc["id"], organization_id)
+                self.ingest_document(doc["id"], organization_id, sync_lead=False)
 
     def _folder_dict(self, folder: KnowledgeFolder, docs: list[dict[str, Any]]) -> dict[str, Any]:
         return {
@@ -325,7 +326,13 @@ class KnowledgeService:
             session.flush()
             return self._doc_dict(doc, target_folder_name)
 
-    def ingest_document(self, doc_id: str, organization_id: str) -> dict[str, Any] | None:
+    def ingest_document(
+        self,
+        doc_id: str,
+        organization_id: str,
+        *,
+        sync_lead: bool = True,
+    ) -> dict[str, Any] | None:
         factory = get_session_factory()
         with factory.begin() as session:
             doc = session.scalar(
@@ -396,7 +403,24 @@ class KnowledgeService:
                 doc.chunk_count = len(chunks)
                 doc.error = None
                 session.flush()
-                return self._doc_dict(doc, folder_name)
+                result_doc = self._doc_dict(doc, folder_name)
+
+            if sync_lead:
+                try:
+                    sync_lead_from_document(
+                        organization_id=organization_id,
+                        folder_name=folder_name,
+                        filename=filename,
+                        text=text,
+                        doc_id=doc_id,
+                    )
+                except Exception as lead_exc:
+                    logger.warning(
+                        "Lead extraction from knowledge document failed",
+                        doc_id=doc_id,
+                        error=str(lead_exc),
+                    )
+            return result_doc
         except Exception as exc:
             logger.error("Knowledge ingestion failed", doc_id=doc_id, error=str(exc))
             with factory.begin() as session:
@@ -443,7 +467,7 @@ class KnowledgeService:
                         raw_bytes=raw,
                         folder_name=folder_name,
                     )
-                    self.ingest_document(doc["id"], organization_id)
+                    self.ingest_document(doc["id"], organization_id, sync_lead=True)
                     refreshed = self.get_document(organization_id, doc["id"])
                     if refreshed:
                         imported.append(refreshed)

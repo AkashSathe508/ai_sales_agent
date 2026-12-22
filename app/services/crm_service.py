@@ -149,6 +149,16 @@ class CRMService:
             raise CRMNotFoundError("Lead", lead_id)
         return result
 
+    async def delete_lead(self, lead_id: str, organization_id: str) -> bool:
+        """Delete a lead within an organization."""
+        logger.info("CRM: delete_lead", lead_id=lead_id)
+        if not hasattr(self._repo, "delete_lead"):
+            raise RuntimeError("CRM repository does not support deleting leads")
+        deleted = await self._repo.delete_lead(lead_id, organization_id)
+        if not deleted:
+            raise CRMNotFoundError("Lead", lead_id)
+        return True
+
     async def add_note(
         self,
         organization_id: str,

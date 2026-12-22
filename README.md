@@ -117,6 +117,37 @@ docker compose --profile redis up --build
 
 ---
 
+## Reminder & Follow-Up System (Phase 1)
+
+```text
+Chat ("remind me...") ──► Supervisor (REMINDER) ──► nlp_parser (LLM/Rule + dateparser IST->UTC + CRM match)
+                                                              │
+UI / POST /api/reminders ─────────────────────────────────────┴──► ReminderService (PostgreSQL/SQLite UTC + Audit)
+                                                                           │
+Worker Tick (60s, Redis NX lock + DB SKIP LOCKED / CAS claim) ◄────────────┘
+         ├──► In-App Notification Bell (/api/notifications, 30s poll)
+         ├──► Email Delivery (EmailService SMTP / Mock)
+         └──► Recurrence (DAILY/WEEKLY/MONTHLY/RRULE) or Backoff Retry -> FAILED
+```
+
+### ADR: Scheduler & Locking Choice
+The repository runs locally on SQLite or in Docker with PostgreSQL and an optional Redis profile without Celery Beat/APScheduler installed. Phase 1 uses a lightweight asyncio 60-second loop (`ReminderScheduler`, embedded in FastAPI lifespan or runnable standalone via `python -m app.reminders.worker`) paired with an optional distributed Redis tick lock (`REDIS_URL` `SET ... NX EX`) and DB-level atomic claiming (`SELECT ... FOR UPDATE SKIP LOCKED` on PostgreSQL, atomic CAS `processing_token` on SQLite). This prevents double-firing across workers while keeping zero external broker requirement for local development.
+
+### Worker & Environment Variables
+- Run standalone worker: `python -m app.reminders.worker` (set `REMINDER_SCHEDULER_ENABLED=false` on the API container if running workers out-of-process).
+- Env vars (see `.env.example`): `REDIS_URL`, `REMINDER_SCHEDULER_ENABLED`, `REMINDER_TICK_SECONDS`, `REMINDER_BATCH_SIZE`, `REMINDER_DEFAULT_TIMEZONE` (`Asia/Kolkata`), `REMINDER_MAX_RETRIES` (`3`), `REMINDER_RATE_LIMIT_PER_MINUTE`.
+
+### Reminder & Notification API (`/api/v1` and `/api`)
+- `POST /api/reminders` — Create reminder (validates future `due_at`, rate-limited, audit-logged)
+- `GET /api/reminders` — Paginated, sorted list (`status`, `type`, `priority`, `entity_id`, `due_from`, `due_to`, `search`)
+- `GET /api/reminders/summary` — Counts (`overdue`, `due_today`, `upcoming_7d`, `total_pending`)
+- `GET /api/reminders/{id}` / `PATCH /api/reminders/{id}` / `DELETE /api/reminders/{id}` (soft cancel)
+- `POST /api/reminders/{id}/snooze` (`{minutes}` or `{until}`, max 30 days) & `POST /api/reminders/{id}/complete`
+- `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`
+- `GET /health/scheduler` — Scheduler state and last tick metrics
+
+---
+
 ## Unverified External Integrations (In Offline Dev Environment)
 
 - Live Gemini (`GOOGLE_API_KEY`) and Groq (`GROQ_API_KEY`) API calls

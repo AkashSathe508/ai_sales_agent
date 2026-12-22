@@ -80,6 +80,7 @@ class SalesWorkflowEngine:
         builder.add_node("qualification", self._qualification_node)
         builder.add_node("intelligence", self._intelligence_node)
         builder.add_node("proposal", self._proposal_node)
+        builder.add_node("reminder", self._reminder_node)
         builder.add_node("approval_checkpoint", self._approval_checkpoint_node)
         builder.add_node("presentation", self._presentation_node)
         builder.add_node("output_guardrails", self._output_guardrails_node)
@@ -95,12 +96,14 @@ class SalesWorkflowEngine:
                 "qualification": "qualification",
                 "intelligence": "intelligence",
                 "proposal": "proposal",
+                "reminder": "reminder",
             },
         )
 
         builder.add_edge("clarification", "output_guardrails")
         builder.add_edge("qualification", "output_guardrails")
         builder.add_edge("intelligence", "output_guardrails")
+        builder.add_edge("reminder", "output_guardrails")
 
         builder.add_edge("proposal", "approval_checkpoint")
         builder.add_conditional_edges(
@@ -196,7 +199,7 @@ class SalesWorkflowEngine:
 
     def _route_intent(
         self, state: AgentState
-    ) -> Literal["clarification", "qualification", "intelligence", "proposal"]:
+    ) -> Literal["clarification", "qualification", "intelligence", "proposal", "reminder"]:
         decision = state.get("supervisor_decision") or {}
         confidence = float(decision.get("confidence", 1.0))
         if confidence < 0.5:
@@ -206,6 +209,8 @@ class SalesWorkflowEngine:
         has_entity = bool(
             state.get("lead_id") or state.get("customer_id") or state.get("company_name_hint")
         )
+        if "remind" in intent:
+            return "reminder"
         if "qualif" in intent:
             return "qualification" if state.get("lead_id") else "clarification"
         if "intellig" in intent:
@@ -213,6 +218,54 @@ class SalesWorkflowEngine:
         if not has_entity:
             return "clarification"
         return "proposal"
+
+    async def _reminder_node(self, state: AgentState) -> dict[str, Any]:
+        from app.config.settings import get_settings
+        from app.reminders.nlp_parser import parse_and_resolve_reminder
+        from app.reminders.service import ReminderService
+
+        t0 = time.perf_counter()
+        org_id = state.get("organization_id", "org-default")
+        user_id = state.get("user_id") or "user_demo"
+        tz_name = get_settings().reminders.default_timezone
+
+        outcome = await parse_and_resolve_reminder(
+            state.get("user_query", ""),
+            organization_id=org_id,
+            tz_name=tz_name,
+        )
+        if outcome.needs_clarification or not outcome.reminder_create:
+            question = outcome.clarification_question or "Please specify a clear future date and time for this reminder."
+            return {
+                "needs_clarification": True,
+                "clarification_question": question,
+                "warnings": list(state.get("warnings") or []) + [question],
+            }
+
+        created = ReminderService().create_reminder(
+            tenant_id=org_id,
+            actor_id=user_id,
+            actor_role="rep",
+            payload=outcome.reminder_create,
+        )
+        latency = (time.perf_counter() - t0) * 1000
+        tools = list(state.get("tool_results") or []) + [
+            {
+                "tool_name": "reminder_service",
+                "tool_call_id": f"tc_{uuid.uuid4().hex[:8]}",
+                "agent": "reminder",
+                "success": True,
+                "latency_ms": round(latency, 2),
+                "data": {"reminder_id": created.id, "due_at_local": created.due_at_local},
+            }
+        ]
+        return {
+            "reminder_result": {
+                "reminder": created.model_dump(mode="json"),
+                "entity_label": outcome.entity_label,
+            },
+            "tool_results": tools,
+        }
 
     async def _clarification_node(self, state: AgentState) -> dict[str, Any]:
         decision = state.get("supervisor_decision") or {}
@@ -401,6 +454,15 @@ class SalesWorkflowEngine:
             for ins in ir.get("insights", [])[:3]:
                 lines.append(f"  * [{ins.get('source_type')}] {ins.get('insight')}")
 
+        elif state.get("reminder_result"):
+            rem = (state["reminder_result"] or {}).get("reminder") or {}
+            lines.append(f"Reminder Scheduled: {rem.get('title')}")
+            lines.append(f"- Due: {rem.get('due_at_local')} ({rem.get('timezone')})")
+            if rem.get("related_entity_id"):
+                lines.append(
+                    f"- Linked Entity: {rem.get('related_entity_type')} ({rem.get('related_entity_id')})"
+                )
+
         elif state.get("proposal"):
             pr = state["proposal"]
             proposal_model = Proposal.model_validate(pr)
@@ -466,6 +528,7 @@ class SalesWorkflowEngine:
             "pricing_result": [],
             "approval_state": None,
             "presentation_result": None,
+            "reminder_result": None,
             "errors": [],
             "warnings": [],
             "retrieved_evidence": [],

@@ -16,6 +16,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ReminderConfirmationCard } from '@/components/reminders/ReminderConfirmationCard';
 
 export function StructuredResultCard({
   result,
@@ -34,11 +35,24 @@ export function StructuredResultCard({
     proposal,
     qualification_result,
     intelligence_result,
+    reminder_result,
     roi_result,
     pricing_result,
     approval_state,
     final_response,
   } = result;
+
+  // 0. Reminder Confirmation Card
+  if (reminder_result || intent === 'reminder') {
+    if (reminder_result) {
+      return (
+        <ReminderConfirmationCard
+          reminderResult={reminder_result}
+          entityLabel={reminder_result.entity_label}
+        />
+      );
+    }
+  }
 
   // 1. Enterprise Proposal Result
   if (proposal || intent === 'proposal_generation' || intent === 'proposal') {

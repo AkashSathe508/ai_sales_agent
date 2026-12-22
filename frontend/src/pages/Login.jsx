@@ -41,7 +41,7 @@ export function Login() {
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-transparent">
       {/* Left Brand Panel */}
       <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 p-12 text-white">
         <div className="flex items-center gap-3">

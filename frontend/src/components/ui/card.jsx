@@ -1,32 +1,34 @@
 import React from 'react';
 import { cn } from '@/utils/cn';
+import { GlassSurface } from './glass-surface';
 
-const Card = React.forwardRef(({ className, glow, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn(
-      'rounded-xl border border-slate-200/80 bg-white text-slate-900 shadow-subtle transition-all duration-200 dark:border-slate-800/80 dark:bg-slate-900/90 dark:text-slate-100',
-      glow && 'border-indigo-500/30 shadow-[0_0_20px_rgba(99,102,241,0.08)] dark:border-indigo-500/20',
-      className
-    )}
-    {...props}
-  />
-));
+const Card = React.forwardRef(
+  ({ className, glow, level = 2, interactive = false, cursorGlow = false, ...props }, ref) => (
+    <GlassSurface
+      ref={ref}
+      level={level}
+      interactive={interactive}
+      cursorGlow={cursorGlow}
+      className={cn(
+        'rounded-lg text-[var(--text-primary)]',
+        glow && 'shadow-[0_0_24px_var(--brand-soft)] border-[var(--brand-primary)]/40',
+        className
+      )}
+      {...props}
+    />
+  )
+);
 Card.displayName = 'Card';
 
 const CardHeader = React.forwardRef(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn('flex flex-col space-y-1.5 p-6', className)}
-    {...props}
-  />
+  <div ref={ref} className={cn('flex flex-col space-y-1.5 p-6', className)} {...props} />
 ));
 CardHeader.displayName = 'CardHeader';
 
 const CardTitle = React.forwardRef(({ className, children, ...props }, ref) => (
   <h3
     ref={ref}
-    className={cn('font-semibold leading-none tracking-tight text-slate-900 dark:text-slate-100', className)}
+    className={cn('font-semibold leading-none tracking-tight text-[var(--text-primary)]', className)}
     {...props}
   >
     {children}
@@ -35,11 +37,7 @@ const CardTitle = React.forwardRef(({ className, children, ...props }, ref) => (
 CardTitle.displayName = 'CardTitle';
 
 const CardDescription = React.forwardRef(({ className, ...props }, ref) => (
-  <p
-    ref={ref}
-    className={cn('text-sm text-slate-500 dark:text-slate-400', className)}
-    {...props}
-  />
+  <p ref={ref} className={cn('text-sm text-[var(--text-muted)]', className)} {...props} />
 ));
 CardDescription.displayName = 'CardDescription';
 
@@ -49,11 +47,7 @@ const CardContent = React.forwardRef(({ className, ...props }, ref) => (
 CardContent.displayName = 'CardContent';
 
 const CardFooter = React.forwardRef(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn('flex items-center p-6 pt-0', className)}
-    {...props}
-  />
+  <div ref={ref} className={cn('flex items-center p-6 pt-0', className)} {...props} />
 ));
 CardFooter.displayName = 'CardFooter';
 

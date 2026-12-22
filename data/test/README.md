@@ -21,3 +21,47 @@ Synthetic company documents inside `data/test/OrionCloud/` to test every Knowled
    - Try Intelligence routing: `"What competitive advantages and pilot results do we have for OrionCloud?"`
    - Try Proposal generation: `"Prepare a proposal for LEAD-001 for 60 seats using the OrionCloud case study"` (or substitute the new Lead ID you created).
    - Check the **Evidence** tab for `OrionCloud` citations, approve in **Proposals**, and download the generated 12-slide `.pptx`.
+
+---
+
+## Test Bundle 2 — ApexHealth Diagnostics (`apexhealth_bundle.zip`)
+
+Synthetic Healthcare SaaS bundle inside `data/test/ApexHealth/` covering **all 6 supported Knowledge Base ingestion formats** (`.md`, `.txt`, `.pdf`, `.docx`, `.csv`, `.json`).
+
+### Files Included
+- `ApexHealth/company_profile.md` (`.md` account profile & buying committee)
+- `ApexHealth/case_study_apexhealth.md` (`.md` 90-day pilot metrics & ROI outcomes)
+- `ApexHealth/hipaa_soc2_architecture.pdf` (`.pdf` HIPAA & SOC 2 security architecture brief)
+- `ApexHealth/implementation_roadmap.txt` (`.txt` 6-week enterprise rollout plan)
+- `ApexHealth/roi_baseline_metrics.csv` (`.csv` regional baseline headcount & cost data)
+- `ApexHealth/lead_and_deal_context.json` (`.json` structured lead & objection context)
+- `ApexHealth/security_and_compliance_brief.docx` (`.docx` tenant isolation & deterministic guardrails brief)
+- `apexhealth_bundle.zip` (ready-to-import archive creating the `ApexHealth` folder automatically)
+
+### How to Test
+- **Knowledge Base (`/documents`)**: Click **Import Zip** and upload `data/test/apexhealth_bundle.zip` (creates the `ApexHealth` folder and indexes all 7 files).
+- **AI Workspace (`/workspace`)**:
+  - `"What security controls and pilot outcomes do we have for ApexHealth Diagnostics?"`
+  - `"Prepare a proposal for LEAD-001 for 75 seats referencing the ApexHealth case study"`
+
+---
+
+## Test Bundle 3 — NovaRetail Commerce (`novaretail_bundle.zip`)
+
+Synthetic Enterprise Retail & E-Commerce bundle inside `data/test/NovaRetail/` covering **all 6 supported Knowledge Base ingestion formats** (`.md`, `.txt`, `.pdf`, `.docx`, `.csv`, `.json`).
+
+### Files Included
+- `NovaRetail/company_profile.md` (`.md` account profile & buying committee)
+- `NovaRetail/case_study_novaretail.md` (`.md` 90-day pilot metrics & ROI outcomes)
+- `NovaRetail/erp_integration_architecture.pdf` (`.pdf` ERP integration & GDPR architecture brief)
+- `NovaRetail/implementation_roadmap.txt` (`.txt` 6-week enterprise rollout plan)
+- `NovaRetail/roi_baseline_metrics.csv` (`.csv` regional baseline headcount & cost data)
+- `NovaRetail/lead_and_deal_context.json` (`.json` structured lead & objection context)
+- `NovaRetail/security_and_gdpr_brief.docx` (`.docx` GDPR tenant isolation & deterministic guardrails brief)
+- `novaretail_bundle.zip` (ready-to-import archive creating the `NovaRetail` folder automatically)
+
+### How to Test
+- **Knowledge Base (`/documents`)**: Click **Import Zip** and upload `data/test/novaretail_bundle.zip` (creates the `NovaRetail` folder and indexes all 7 files).
+- **AI Workspace (`/workspace`)**:
+  - `"What GDPR tenant isolation controls, ERP architecture, and pilot outcomes do we have for NovaRetail?"`
+  - `"Prepare a 90-seat enterprise proposal for NovaRetail using the case study and 6-week implementation roadmap."`

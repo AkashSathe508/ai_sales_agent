@@ -9,12 +9,19 @@ const Register = lazy(() => import('@/pages/Register').then((m) => ({ default: m
 const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 const Workspace = lazy(() => import('@/pages/Workspace').then((m) => ({ default: m.Workspace })));
 const Leads = lazy(() => import('@/pages/Leads').then((m) => ({ default: m.Leads })));
+const LeadDetails = lazy(() =>
+  import('@/pages/LeadDetails').then((m) => ({ default: m.LeadDetails }))
+);
 const Proposals = lazy(() => import('@/pages/Proposals').then((m) => ({ default: m.Proposals })));
 const ProposalDetails = lazy(() =>
   import('@/pages/ProposalDetails').then((m) => ({ default: m.ProposalDetails }))
 );
+const Reminders = lazy(() => import('@/pages/Reminders').then((m) => ({ default: m.Reminders })));
 const Documents = lazy(() => import('@/pages/Documents').then((m) => ({ default: m.Documents })));
 const Settings = lazy(() => import('@/pages/Settings').then((m) => ({ default: m.Settings })));
+const DesignSystem = lazy(() =>
+  import('@/pages/DesignSystem').then((m) => ({ default: m.DesignSystem }))
+);
 
 function RouteFallback() {
   return (
@@ -31,13 +38,16 @@ export function AppRoutes() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        {import.meta.env.DEV && <Route path="/design-system" element={<DesignSystem />} />}
         <Route element={<ProtectedRoute />}>
           <Route element={<DashboardLayout />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/workspace" element={<Workspace />} />
             <Route path="/leads" element={<Leads />} />
+            <Route path="/leads/:id" element={<LeadDetails />} />
             <Route path="/proposals" element={<Proposals />} />
             <Route path="/proposals/:id" element={<ProposalDetails />} />
+            <Route path="/reminders" element={<Reminders />} />
             <Route path="/knowledge" element={<Documents />} />
             <Route path="/documents" element={<Navigate to="/knowledge" replace />} />
             <Route path="/settings" element={<Settings />} />

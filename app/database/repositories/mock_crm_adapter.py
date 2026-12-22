@@ -226,9 +226,23 @@ class MockCRMAdapter:
     ) -> LeadData | None:
         if lead_id not in self._leads:
             return None
-        self._leads[lead_id].update(updates)
+        for key, value in updates.items():
+            if key == "metadata" and isinstance(value, dict):
+                merged = dict(self._leads[lead_id].get("metadata") or {})
+                merged.update(value)
+                self._leads[lead_id]["metadata"] = merged
+            else:
+                self._leads[lead_id][key] = value
         logger.info("Lead updated in mock CRM", lead_id=lead_id, fields=list(updates.keys()))
         return LeadData(**self._leads[lead_id])
+
+    async def delete_lead(self, lead_id: str, organization_id: str) -> bool:
+        if lead_id not in self._leads:
+            return False
+        del self._leads[lead_id]
+        self._interactions = [i for i in self._interactions if i.get("lead_id") != lead_id]
+        logger.info("Lead deleted in mock CRM", lead_id=lead_id)
+        return True
 
     async def add_note(
         self,

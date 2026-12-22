@@ -562,3 +562,157 @@ async def test_concurrent_duplicate_submissions_rejected(tmp_path, monkeypatch):
 
         assert resp1.status_code == 200
         assert resp2.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_partial_smtp_refusal_with_multiple_cc_marks_uncertain():
+    service = EmailService(
+        EmailSettings(
+            EMAIL_BACKEND="smtp",
+            SMTP_HOST="smtp.gmail.com",
+            SMTP_PORT=587,
+            SMTP_USERNAME="sender@example.com",
+            SMTP_PASSWORD="app-password-secret",
+            SMTP_USE_TLS=True,
+            EMAIL_FROM_ADDRESS="sender@example.com",
+        )
+    )
+    mock_server = MagicMock()
+    mock_server.send_message.return_value = {
+        "cc1@example.com": (550, b"Mailbox unavailable"),
+        "cc2@example.com": (550, b"Mailbox unavailable"),
+    }
+    with patch("app.services.email_service.smtplib.SMTP", return_value=mock_server):
+        with pytest.raises(EmailDeliveryError) as exc_info:
+            await service.send_proposal_email(
+                proposal={"proposal_id": "prop_partial_1", "executive_summary": "Summary"},
+                to_email="buyer@example.com",
+                cc=["cc1@example.com", "cc2@example.com"],
+                sender_name="Alex",
+                organization_name="Org",
+            )
+    assert exc_info.value.uncertain is True
+
+
+@pytest.mark.asyncio
+async def test_non_positive_smtp_timeout_raises_configuration_error():
+    service = EmailService(
+        EmailSettings(
+            EMAIL_BACKEND="smtp",
+            SMTP_HOST="smtp.gmail.com",
+            SMTP_PORT=587,
+            SMTP_USERNAME="sender@example.com",
+            SMTP_PASSWORD="app-password-secret",
+            SMTP_USE_TLS=True,
+            SMTP_TIMEOUT_SECONDS=0,
+            EMAIL_FROM_ADDRESS="sender@example.com",
+        )
+    )
+    with pytest.raises(EmailConfigurationError):
+        await service.send_proposal_email(
+            proposal={"proposal_id": "prop_timeout_cfg", "executive_summary": "Summary"},
+            to_email="buyer@example.com",
+            sender_name="Alex",
+            organization_name="Org",
+        )
+
+
+def test_auto_approved_proposal_generates_org_presentation_for_email(tmp_path, monkeypatch):
+    _reset_env_and_db(tmp_path, monkeypatch)
+
+    with TestClient(app) as client:
+        headers, _org_id = _register(client, "auto@vendor.test", "Auto Org")
+        run_resp = client.post(
+            "/api/v1/agent/run",
+            headers=headers,
+            json={"query": "Prepare a proposal for LEAD-001", "auto_approve": True},
+        )
+        assert run_resp.status_code == 200, run_resp.text
+        prop_id = run_resp.json()["result"]["proposal"]["proposal_id"]
+
+        meta_resp = client.get(f"/api/v1/proposals/{prop_id}/presentation", headers=headers)
+        assert meta_resp.status_code == 200, meta_resp.text
+        assert meta_resp.json()["latest"]["slide_count"] == 12
+
+        email_resp = client.post(
+            f"/api/v1/proposals/{prop_id}/send-email",
+            headers=headers,
+            json={"attach_presentation": True},
+        )
+        assert email_resp.status_code == 200, email_resp.text
+        assert email_resp.json()["attachment_filename"].endswith(".pptx")
+
+
+@pytest.mark.asyncio
+async def test_email_service_attaches_pptx_pdf_and_docx_with_correct_mime_types(tmp_path):
+    root = (tmp_path / "docs").resolve()
+    root.mkdir(parents=True)
+    pptx_file = root / "deck.pptx"
+    pdf_file = root / "proposal.pdf"
+    docx_file = root / "proposal.docx"
+    pptx_file.write_bytes(b"PK\x03\x04pptx")
+    pdf_file.write_bytes(b"%PDF-1.4\npdf")
+    docx_file.write_bytes(b"PK\x03\x04docx")
+
+    service = EmailService(EmailSettings(EMAIL_BACKEND="mock"))
+    built = service._build_message(
+        from_address="noreply@example.com",
+        from_name="SalesPilot AI",
+        to_email="buyer@example.com",
+        cc_list=[],
+        subject="Proposal Package",
+        plain_body="Plain body",
+        html_body="<p>HTML body</p>",
+        attachments=[pptx_file, pdf_file, docx_file],
+    )
+    attached = [(part.get_filename(), part.get_content_type()) for part in built.iter_attachments()]
+    assert attached == [
+        ("deck.pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+        ("proposal.pdf", "application/pdf"),
+        ("proposal.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+    ]
+
+    result = await service.send_proposal_email(
+        proposal={"proposal_id": "prop_multi_1", "executive_summary": "Summary"},
+        to_email="buyer@example.com",
+        sender_name="Alex",
+        organization_name="Org",
+        attachments=[(pptx_file, root), (pdf_file, root), (docx_file, root)],
+    )
+    assert result.attachment_filenames == ["deck.pptx", "proposal.pdf", "proposal.docx"]
+    assert result.attachment_filename == "deck.pptx"
+
+
+def test_send_email_attaches_pdf_and_docx_documents(tmp_path, monkeypatch):
+    import fastapi_app
+
+    _reset_env_and_db(tmp_path, monkeypatch)
+    monkeypatch.setattr(fastapi_app, "_proposal_doc_outputs_root", lambda: tmp_path / "outputs")
+
+    with TestClient(app) as client:
+        headers, _org_id = _register(client, "docs_email@vendor.test", "Docs Org")
+        run_resp = client.post(
+            "/api/v1/agent/run",
+            headers=headers,
+            json={"query": "Prepare a proposal for LEAD-001", "auto_approve": True},
+        )
+        assert run_resp.status_code == 200, run_resp.text
+        prop_id = run_resp.json()["result"]["proposal"]["proposal_id"]
+
+        email_resp = client.post(
+            f"/api/v1/proposals/{prop_id}/send-email",
+            headers=headers,
+            json={
+                "to_email": "buyer@example.com",
+                "attach_presentation": False,
+                "attach_pdf": True,
+                "attach_docx": True,
+            },
+        )
+        assert email_resp.status_code == 200, email_resp.text
+        body = email_resp.json()
+        assert len(body["attachment_filenames"]) == 2
+        assert any(name.endswith(".pdf") for name in body["attachment_filenames"])
+        assert any(name.endswith(".docx") for name in body["attachment_filenames"])
+
+

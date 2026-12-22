@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -18,6 +18,11 @@ import {
   Mail,
   Send,
   Paperclip,
+  Pencil,
+  Save,
+  X,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,6 +32,56 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { proposalService } from '@/services/proposalService';
 import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
+
+const toText = (val) => (val === null || val === undefined ? '' : String(val));
+
+const toTrimmedOrNull = (val) => {
+  const cleaned = toText(val).trim();
+  return cleaned || null;
+};
+
+function buildProposalFormState(proposal) {
+  const cust = proposal?.customer_information || {};
+  const roiInputs = proposal?.roi?.inputs || {};
+  const rawPricing = Array.isArray(proposal?.pricing) ? proposal.pricing : [];
+  const rawPlan = Array.isArray(proposal?.implementation_plan) ? proposal.implementation_plan : [];
+
+  return {
+    company_name: toText(cust.company_name || proposal?.customer),
+    industry: toText(cust.industry),
+    company_size: toText(cust.company_size),
+    contact_name: toText(cust.contact_name),
+    contact_title: toText(cust.contact_title),
+    contact_email: toText(cust.contact_email),
+    executive_summary: toText(proposal?.executive_summary),
+    customer_problem: toText(proposal?.customer_problem),
+    proposed_solution: toText(proposal?.proposed_solution),
+    expected_benefits_text: Array.isArray(proposal?.expected_benefits)
+      ? proposal.expected_benefits.join('\n')
+      : '',
+    pricing: rawPricing.map((item) => ({
+      product_id: item?.product_id || null,
+      product_name: toText(item?.product_name || item?.name),
+      quantity: item?.quantity ?? 1,
+      unit_price: item?.unit_price ?? 0,
+    })),
+    implementation_plan: rawPlan.map((step, idx) =>
+      typeof step === 'string'
+        ? { phase: step, duration: '2 weeks', description: '' }
+        : {
+            phase: toText(step?.phase || step?.title || `Phase ${idx + 1}`),
+            duration: toText(step?.duration || '2 weeks'),
+            description: toText(step?.description),
+          }
+    ),
+    current_cost: toText(roiInputs.current_cost),
+    expected_savings_pct:
+      roiInputs.expected_savings_pct != null && roiInputs.expected_savings_pct !== ''
+        ? String(Math.round(Number(roiInputs.expected_savings_pct) * 1000) / 10)
+        : '',
+    ongoing_cost: toText(roiInputs.ongoing_cost),
+  };
+}
 
 export function ProposalDetails() {
   const { id } = useParams();
@@ -38,20 +93,148 @@ export function ProposalDetails() {
 
   const [reason, setReason] = useState('');
   const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadingFormat, setDownloadingFormat] = useState(null);
+  const [docMeta, setDocMeta] = useState(null);
   const [emailOpen, setEmailOpen] = useState(false);
   const [toEmail, setToEmail] = useState('');
   const [ccEmails, setCcEmails] = useState('');
   const [emailSubject, setEmailSubject] = useState('');
   const [emailMessage, setEmailMessage] = useState('');
   const [attachPresentation, setAttachPresentation] = useState(true);
+  const [attachPdf, setAttachPdf] = useState(false);
+  const [attachDocx, setAttachDocx] = useState(false);
   const [lastEmailResult, setLastEmailResult] = useState(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [formState, setFormState] = useState(() => buildProposalFormState(null));
   const emailSubmitGuardRef = useRef(false);
+
+  useEffect(() => {
+    setReason('');
+    setEmailOpen(false);
+    setToEmail('');
+    setCcEmails('');
+    setEmailSubject('');
+    setEmailMessage('');
+    setAttachPresentation(true);
+    setAttachPdf(false);
+    setAttachDocx(false);
+    setLastEmailResult(null);
+    setIsEditing(false);
+    setDocMeta(null);
+    emailSubmitGuardRef.current = false;
+  }, [id]);
 
   const { data: proposal, isLoading, error, refetch } = useQuery({
     queryKey: ['proposal', id],
     queryFn: () => proposalService.getProposalById(id),
     enabled: Boolean(id),
   });
+
+  useEffect(() => {
+    if (proposal && !isEditing) {
+      setFormState(buildProposalFormState(proposal));
+    }
+  }, [proposal, isEditing]);
+
+  const updateProposalMutation = useMutation({
+    mutationFn: (payload) => proposalService.updateProposal(id, payload),
+    onSuccess: (res) => {
+      const updated = res?.proposal || res;
+      queryClient.setQueryData(['proposal', id], updated);
+      queryClient.invalidateQueries({ queryKey: ['proposal', id] });
+      queryClient.invalidateQueries({ queryKey: ['proposals'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      setDocMeta(null);
+      setIsEditing(false);
+      addToast('Proposal information updated.');
+    },
+    onError: (err) => {
+      addToast(err.message || 'Unable to update proposal information', 'error');
+    },
+  });
+
+  const handleStartEdit = () => {
+    setFormState(buildProposalFormState(proposal));
+    setIsEditing(true);
+  };
+
+  const handleCancelEdit = () => {
+    setFormState(buildProposalFormState(proposal));
+    setIsEditing(false);
+  };
+
+  const handleSaveProposalSubmit = (e) => {
+    e.preventDefault();
+    const companyName = toText(formState.company_name).trim();
+    if (companyName.length < 2) {
+      addToast('Company name must be at least 2 characters.', 'error');
+      return;
+    }
+
+    const cleanedPricing = (formState.pricing || [])
+      .map((item) => ({
+        product_id: item.product_id || null,
+        product_name: toText(item.product_name).trim(),
+        quantity: Math.max(1, Number(item.quantity) || 1),
+        unit_price: Math.max(0, Number(item.unit_price) || 0),
+      }))
+      .filter((item) => item.product_name.length > 0);
+
+    const cleanedPlan = (formState.implementation_plan || [])
+      .map((step) => ({
+        phase: toText(step.phase).trim(),
+        duration: toTrimmedOrNull(step.duration),
+        description: toTrimmedOrNull(step.description),
+      }))
+      .filter((step) => step.phase.length > 0);
+
+    const benefits = toText(formState.expected_benefits_text)
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    const roiInputsPayload = {};
+    if (toText(formState.current_cost).trim() !== '') {
+      const val = Number(formState.current_cost);
+      if (Number.isNaN(val) || val <= 0) {
+        addToast('Current annual cost must be a positive number.', 'error');
+        return;
+      }
+      roiInputsPayload.current_cost = val;
+    }
+    if (toText(formState.expected_savings_pct).trim() !== '') {
+      const pctVal = Number(formState.expected_savings_pct);
+      if (Number.isNaN(pctVal) || pctVal < 0 || pctVal > 100) {
+        addToast('Expected savings % must be between 0 and 100.', 'error');
+        return;
+      }
+      roiInputsPayload.expected_savings_pct = pctVal / 100;
+    }
+    if (toText(formState.ongoing_cost).trim() !== '') {
+      const val = Number(formState.ongoing_cost);
+      if (Number.isNaN(val) || val < 0) {
+        addToast('Ongoing annual cost must be 0 or greater.', 'error');
+        return;
+      }
+      roiInputsPayload.ongoing_cost = val;
+    }
+
+    updateProposalMutation.mutate({
+      company_name: companyName,
+      industry: toTrimmedOrNull(formState.industry),
+      company_size: toTrimmedOrNull(formState.company_size),
+      contact_name: toTrimmedOrNull(formState.contact_name),
+      contact_title: toTrimmedOrNull(formState.contact_title),
+      contact_email: toTrimmedOrNull(formState.contact_email),
+      executive_summary: toTrimmedOrNull(formState.executive_summary),
+      customer_problem: toTrimmedOrNull(formState.customer_problem),
+      proposed_solution: toTrimmedOrNull(formState.proposed_solution),
+      expected_benefits: benefits,
+      pricing: cleanedPricing,
+      implementation_plan: cleanedPlan,
+      ...(Object.keys(roiInputsPayload).length > 0 ? { roi_inputs: roiInputsPayload } : {}),
+    });
+  };
 
   const { data: presMeta } = useQuery({
     queryKey: ['proposal-presentation', id],
@@ -118,6 +301,37 @@ export function ProposalDetails() {
     },
   });
 
+  const generateDocsMutation = useMutation({
+    mutationFn: () => proposalService.generateDocuments(id),
+    onSuccess: (res) => {
+      setDocMeta(res);
+      addToast(
+        `Generated DOCX & PDF v${res?.version || 1} (${res?.page_count || '-'} pages, QA ${res?.qa_report?.passed ? 'Passed' : 'Checked'}).`
+      );
+    },
+    onError: (err) => {
+      addToast(err.message || 'Document generation failed', 'error');
+    },
+  });
+
+  const handleDownloadDocument = async (format) => {
+    setDownloadingFormat(format);
+    try {
+      let targetVersion = docMeta?.version || null;
+      if (!docMeta) {
+        const res = await proposalService.generateDocuments(id);
+        setDocMeta(res);
+        targetVersion = res?.version || null;
+      }
+      const fname = await proposalService.downloadDocument(id, format, targetVersion);
+      addToast(`Downloaded ${fname}`);
+    } catch (err) {
+      addToast(err.message || `Unable to download ${format.toUpperCase()}`, 'error');
+    } finally {
+      setDownloadingFormat(null);
+    }
+  };
+
   const handleDownload = async () => {
     setIsDownloading(true);
     try {
@@ -179,6 +393,9 @@ export function ProposalDetails() {
       subject: emailSubject.trim() || null,
       message: emailMessage.trim() || null,
       attach_presentation: attachPresentation,
+      attach_pdf: attachPdf,
+      attach_docx: attachDocx,
+      document_version: docMeta?.version || null,
       idempotency_key: idempotencyKey,
     });
   };
@@ -258,6 +475,23 @@ export function ProposalDetails() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {!isEditing ? (
+            <Button size="sm" variant="outline" onClick={handleStartEdit} className="gap-1.5 text-xs">
+              <Pencil className="h-3.5 w-3.5" />
+              Edit Info
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={updateProposalMutation.isPending}
+              onClick={handleCancelEdit}
+              className="gap-1.5 text-xs"
+            >
+              <X className="h-3.5 w-3.5" />
+              Cancel Edit
+            </Button>
+          )}
           {isApproved && (
             <Button
               size="sm"
@@ -297,6 +531,49 @@ export function ProposalDetails() {
               <Download className="h-3.5 w-3.5" />
             )}
             Download PPTX
+          </Button>
+          {isApproved && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={generateDocsMutation.isPending}
+              onClick={() => generateDocsMutation.mutate()}
+              className="gap-1.5 text-xs"
+            >
+              {generateDocsMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <FileText className="h-3.5 w-3.5" />
+              )}
+              {docMeta?.version ? `Regen Docs (v${docMeta.version + 1})` : 'Generate Docs'}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!isApproved || downloadingFormat !== null || generateDocsMutation.isPending}
+            onClick={() => handleDownloadDocument('docx')}
+            className="gap-1.5 text-xs"
+          >
+            {downloadingFormat === 'docx' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
+            DOCX
+          </Button>
+          <Button
+            size="sm"
+            disabled={!isApproved || downloadingFormat !== null || generateDocsMutation.isPending}
+            onClick={() => handleDownloadDocument('pdf')}
+            className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+          >
+            {downloadingFormat === 'pdf' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
+            Download PDF
           </Button>
         </div>
       </div>
@@ -372,19 +649,49 @@ export function ProposalDetails() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={attachPresentation}
-                    onChange={(e) => setAttachPresentation(e.target.checked)}
-                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                  />
-                  <Paperclip className="h-3.5 w-3.5 text-slate-400" />
-                  <span>
-                    Attach PPTX deck
-                    {presMeta?.latest ? ` (v${presMeta.latest.version})` : ''}
-                  </span>
-                </label>
+                <div className="flex flex-wrap items-center gap-4">
+                  <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={attachPresentation}
+                      onChange={(e) => setAttachPresentation(e.target.checked)}
+                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <Paperclip className="h-3.5 w-3.5 text-slate-400" />
+                    <span>
+                      Attach PPTX deck
+                      {presMeta?.latest ? ` (v${presMeta.latest.version})` : ''}
+                    </span>
+                  </label>
+
+                  <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={attachPdf}
+                      onChange={(e) => setAttachPdf(e.target.checked)}
+                      className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <Paperclip className="h-3.5 w-3.5 text-emerald-500" />
+                    <span>
+                      Attach PDF
+                      {docMeta?.version ? ` (v${docMeta.version})` : ''}
+                    </span>
+                  </label>
+
+                  <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={attachDocx}
+                      onChange={(e) => setAttachDocx(e.target.checked)}
+                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <Paperclip className="h-3.5 w-3.5 text-indigo-500" />
+                    <span>
+                      Attach Word (DOCX)
+                      {docMeta?.version ? ` (v${docMeta.version})` : ''}
+                    </span>
+                  </label>
+                </div>
 
                 <div className="flex items-center gap-2">
                   <Button
@@ -430,9 +737,12 @@ export function ProposalDetails() {
             <span className="text-slate-700 dark:text-slate-200">
               Recipient: <strong>{lastEmailResult.recipient}</strong>
             </span>
-            {lastEmailResult.attachment_filename && (
+            {(lastEmailResult.attachment_filenames?.length > 0 || lastEmailResult.attachment_filename) && (
               <span className="text-slate-500">
-                • Attachment: {lastEmailResult.attachment_filename}
+                • Attachments:{' '}
+                {lastEmailResult.attachment_filenames?.length > 0
+                  ? lastEmailResult.attachment_filenames.join(', ')
+                  : lastEmailResult.attachment_filename}
               </span>
             )}
           </div>
@@ -563,6 +873,385 @@ export function ProposalDetails() {
         </CardContent>
       </Card>
 
+      {/* Inline Proposal Editor */}
+      {isEditing ? (
+        <form onSubmit={handleSaveProposalSubmit} className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm flex items-center gap-2">
+                <Pencil className="h-4 w-4 text-indigo-500" />
+                Edit Client &amp; Contact Information
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Changes save to the proposal record and recalculate totals and ROI deterministically.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+              <div className="space-y-1.5">
+                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-company-name">
+                  Company Name *
+                </label>
+                <Input
+                  id="prop-company-name"
+                  value={formState.company_name}
+                  onChange={(e) => setFormState((prev) => ({ ...prev, company_name: e.target.value }))}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-industry">
+                  Industry
+                </label>
+                <Input
+                  id="prop-industry"
+                  value={formState.industry}
+                  onChange={(e) => setFormState((prev) => ({ ...prev, industry: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-company-size">
+                  Company Size
+                </label>
+                <Input
+                  id="prop-company-size"
+                  value={formState.company_size}
+                  onChange={(e) => setFormState((prev) => ({ ...prev, company_size: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-contact-name">
+                  Contact Name
+                </label>
+                <Input
+                  id="prop-contact-name"
+                  value={formState.contact_name}
+                  onChange={(e) => setFormState((prev) => ({ ...prev, contact_name: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-contact-title">
+                  Contact Role / Title
+                </label>
+                <Input
+                  id="prop-contact-title"
+                  value={formState.contact_title}
+                  onChange={(e) => setFormState((prev) => ({ ...prev, contact_title: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-contact-email">
+                  Contact Email
+                </label>
+                <Input
+                  id="prop-contact-email"
+                  type="email"
+                  value={formState.contact_email}
+                  onChange={(e) => setFormState((prev) => ({ ...prev, contact_email: e.target.value }))}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm">Executive Narrative &amp; Benefits</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-xs">
+              <div className="space-y-1.5">
+                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-exec-summary">
+                  Executive Summary
+                </label>
+                <textarea
+                  id="prop-exec-summary"
+                  rows={3}
+                  value={formState.executive_summary}
+                  onChange={(e) => setFormState((prev) => ({ ...prev, executive_summary: e.target.value }))}
+                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                />
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-customer-problem">
+                    Customer Problem
+                  </label>
+                  <textarea
+                    id="prop-customer-problem"
+                    rows={3}
+                    value={formState.customer_problem}
+                    onChange={(e) => setFormState((prev) => ({ ...prev, customer_problem: e.target.value }))}
+                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-proposed-solution">
+                    Proposed Solution
+                  </label>
+                  <textarea
+                    id="prop-proposed-solution"
+                    rows={3}
+                    value={formState.proposed_solution}
+                    onChange={(e) => setFormState((prev) => ({ ...prev, proposed_solution: e.target.value }))}
+                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-benefits">
+                  Expected Benefits (one per line)
+                </label>
+                <textarea
+                  id="prop-benefits"
+                  rows={3}
+                  value={formState.expected_benefits_text}
+                  onChange={(e) => setFormState((prev) => ({ ...prev, expected_benefits_text: e.target.value }))}
+                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+              <div>
+                <CardTitle className="text-sm flex items-center gap-1.5">
+                  <DollarSign className="h-4 w-4 text-indigo-500" />
+                  Catalog Pricing &amp; ROI Assumptions
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Line totals and ROI metrics recompute automatically when saved.
+                </CardDescription>
+              </div>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() =>
+                  setFormState((prev) => ({
+                    ...prev,
+                    pricing: [...prev.pricing, { product_id: null, product_name: '', quantity: 1, unit_price: 0 }],
+                  }))
+                }
+                className="gap-1 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Item
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-4 text-xs">
+              <div className="space-y-2.5">
+                {formState.pricing.map((row, idx) => (
+                  <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                    <div className="sm:col-span-6">
+                      <Input
+                        placeholder="Product or package name"
+                        value={row.product_name}
+                        onChange={(e) => {
+                          const next = [...formState.pricing];
+                          next[idx] = { ...next[idx], product_name: e.target.value };
+                          setFormState((prev) => ({ ...prev, pricing: next }));
+                        }}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Input
+                        type="number"
+                        min={1}
+                        placeholder="Qty"
+                        value={row.quantity}
+                        onChange={(e) => {
+                          const next = [...formState.pricing];
+                          next[idx] = { ...next[idx], quantity: e.target.value };
+                          setFormState((prev) => ({ ...prev, pricing: next }));
+                        }}
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <Input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        placeholder="Unit Price"
+                        value={row.unit_price}
+                        onChange={(e) => {
+                          const next = [...formState.pricing];
+                          next[idx] = { ...next[idx], unit_price: e.target.value };
+                          setFormState((prev) => ({ ...prev, pricing: next }));
+                        }}
+                      />
+                    </div>
+                    <div className="sm:col-span-1 flex justify-end">
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        onClick={() =>
+                          setFormState((prev) => ({
+                            ...prev,
+                            pricing: prev.pricing.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="text-rose-500 hover:text-rose-600"
+                        title="Remove line item"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <div className="space-y-1.5">
+                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-current-cost">
+                    ROI Baseline Current Cost ($)
+                  </label>
+                  <Input
+                    id="prop-current-cost"
+                    type="number"
+                    min={1}
+                    value={formState.current_cost}
+                    onChange={(e) => setFormState((prev) => ({ ...prev, current_cost: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-savings-pct">
+                    Expected Savings (%)
+                  </label>
+                  <Input
+                    id="prop-savings-pct"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.1"
+                    value={formState.expected_savings_pct}
+                    onChange={(e) => setFormState((prev) => ({ ...prev, expected_savings_pct: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-ongoing-cost">
+                    Ongoing Annual Cost ($)
+                  </label>
+                  <Input
+                    id="prop-ongoing-cost"
+                    type="number"
+                    min={0}
+                    value={formState.ongoing_cost}
+                    onChange={(e) => setFormState((prev) => ({ ...prev, ongoing_cost: e.target.value }))}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-sm flex items-center gap-1.5">
+                <Clock className="h-4 w-4 text-indigo-500" />
+                Implementation Timeline Phases
+              </CardTitle>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() =>
+                  setFormState((prev) => ({
+                    ...prev,
+                    implementation_plan: [
+                      ...prev.implementation_plan,
+                      { phase: `Phase ${prev.implementation_plan.length + 1}`, duration: '2 weeks', description: '' },
+                    ],
+                  }))
+                }
+                className="gap-1 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Phase
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-3 text-xs">
+              {formState.implementation_plan.map((step, idx) => (
+                <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                  <div className="sm:col-span-4">
+                    <Input
+                      placeholder="Phase title"
+                      value={step.phase}
+                      onChange={(e) => {
+                        const next = [...formState.implementation_plan];
+                        next[idx] = { ...next[idx], phase: e.target.value };
+                        setFormState((prev) => ({ ...prev, implementation_plan: next }));
+                      }}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Input
+                      placeholder="Duration"
+                      value={step.duration}
+                      onChange={(e) => {
+                        const next = [...formState.implementation_plan];
+                        next[idx] = { ...next[idx], duration: e.target.value };
+                        setFormState((prev) => ({ ...prev, implementation_plan: next }));
+                      }}
+                    />
+                  </div>
+                  <div className="sm:col-span-5">
+                    <Input
+                      placeholder="Deliverables / description"
+                      value={step.description}
+                      onChange={(e) => {
+                        const next = [...formState.implementation_plan];
+                        next[idx] = { ...next[idx], description: e.target.value };
+                        setFormState((prev) => ({ ...prev, implementation_plan: next }));
+                      }}
+                    />
+                  </div>
+                  <div className="sm:col-span-1 flex justify-end">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      onClick={() =>
+                        setFormState((prev) => ({
+                          ...prev,
+                          implementation_plan: prev.implementation_plan.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      className="text-rose-500 hover:text-rose-600"
+                      title="Remove phase"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleCancelEdit}
+                  disabled={updateProposalMutation.isPending}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={updateProposalMutation.isPending}
+                  className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
+                >
+                  {updateProposalMutation.isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5" />
+                  )}
+                  Save Proposal Changes
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </form>
+      ) : (
+      <>
       {/* Executive Summary & Solution */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
@@ -778,6 +1467,8 @@ export function ProposalDetails() {
             </CardContent>
           </Card>
         </div>
+      )}
+      </>
       )}
     </div>
   );

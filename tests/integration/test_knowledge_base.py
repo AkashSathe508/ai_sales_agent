@@ -103,6 +103,79 @@ def test_knowledge_upload_folders_company_rag_and_tenant_isolation(monkeypatch, 
     tree_after_zip = client_a.get("/api/v1/knowledge/tree", headers=headers_a).json()
     assert any(f["name"] == "Windows" and f["document_count"] == 1 for f in tree_after_zip["folders"])
 
+    # 6. Auto-extracted leads appear in /api/v1/leads for uploaded company folders (and not for General seeded docs)
+    leads_a = client_a.get("/api/v1/leads", headers=headers_a).json()["leads"]
+    assert any(l["company_name"] == "Tata" for l in leads_a)
+    assert any(l["company_name"] == "Windows" for l in leads_a)
+    assert not any(l["company_name"] == "General" for l in leads_a)
+
+    get_settings.cache_clear()
+
+
+def test_knowledge_zip_and_single_file_auto_create_and_enrich_lead(monkeypatch, tmp_path):
+    monkeypatch.setenv("API_DATABASE_URL", f"sqlite:///{(tmp_path / 'kb_lead.db').as_posix()}")
+    monkeypatch.setenv("UPLOAD_DIR", (tmp_path / "uploads_lead").as_posix())
+    monkeypatch.setenv("GOOGLE_API_KEY", "")
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.setenv("RAG_STORAGE_BACKEND", "memory")
+    monkeypatch.setenv("MCP_USE_MOCK", "true")
+    from app.config.settings import get_settings
+
+    get_settings.cache_clear()
+    login_rate_limiter.reset()
+
+    client = TestClient(api_app)
+    headers = _register_admin(client, "kb-lead@org.test", "KB Lead Org")
+
+    # Seed General folder -> should NOT create any extra leads beyond seeded CRM leads
+    assert client.get("/api/v1/knowledge/tree", headers=headers).status_code == 200
+    initial_leads = client.get("/api/v1/leads", headers=headers).json()["leads"]
+    assert not any((l.get("metadata") or {}).get("source") == "Knowledge Base" for l in initial_leads)
+
+    # Import full ApexHealth zip -> creates ONE enriched Lead with merged fields
+    with open("data/test/apexhealth_bundle.zip", "rb") as f:
+        zip_resp = client.post(
+            "/api/v1/knowledge/import-zip",
+            headers=headers,
+            files={"file": ("apexhealth_bundle.zip", f, "application/zip")},
+        )
+    assert zip_resp.status_code == 201, zip_resp.text
+    assert zip_resp.json()["total"] == 7
+
+    leads = client.get("/api/v1/leads", headers=headers).json()["leads"]
+    kb_leads = [l for l in leads if (l.get("metadata") or {}).get("source") == "Knowledge Base"]
+    assert len(kb_leads) == 1
+    apex = kb_leads[0]
+    assert apex["company_name"] == "ApexHealth Diagnostics Inc."
+    assert apex["industry"] == "Healthcare SaaS & Clinical Diagnostics"
+    assert apex["contact_name"] == "Dr. Elena Vasquez"
+    assert apex["contact_email"] == "evasquez@apexhealth-demo.test"
+    assert apex["contact_title"] == "Chief Revenue Officer"
+    assert apex["company_size"] == "500-1000 employees"
+    assert apex["annual_revenue"] == 240000000.0
+    assert "$95,000" in (apex["budget_range"] or "")
+    assert len(apex["pain_points"]) >= 3
+    assert apex["metadata"]["source"] == "Knowledge Base"
+
+    # Upload a standalone JSON file into General (no folder) -> still creates a Lead from explicit company_name
+    single_payload = (
+        b'{"company_name": "Helios BioLabs", "industry": "Biotech", '
+        b'"contact_name": "Samir Rao", "contact_email": "samir@helios.test", '
+        b'"budget_range": "$60,000 - $90,000", "timeline": "Q2"}'
+    )
+    up_resp = client.post(
+        "/api/v1/knowledge/documents/upload",
+        headers=headers,
+        files=[("files", ("helios_context.json", single_payload, "application/json"))],
+    )
+    assert up_resp.status_code == 201, up_resp.text
+
+    leads_after = client.get("/api/v1/leads", headers=headers).json()["leads"]
+    assert len(leads_after) == len(initial_leads) + 2
+    helios = next(l for l in leads_after if l["company_name"] == "Helios BioLabs")
+    assert helios["contact_email"] == "samir@helios.test"
+    assert helios["industry"] == "Biotech"
+
     get_settings.cache_clear()
 
 

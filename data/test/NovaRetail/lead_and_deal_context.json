@@ -1,0 +1,21 @@
+{
+  "company_name": "NovaRetail Commerce Ltd.",
+  "industry": "Enterprise Omnichannel Retail & E-Commerce",
+  "company_size": "1000-5000 employees",
+  "contact_name": "Hannah Brooks",
+  "contact_email": "hbrooks@novaretail-demo.test",
+  "contact_title": "SVP of Global Commercial Operations",
+  "requested_seats": 90,
+  "pain_points": [
+    "10+ hours/week spent manually assembling wholesale SKU pricing spreadsheets",
+    "5+ day quote approval bottlenecks without standardized ROI assumptions",
+    "Inconsistent GDPR and ERP integration responses across regional reps"
+  ],
+  "top_objections": [
+    "How do you enforce GDPR EU/US tenant data isolation in RAG retrieval?",
+    "Are pricing quotes and ROI calculations immune to LLM hallucination?",
+    "How fast can 90 enterprise seats integrate with our existing CRM and ERP?"
+  ],
+  "budget_range": "$110,000 - $175,000",
+  "timeline": "Q1 rollout (6 weeks)"
+}

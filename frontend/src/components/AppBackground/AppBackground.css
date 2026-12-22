@@ -1,0 +1,292 @@
+/* ==========================================================================
+   AppBackground — Translucent Mesh Gradient + Slow Drifting Blobs
+   All colors derived strictly from CSS variables in tokens.css.
+   ========================================================================== */
+
+.app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: var(--bg-base);
+  transition:
+    background-color 300ms ease,
+    opacity 400ms ease;
+}
+
+.app-bg--contained {
+  position: absolute;
+  z-index: 0;
+  border-radius: inherit;
+}
+
+.app-bg-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ── Layer 2: Blobs ──────────────────────────────────────────────────────── */
+.app-bg-blobs {
+  transition: opacity 400ms ease;
+}
+
+.app-bg-blob-wrap {
+  position: absolute;
+  transform: translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.app-bg-blob-wrap--1 {
+  top: -10%;
+  left: -5%;
+  width: var(--blob-1-size, clamp(320px, 44vw, 640px));
+  height: var(--blob-1-size, clamp(320px, 44vw, 640px));
+}
+
+.app-bg-blob-wrap--2 {
+  top: 20%;
+  right: -10%;
+  width: var(--blob-2-size, clamp(300px, 39vw, 560px));
+  height: var(--blob-2-size, clamp(300px, 39vw, 560px));
+}
+
+.app-bg-blob-wrap--3 {
+  bottom: 5%;
+  left: 25%;
+  width: var(--blob-3-size, clamp(240px, 28vw, 400px));
+  height: var(--blob-3-size, clamp(240px, 28vw, 400px));
+}
+
+.app-bg-blob-wrap--4 {
+  bottom: -10%;
+  right: 15%;
+  width: var(--blob-4-size, clamp(250px, 30vw, 420px));
+  height: var(--blob-4-size, clamp(250px, 30vw, 420px));
+}
+
+.app-bg-blob {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  filter: blur(var(--blob-blur, 120px));
+  mix-blend-mode: normal;
+  will-change: transform;
+  transition:
+    background-color 300ms ease,
+    opacity 400ms ease;
+}
+
+:root[data-theme='dark'] .app-bg-blob,
+.dark .app-bg-blob {
+  mix-blend-mode: screen;
+}
+
+.app-bg-blob--primary {
+  background-color: var(--blob-primary);
+  opacity: calc(var(--blob-opacity) * var(--variant-opacity-mult, 1));
+  animation: blob-drift-1 var(--blob-speed-1, 44s) ease-in-out -4s infinite alternate;
+}
+
+.app-bg-blob--secondary {
+  background-color: var(--blob-secondary);
+  opacity: calc(var(--blob-opacity) * var(--variant-opacity-mult, 1));
+  animation: blob-drift-2 var(--blob-speed-2, 52s) ease-in-out -14s infinite alternate;
+}
+
+.app-bg-blob--accent {
+  background-color: var(--blob-accent);
+  opacity: calc(var(--blob-opacity) * 0.85 * var(--variant-opacity-mult, 1));
+  animation: blob-drift-3 var(--blob-speed-3, 46s) ease-in-out -22s infinite alternate;
+}
+
+.app-bg-blob--optional {
+  background-color: var(--blob-optional);
+  opacity: calc(var(--blob-opacity) * 0.8 * var(--variant-opacity-mult, 1));
+  animation: blob-drift-4 var(--blob-speed-4, 58s) ease-in-out -9s infinite alternate;
+}
+
+/* ── Variants ────────────────────────────────────────────────────────────── */
+.app-bg--vivid {
+  --variant-opacity-mult: 1;
+  --blob-blur: 120px;
+  --drift-x: 10vw;
+  --drift-y: 9vh;
+}
+
+.app-bg--calm {
+  --variant-opacity-mult: 0.6;
+  --blob-blur: 140px;
+  --drift-x: 5vw;
+  --drift-y: 5vh;
+}
+
+.app-bg--static {
+  --variant-opacity-mult: 0.5;
+  --blob-blur: 120px;
+}
+
+.app-bg--static .app-bg-blob {
+  animation: none !important;
+  will-change: auto;
+}
+
+/* Pause animations cleanly when tab is backgrounded */
+.app-bg--paused .app-bg-blob {
+  animation-play-state: paused !important;
+}
+
+/* Low-end / Mobile hardware fallback */
+.app-bg--lowpower {
+  --blob-blur: 80px;
+}
+
+.app-bg--lowpower .app-bg-blob {
+  animation: none !important;
+  will-change: auto;
+}
+
+/* ── Layer 3: Subtle Anti-Banding SVG Noise Overlay ──────────────────────── */
+.app-bg-noise {
+  opacity: 0.025;
+  background-repeat: repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}
+
+/* ── Layer 4: Masked Dot Grid Overlay ────────────────────────────────────── */
+.app-bg-grid {
+  opacity: 0.04;
+  background-image: radial-gradient(circle, var(--blob-grid-color) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, black 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, black 35%, transparent 100%);
+  transition: opacity 400ms ease;
+}
+
+/* Flat high-contrast / reduced-transparency fallback layer (hidden unless media matches) */
+.app-bg-flat-fallback {
+  display: none;
+  background: linear-gradient(160deg, var(--bg-base) 0%, var(--brand-soft) 100%);
+}
+
+/* ── Transform-only Keyframes (staggered 42–60s durations) ───────────────── */
+@keyframes blob-drift-1 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(var(--drift-x, 8vw), var(--drift-y, 8vh), 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift-x, 8vw) * -0.4), calc(var(--drift-y, 8vh) * 0.5), 0)
+      scale(0.97);
+  }
+}
+
+@keyframes blob-drift-2 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(calc(var(--drift-x, 8vw) * -0.9), var(--drift-y, 8vh), 0) scale(0.95);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift-x, 8vw) * 0.3), calc(var(--drift-y, 8vh) * -0.6), 0)
+      scale(1.05);
+  }
+}
+
+@keyframes blob-drift-3 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(var(--drift-x, 8vw), calc(var(--drift-y, 8vh) * -0.8), 0) scale(1.07);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift-x, 8vw) * -0.5), calc(var(--drift-y, 8vh) * 0.4), 0)
+      scale(0.96);
+  }
+}
+
+@keyframes blob-drift-4 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(calc(var(--drift-x, 8vw) * -0.7), calc(var(--drift-y, 8vh) * -0.9), 0)
+      scale(1.04);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift-x, 8vw) * 0.6), calc(var(--drift-y, 8vh) * 0.3), 0)
+      scale(0.98);
+  }
+}
+
+/* ── Browser Fallback: No CSS filter blur support ────────────────────────── */
+@supports not (filter: blur(1px)) {
+  .app-bg-blob {
+    filter: none;
+    background-color: transparent;
+  }
+  .app-bg-blob--primary {
+    background: radial-gradient(circle, var(--blob-primary) 0%, transparent 70%);
+  }
+  .app-bg-blob--secondary {
+    background: radial-gradient(circle, var(--blob-secondary) 0%, transparent 70%);
+  }
+  .app-bg-blob--accent {
+    background: radial-gradient(circle, var(--blob-accent) 0%, transparent 70%);
+  }
+  .app-bg-blob--optional {
+    background: radial-gradient(circle, var(--blob-optional) 0%, transparent 70%);
+  }
+}
+
+/* ── Accessibility Fallbacks ─────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .app-bg-blob {
+    animation: none !important;
+    will-change: auto;
+  }
+  .app-bg-blob-wrap {
+    transform: none !important;
+    will-change: auto;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .app-bg-blobs,
+  .app-bg-noise,
+  .app-bg-grid {
+    display: none !important;
+  }
+  .app-bg-flat-fallback {
+    display: block;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-bg {
+    --blob-blur: 80px;
+  }
+  .app-bg-blob {
+    animation: none !important;
+    will-change: auto;
+  }
+  .app-bg-blob-wrap {
+    transform: none !important;
+  }
+  .app-bg-blob-wrap--3,
+  .app-bg-blob-wrap--4 {
+    display: none;
+  }
+}
+
+@media print {
+  .app-bg {
+    display: none !important;
+  }
+}

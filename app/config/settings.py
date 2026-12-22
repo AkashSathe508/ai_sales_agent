@@ -158,6 +158,20 @@ class EmailSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
+class ReminderSettings(BaseSettings):
+    """Reminder scheduler, timezone, locking, and rate-limiting settings."""
+
+    redis_url: str = Field(default="", alias="REDIS_URL")
+    scheduler_enabled: bool = Field(default=True, alias="REMINDER_SCHEDULER_ENABLED")
+    tick_seconds: int = Field(default=60, alias="REMINDER_TICK_SECONDS")
+    batch_size: int = Field(default=100, alias="REMINDER_BATCH_SIZE")
+    default_timezone: str = Field(default="Asia/Kolkata", alias="REMINDER_DEFAULT_TIMEZONE")
+    max_retries: int = Field(default=3, alias="REMINDER_MAX_RETRIES")
+    rate_limit_per_minute: int = Field(default=20, alias="REMINDER_RATE_LIMIT_PER_MINUTE")
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+
 class Settings:
     """Aggregated settings object — single point of truth."""
 
@@ -169,6 +183,7 @@ class Settings:
         self.observability = ObservabilitySettings()
         self.mcp = MCPSettings()
         self.email = EmailSettings()
+        self.reminders = ReminderSettings()
 
     @property
     def is_production(self) -> bool:

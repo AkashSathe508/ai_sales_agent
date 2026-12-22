@@ -50,6 +50,9 @@ dependencies = [
     "rich>=13.7.0",
     "click>=8.1.0",
     "numpy>=1.26.0",
+    "dateparser>=1.2.0",
+    "python-dateutil>=2.9.0",
+    "redis>=5.0.0",
 
     # Observability
     "opentelemetry-api>=1.24.0",

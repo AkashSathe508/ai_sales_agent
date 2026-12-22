@@ -9,7 +9,7 @@ import ssl
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from email.message import EmailMessage
-from email.utils import formataddr, make_msgid
+from email.utils import formataddr, getaddresses, make_msgid
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +26,13 @@ logger = get_logger(__name__)
 BASE_DIR = Path(__file__).resolve().parents[2]
 ALLOWED_PRESENTATIONS_ROOT = (BASE_DIR / "data" / "presentations").resolve()
 PPTX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+PDF_MIME_TYPE = "application/pdf"
+DOCX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+ATTACHMENT_MIME_TYPES: dict[str, str] = {
+    ".pptx": PPTX_MIME_TYPE,
+    ".pdf": PDF_MIME_TYPE,
+    ".docx": DOCX_MIME_TYPE,
+}
 MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024  # 25 MB
 MAX_CC_RECIPIENTS = 10
 MAX_MESSAGE_LENGTH = 10_000
@@ -83,8 +90,9 @@ def validate_attachment_path(
     attachment_path: str | Path,
     *,
     allowed_root: Path | None = None,
+    allowed_extensions: set[str] | None = None,
 ) -> Path:
-    """Validate that an attachment exists, is a regular .pptx file, and stays inside allowed_root."""
+    """Validate that an attachment exists, has an allowed extension, and stays inside allowed_root."""
     raw_str = str(attachment_path or "")
     if not raw_str or "\x00" in raw_str or "\r" in raw_str or "\n" in raw_str:
         raise EmailValidationError("Invalid attachment path")
@@ -103,8 +111,11 @@ def validate_attachment_path(
         raise EmailValidationError("Unsafe attachment path outside permitted directory")
     if not resolved.is_file():
         raise EmailValidationError("Attachment path is not a regular file")
-    if resolved.suffix.lower() != ".pptx":
-        raise EmailValidationError("Unsupported attachment file type; expected .pptx")
+    allowed_exts = {ext.lower() for ext in (allowed_extensions or ATTACHMENT_MIME_TYPES.keys())}
+    if resolved.suffix.lower() not in allowed_exts:
+        raise EmailValidationError(
+            f"Unsupported attachment file type; expected one of {', '.join(sorted(allowed_exts))}"
+        )
     if _CONTROL_CHARS_RE.search(resolved.name):
         raise EmailValidationError("Invalid attachment filename")
 
@@ -125,6 +136,8 @@ def validate_smtp_config(cfg: EmailSettings) -> tuple[str, str]:
         raise EmailConfigurationError("SMTP_HOST is not configured")
     if cfg.smtp_port < 1 or cfg.smtp_port > 65535:
         raise EmailConfigurationError("SMTP_PORT must be between 1 and 65535")
+    if cfg.smtp_timeout_seconds <= 0:
+        raise EmailConfigurationError("SMTP_TIMEOUT_SECONDS must be greater than 0")
     if cfg.smtp_use_tls and cfg.smtp_use_ssl:
         raise EmailConfigurationError(
             "Configure either SMTP_USE_TLS=true or SMTP_USE_SSL=true, not both"
@@ -164,6 +177,7 @@ def render_proposal_email(
     organization_name: str,
     custom_message: str | None = None,
     attachment_filename: str | None = None,
+    attachment_filenames: list[str] | None = None,
 ) -> tuple[str, str, str]:
     """Render default subject, plain-text body, and HTML body for an approved proposal."""
     customer_info = proposal.get("customer_information") or {}
@@ -219,13 +233,13 @@ def render_proposal_email(
                 "",
             ]
         )
+    resolved_attachments = list(attachment_filenames or ([attachment_filename] if attachment_filename else []))
     plain_parts.extend(["Executive Summary:", exec_summary, ""])
     if metrics_lines:
         plain_parts.extend(["Key Commercial & ROI Highlights:", *metrics_lines, ""])
-    if attachment_filename:
-        plain_parts.extend(
-            [f"Attached Presentation Deck: {attachment_filename}", ""]
-        )
+    if resolved_attachments:
+        label = "Attached Presentation Deck" if len(resolved_attachments) == 1 else "Attached Proposal Files"
+        plain_parts.extend([f"{label}: {', '.join(resolved_attachments)}", ""])
     plain_parts.extend(["Best regards,", f"{sender_name}", f"{organization_name}"])
     plain_body = "\n".join(plain_parts)
 
@@ -249,12 +263,14 @@ def render_proposal_email(
             f"<ul style=\"margin:0;padding-left:18px;color:#334155;\">{rows}</ul>"
             "</div>"
         )
-    attachment_html = (
-        f"<p style=\"margin:14px 0 0;font-size:13px;color:#475569;\">"
-        f"Attached presentation deck: <strong>{esc(attachment_filename)}</strong></p>"
-        if attachment_filename
-        else ""
-    )
+    if resolved_attachments:
+        html_label = "Attached presentation deck:" if len(resolved_attachments) == 1 else "Attached proposal files:"
+        attachment_html = (
+            f"<p style=\"margin:14px 0 0;font-size:13px;color:#475569;\">"
+            f"{html_label} <strong>{esc(', '.join(resolved_attachments))}</strong></p>"
+        )
+    else:
+        attachment_html = ""
 
     html_body = (
         "<!DOCTYPE html><html><body style=\"font-family:Arial,Helvetica,sans-serif;"
@@ -292,6 +308,7 @@ class EmailDispatchResult:
     cc: list[str] = field(default_factory=list)
     subject: str = ""
     attachment_filename: str | None = None
+    attachment_filenames: list[str] = field(default_factory=list)
     sent_at: str = ""
     detail: str = ""
 
@@ -307,6 +324,7 @@ class EmailDispatchResult:
             "cc": self.cc,
             "subject": self.subject,
             "attachment_filename": self.attachment_filename,
+            "attachment_filenames": self.attachment_filenames,
             "sent_at": self.sent_at,
             "detail": self.detail,
         }
@@ -330,6 +348,7 @@ class EmailService:
         html_body: str,
         reply_to: str | None = None,
         attachment: Path | None = None,
+        attachments: list[Path] | None = None,
     ) -> EmailMessage:
         msg = EmailMessage()
         msg["Message-ID"] = make_msgid(domain=from_address.split("@", 1)[1])
@@ -343,14 +362,19 @@ class EmailService:
         msg.set_content(plain_body, charset="utf-8")
         msg.add_alternative(html_body, subtype="html", charset="utf-8")
 
-        if attachment is not None:
-            payload = attachment.read_bytes()
-            maintype, subtype = PPTX_MIME_TYPE.split("/", 1)
+        all_attachments: list[Path] = list(attachments or [])
+        if attachment is not None and attachment not in all_attachments:
+            all_attachments.insert(0, attachment)
+
+        for file_path in all_attachments:
+            payload = file_path.read_bytes()
+            mime_type = ATTACHMENT_MIME_TYPES.get(file_path.suffix.lower(), PPTX_MIME_TYPE)
+            maintype, subtype = mime_type.split("/", 1)
             msg.add_attachment(
                 payload,
                 maintype=maintype,
                 subtype=subtype,
-                filename=attachment.name,
+                filename=file_path.name,
             )
         return msg
 
@@ -387,9 +411,10 @@ class EmailService:
             handoff_started = True
             refused = server.send_message(msg)
             if refused:
+                total_recipients = len(getaddresses(msg.get_all("To", []) + msg.get_all("Cc", [])))
                 raise EmailDeliveryError(
                     f"SMTP server refused recipient(s): {', '.join(refused.keys())}",
-                    uncertain=len(refused) < len(msg.get_all("To", []) + msg.get_all("Cc", [])),
+                    uncertain=len(refused) < total_recipients,
                     details={"refused_recipients": list(refused.keys())},
                 )
             handoff_succeeded = True
@@ -449,6 +474,7 @@ class EmailService:
         reply_to: str | None = None,
         attachment_path: str | Path | None = None,
         allowed_attachment_root: Path | None = None,
+        attachments: list[tuple[str | Path, Path | None] | str | Path] | None = None,
     ) -> EmailDispatchResult:
         """Validate, render, and dispatch an approved proposal email."""
         clean_to = validate_email_address(to_email, field_name="to_email")
@@ -471,12 +497,31 @@ class EmailService:
         if reply_to:
             clean_reply_to = validate_email_address(reply_to, field_name="reply_to")
 
-        validated_attachment: Path | None = None
+        validated_attachments: list[Path] = []
+        seen_paths: set[Path] = set()
+        candidate_specs: list[tuple[str | Path, Path | None]] = []
         if attachment_path is not None:
-            validated_attachment = validate_attachment_path(
-                attachment_path,
-                allowed_root=allowed_attachment_root,
-            )
+            candidate_specs.append((attachment_path, allowed_attachment_root))
+        for item in attachments or []:
+            if isinstance(item, tuple):
+                candidate_specs.append((item[0], item[1]))
+            else:
+                candidate_specs.append((item, allowed_attachment_root))
+
+        total_attachment_bytes = 0
+        for cand_path, cand_root in candidate_specs:
+            resolved = validate_attachment_path(cand_path, allowed_root=cand_root)
+            if resolved not in seen_paths:
+                seen_paths.add(resolved)
+                total_attachment_bytes += resolved.stat().st_size
+                if total_attachment_bytes > MAX_ATTACHMENT_BYTES:
+                    raise EmailValidationError(
+                        f"Combined attachments exceed maximum allowed size ({MAX_ATTACHMENT_BYTES // (1024 * 1024)} MB)"
+                    )
+                validated_attachments.append(resolved)
+
+        attachment_names = [p.name for p in validated_attachments]
+        first_attachment_name = attachment_names[0] if attachment_names else None
 
         clean_sender_name = sanitize_header_text(
             sender_name or "SalesPilot Team",
@@ -494,7 +539,8 @@ class EmailService:
             sender_name=clean_sender_name,
             organization_name=clean_org_name,
             custom_message=custom_message,
-            attachment_filename=validated_attachment.name if validated_attachment else None,
+            attachment_filename=first_attachment_name,
+            attachment_filenames=attachment_names,
         )
         clean_subject = (
             sanitize_header_text(subject, field_name="subject", max_length=200)
@@ -511,7 +557,14 @@ class EmailService:
                 mock_from = validate_email_address(mock_from, field_name="EMAIL_FROM_ADDRESS")
             except EmailValidationError:
                 mock_from = "noreply@salespilot.local"
-            mock_from_name = cfg.from_name or clean_org_name
+            try:
+                mock_from_name = sanitize_header_text(
+                    cfg.from_name or clean_org_name,
+                    field_name="EMAIL_FROM_NAME",
+                    max_length=120,
+                )
+            except EmailValidationError:
+                mock_from_name = clean_org_name
             msg = self._build_message(
                 from_address=mock_from,
                 from_name=mock_from_name,
@@ -521,13 +574,13 @@ class EmailService:
                 plain_body=plain_body,
                 html_body=html_body,
                 reply_to=clean_reply_to,
-                attachment=validated_attachment,
+                attachments=validated_attachments,
             )
             logger.info(
                 "Mock proposal email recorded (not delivered)",
                 proposal_id=proposal.get("proposal_id") or proposal.get("id"),
                 recipient=clean_to,
-                has_attachment=validated_attachment is not None,
+                attachment_count=len(validated_attachments),
             )
             return EmailDispatchResult(
                 status="mocked",
@@ -539,7 +592,8 @@ class EmailService:
                 recipient=clean_to,
                 cc=clean_cc,
                 subject=clean_subject,
-                attachment_filename=validated_attachment.name if validated_attachment else None,
+                attachment_filename=first_attachment_name,
+                attachment_filenames=attachment_names,
                 sent_at=now_iso,
                 detail="Mock mode active (EMAIL_BACKEND=mock): email payload validated and simulated, not delivered to any inbox.",
             )
@@ -554,7 +608,7 @@ class EmailService:
             plain_body=plain_body,
             html_body=html_body,
             reply_to=clean_reply_to,
-            attachment=validated_attachment,
+            attachments=validated_attachments,
         )
 
         logger.info(
@@ -563,7 +617,7 @@ class EmailService:
             smtp_host=cfg.smtp_host.strip(),
             smtp_port=cfg.smtp_port,
             recipient=clean_to,
-            has_attachment=validated_attachment is not None,
+            attachment_count=len(validated_attachments),
         )
         await asyncio.to_thread(self._send_via_smtp_sync, msg, cfg)
 
@@ -577,7 +631,8 @@ class EmailService:
             recipient=clean_to,
             cc=clean_cc,
             subject=clean_subject,
-            attachment_filename=validated_attachment.name if validated_attachment else None,
+            attachment_filename=first_attachment_name,
+            attachment_filenames=attachment_names,
             sent_at=now_iso,
             detail="Accepted by SMTP server for relay. Final inbox delivery is asynchronous and unconfirmed.",
         )

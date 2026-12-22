@@ -55,6 +55,7 @@ export function Documents() {
 
   const [inspectedDoc, setInspectedDoc] = useState(null);
   const [previewDoc, setPreviewDoc] = useState(null);
+  const hadProcessingDocsRef = useRef(false);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['knowledge-tree'],
@@ -122,6 +123,17 @@ export function Documents() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [inspectedDoc, previewDoc]);
 
+  useEffect(() => {
+    const hasProcessing = allDocuments.some(
+      (d) => d.status === 'uploaded' || d.status === 'processing'
+    );
+    if (hadProcessingDocsRef.current && !hasProcessing) {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+    }
+    hadProcessingDocsRef.current = hasProcessing;
+  }, [allDocuments, queryClient]);
+
   const createFolderMut = useMutation({
     mutationFn: (name) => documentService.createFolder({ name }),
     onSuccess: (res) => {
@@ -161,6 +173,8 @@ export function Documents() {
       setUploadNewFolderName('');
       await queryClient.cancelQueries({ queryKey: ['knowledge-tree'] });
       await queryClient.invalidateQueries({ queryKey: ['knowledge-tree'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
       addToast(`Uploaded ${res?.total || 1} document(s); indexing started.`);
     },
     onError: (err) => addToast(err.message || 'Upload failed', 'error'),
@@ -171,7 +185,9 @@ export function Documents() {
     onSuccess: async (res) => {
       await queryClient.cancelQueries({ queryKey: ['knowledge-tree'] });
       await queryClient.invalidateQueries({ queryKey: ['knowledge-tree'] });
-      addToast(`Imported ${res?.total || 0} document(s) from zip.`);
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      addToast(`Imported ${res?.total || 0} document(s) from zip and synced Leads.`);
     },
     onError: (err) => addToast(err.message || 'Zip import failed', 'error'),
   });

@@ -192,3 +192,62 @@ def test_jwt_identity_scopes_runs_and_proposals(monkeypatch, tmp_path):
     assert client.get(f"/api/v1/agent/runs/{run_id}", headers=headers_b).status_code == 404
     assert client.get("/api/v1/proposals", headers=headers_b).json()["total"] == 0
     assert client.get("/api/v1/proposals/prop_test_001", headers=headers_b).status_code == 404
+
+
+def test_update_proposal_recomputes_totals_roi_and_enforces_tenant_isolation(monkeypatch, tmp_path):
+    monkeypatch.setenv("API_DATABASE_URL", f"sqlite:///{(tmp_path / 'proposal_edit.db').as_posix()}")
+    monkeypatch.setattr(main_module, "run_agent_workflow", AsyncMock(return_value=_workflow_result()))
+    client = TestClient(api_app)
+
+    headers_a, _ = _register_headers(client, "edit_a@tenant.test", "Edit Org A")
+    headers_b, _ = _register_headers(client, "edit_b@tenant.test", "Edit Org B")
+
+    created = client.post(
+        "/api/v1/agent/run",
+        headers=headers_a,
+        json={"query": "Prepare proposal for LEAD-001"},
+    )
+    assert created.status_code == 200
+
+    # Cross-tenant PATCH rejected with 404
+    assert (
+        client.patch(
+            "/api/v1/proposals/prop_test_001",
+            headers=headers_b,
+            json={"company_name": "Unauthorized Corp"},
+        ).status_code
+        == 404
+    )
+
+    # Same-tenant PATCH updates client info, narrative, pricing (deterministic total_investment & ROI)
+    patch_resp = client.patch(
+        "/api/v1/proposals/prop_test_001",
+        headers=headers_a,
+        json={
+            "company_name": "Acme Enterprise Revised",
+            "contact_name": "Dana Scully",
+            "executive_summary": "Updated summary aligned to Q2 rollout.",
+            "pricing": [
+                {"product_name": "Core Enterprise License", "quantity": 2, "unit_price": 50000},
+                {"product_name": "Onboarding", "quantity": 1, "unit_price": 25000},
+            ],
+            "roi_inputs": {
+                "current_cost": 500000,
+                "expected_savings_pct": 0.30,
+                "ongoing_cost": 10000,
+            },
+            "implementation_plan": [
+                {"phase": "Phase 1: Setup", "duration": "2 weeks", "description": "Tenant & CRM config"},
+            ],
+        },
+    )
+    assert patch_resp.status_code == 200, patch_resp.text
+    updated = patch_resp.json()["proposal"]
+    assert updated["customer"] == "Acme Enterprise Revised"
+    assert updated["customer_information"]["contact_name"] == "Dana Scully"
+    assert updated["executive_summary"] == "Updated summary aligned to Q2 rollout."
+    assert updated["total_investment"] == 125000.0
+    assert updated["pricing"][0]["total_price"] == 100000.0
+    assert updated["roi"]["annual_savings"] == 150000.0
+    assert updated["roi"]["roi_percentage"] > 0
+    assert len(updated["implementation_plan"]) == 1

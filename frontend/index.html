@@ -5,20 +5,33 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SalesPilot AI — Enterprise Sales Intelligence & Proposal Automation</title>
+    <style>
+      :root { --bg-base: #EEF2FF; }
+      :root[data-theme="dark"], html.dark { --bg-base: #0B1020; }
+      html, body { background-color: var(--bg-base); margin: 0; }
+    </style>
     <script>
       (function () {
         try {
-          var t = localStorage.getItem('nexus-theme') || 'dark';
+          var t = localStorage.getItem('salespilot-theme') || localStorage.getItem('nexus-theme') || 'dark';
           var d = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.classList.add(d ? 'dark' : 'light');
+          var resolved = d ? 'dark' : 'light';
+          document.documentElement.classList.remove('light', 'dark');
+          document.documentElement.classList.add(resolved);
+          document.documentElement.setAttribute('data-theme', resolved);
+          var accent = localStorage.getItem('salespilot-accent') || 'indigo';
+          document.documentElement.setAttribute('data-accent', accent);
         } catch (e) {}
       })();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
   </head>
-  <body class="bg-background text-foreground antialiased selection:bg-indigo-500 selection:text-white">
+  <body class="antialiased selection:bg-[var(--brand-primary)] selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

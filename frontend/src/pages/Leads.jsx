@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   Target,
@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   AlertCircle,
   MessageSquare,
+  Trash2,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,15 +19,22 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { LeadFilterBar } from '@/components/leads/LeadFilterBar';
 import { LeadTable } from '@/components/leads/LeadTable';
 import { leadService } from '@/services/leadService';
+import { useToast } from '@/context/ToastContext';
+import { useAuth } from '@/context/AuthContext';
 
 export function Leads() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { addToast } = useToast();
+  const { user } = useAuth();
+  const canDelete = ['admin', 'manager'].includes((user?.role || '').toLowerCase());
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [industryFilter, setIndustryFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [selectedLeadId, setSelectedLeadId] = useState(null);
+  const [confirmDrawerDelete, setConfirmDrawerDelete] = useState(false);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['leads'],
@@ -44,6 +52,7 @@ export function Leads() {
   });
 
   useEffect(() => {
+    setConfirmDrawerDelete(false);
     if (!selectedLeadId) return;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') setSelectedLeadId(null);
@@ -51,6 +60,20 @@ export function Leads() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedLeadId]);
+
+  const deleteLeadMutation = useMutation({
+    mutationFn: (leadId) => leadService.deleteLead(leadId),
+    onSuccess: (_res, leadId) => {
+      setConfirmDrawerDelete(false);
+      if (selectedLeadId === leadId) setSelectedLeadId(null);
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      addToast(`Deleted lead ${leadId}.`);
+    },
+    onError: (err) => {
+      addToast(err.message || 'Unable to delete lead', 'error');
+    },
+  });
 
   const leads = useMemo(
     () =>
@@ -96,6 +119,10 @@ export function Leads() {
     navigate('/workspace', {
       state: { initialPrompt: `Qualify ${leadId} for our enterprise solution` },
     });
+  };
+
+  const handleOpenLeadDetails = (leadId) => {
+    navigate(`/leads/${encodeURIComponent(leadId)}`);
   };
 
   const handleDraftProposal = (leadId) => {
@@ -197,7 +224,10 @@ export function Leads() {
           <LeadTable
             leads={filteredLeads}
             onQualifyWithAI={handleQualifyWithAI}
-            onSelectLead={(id) => setSelectedLeadId(id)}
+            onSelectLead={handleOpenLeadDetails}
+            onDeleteLead={(id) => deleteLeadMutation.mutate(id)}
+            canDelete={canDelete}
+            deletingLeadId={deleteLeadMutation.isPending ? deleteLeadMutation.variables : null}
           />
         )}
       </Card>
@@ -263,6 +293,41 @@ export function Leads() {
                       <FileSpreadsheet className="h-3.5 w-3.5" />
                       Draft proposal
                     </Button>
+                    {canDelete && (
+                      confirmDrawerDelete ? (
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            disabled={deleteLeadMutation.isPending}
+                            onClick={() => deleteLeadMutation.mutate(selectedLead.lead_id)}
+                            className="gap-1 text-xs"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            {deleteLeadMutation.isPending ? 'Deleting...' : 'Confirm Delete'}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={deleteLeadMutation.isPending}
+                            onClick={() => setConfirmDrawerDelete(false)}
+                            className="text-xs"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setConfirmDrawerDelete(true)}
+                          className="gap-1.5 text-xs text-rose-600 border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
+                        </Button>
+                      )
+                    )}
                   </div>
 
                   {/* Contact & Company */}
