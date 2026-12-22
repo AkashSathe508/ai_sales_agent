@@ -1,7 +1,7 @@
-import React from 'react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { X } from 'lucide-react';
-import { cn } from '@/utils/cn';
+import React from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { X } from "lucide-react";
+import { cn } from "@/utils/cn";
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -11,13 +11,13 @@ const DialogOverlay = React.forwardRef(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      'fixed inset-0 z-[var(--z-modal)] bg-[var(--overlay-backdrop)] backdrop-blur-[4px] transition-opacity duration-base',
-      className
+      "fixed inset-0 z-[var(--z-modal)] bg-[var(--overlay-backdrop)] backdrop-blur-[4px] transition-opacity duration-base",
+      className,
     )}
     {...props}
   />
 ));
-DialogOverlay.displayName = 'DialogOverlay';
+DialogOverlay.displayName = "DialogOverlay";
 
 const DialogContent = React.forwardRef(
   ({ className, children, hideClose = false, ...props }, ref) => (
@@ -26,8 +26,8 @@ const DialogContent = React.forwardRef(
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          'glass-3 fixed left-1/2 top-1/2 z-[var(--z-modal)] grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg p-6 text-[var(--text-primary)] shadow-glass-lg outline-none',
-          className
+          "glass-3 fixed left-1/2 top-1/2 z-[var(--z-modal)] grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg p-6 text-[var(--text-primary)] shadow-glass-lg outline-none",
+          className,
         )}
         {...props}
       >
@@ -42,17 +42,23 @@ const DialogContent = React.forwardRef(
         )}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
-  )
+  ),
 );
-DialogContent.displayName = 'DialogContent';
+DialogContent.displayName = "DialogContent";
 
 const DialogHeader = ({ className, ...props }) => (
-  <div className={cn('flex flex-col space-y-1.5 text-left', className)} {...props} />
+  <div
+    className={cn("flex flex-col space-y-1.5 text-left", className)}
+    {...props}
+  />
 );
 
 const DialogFooter = ({ className, ...props }) => (
   <div
-    className={cn('flex flex-col-reverse sm:flex-row sm:justify-end sm:gap-2 pt-2', className)}
+    className={cn(
+      "flex flex-col-reverse sm:flex-row sm:justify-end sm:gap-2 pt-2",
+      className,
+    )}
     {...props}
   />
 );
@@ -61,22 +67,22 @@ const DialogTitle = React.forwardRef(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
     className={cn(
-      'text-lg font-semibold leading-snug tracking-tight text-[var(--text-primary)]',
-      className
+      "text-lg font-semibold leading-snug tracking-tight text-[var(--text-primary)]",
+      className,
     )}
     {...props}
   />
 ));
-DialogTitle.displayName = 'DialogTitle';
+DialogTitle.displayName = "DialogTitle";
 
 const DialogDescription = React.forwardRef(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn('text-sm text-[var(--text-muted)]', className)}
+    className={cn("text-sm text-[var(--text-muted)]", className)}
     {...props}
   />
 ));
-DialogDescription.displayName = 'DialogDescription';
+DialogDescription.displayName = "DialogDescription";
 
 export {
   Dialog,

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import React, { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Users,
   UserPlus,
@@ -11,7 +11,7 @@ import {
   Check,
   History,
   ShieldCheck,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   Alert,
   Badge,
@@ -37,29 +37,29 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui';
-import { useAuth } from '@/context/AuthContext';
-import { useToast } from '@/context/ToastContext';
-import { authService } from '@/services/authService';
+} from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
+import { authService } from "@/services/authService";
 
 function formatDateTime(value) {
-  if (!value) return 'Never';
+  if (!value) return "Never";
   const dt = new Date(value);
-  if (Number.isNaN(dt.getTime())) return 'Never';
+  if (Number.isNaN(dt.getTime())) return "Never";
   return dt.toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
 function roleBadgeVariant(role) {
-  const normalized = (role || '').toLowerCase();
-  if (normalized === 'admin') return 'info';
-  if (normalized === 'manager') return 'warning';
-  return 'outline';
+  const normalized = (role || "").toLowerCase();
+  if (normalized === "admin") return "info";
+  if (normalized === "manager") return "warning";
+  return "outline";
 }
 
 export function Team() {
@@ -67,15 +67,15 @@ export function Team() {
   const { addToast } = useToast();
   const queryClient = useQueryClient();
 
-  const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const [addOpen, setAddOpen] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newEmail, setNewEmail] = useState('');
-  const [newRole, setNewRole] = useState('rep');
-  const [newTempPassword, setNewTempPassword] = useState('');
+  const [newName, setNewName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newRole, setNewRole] = useState("rep");
+  const [newTempPassword, setNewTempPassword] = useState("");
 
   const [revealedSecret, setRevealedSecret] = useState(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
@@ -83,24 +83,28 @@ export function Team() {
   const [confirmAction, setConfirmAction] = useState(null); // { type: 'deactivate' | 'reactivate' | 'reset', member }
 
   const membersQuery = useQuery({
-    queryKey: ['team-members', search, roleFilter, statusFilter],
+    queryKey: ["team-members", search, roleFilter, statusFilter],
     queryFn: () =>
       authService.listTeamMembers({
         search: search.trim() || undefined,
-        role: roleFilter !== 'all' ? roleFilter : undefined,
+        role: roleFilter !== "all" ? roleFilter : undefined,
         is_active:
-          statusFilter === 'active' ? true : statusFilter === 'inactive' ? false : undefined,
+          statusFilter === "active"
+            ? true
+            : statusFilter === "inactive"
+              ? false
+              : undefined,
       }),
   });
 
   const auditQuery = useQuery({
-    queryKey: ['team-audit-logs'],
+    queryKey: ["team-audit-logs"],
     queryFn: () => authService.getTeamAuditLogs(25),
   });
 
   const invalidateTeam = () => {
-    queryClient.invalidateQueries({ queryKey: ['team-members'] });
-    queryClient.invalidateQueries({ queryKey: ['team-audit-logs'] });
+    queryClient.invalidateQueries({ queryKey: ["team-members"] });
+    queryClient.invalidateQueries({ queryKey: ["team-audit-logs"] });
   };
 
   const createMemberMut = useMutation({
@@ -108,29 +112,32 @@ export function Team() {
     onSuccess: (created) => {
       invalidateTeam();
       setAddOpen(false);
-      setNewName('');
-      setNewEmail('');
-      setNewRole('rep');
-      setNewTempPassword('');
+      setNewName("");
+      setNewEmail("");
+      setNewRole("rep");
+      setNewTempPassword("");
       setCopiedSecret(false);
       setRevealedSecret({
         email: created.email,
         fullName: created.full_name,
         temporaryPassword: created.temporary_password,
-        mode: 'created',
+        mode: "created",
       });
       addToast(`Created member ${created.email} (${created.role}).`);
     },
-    onError: (err) => addToast(err.message || 'Unable to add team member', 'error'),
+    onError: (err) =>
+      addToast(err.message || "Unable to add team member", "error"),
   });
 
   const updateMemberMut = useMutation({
-    mutationFn: ({ userId, payload }) => authService.updateTeamMember(userId, payload),
+    mutationFn: ({ userId, payload }) =>
+      authService.updateTeamMember(userId, payload),
     onSuccess: (updated) => {
       invalidateTeam();
       addToast(`Updated ${updated.full_name} (${updated.role}).`);
     },
-    onError: (err) => addToast(err.message || 'Unable to update member', 'error'),
+    onError: (err) =>
+      addToast(err.message || "Unable to update member", "error"),
   });
 
   const deactivateMut = useMutation({
@@ -140,7 +147,8 @@ export function Team() {
       setConfirmAction(null);
       addToast(`Deactivated ${updated.email} and revoked active sessions.`);
     },
-    onError: (err) => addToast(err.message || 'Unable to deactivate member', 'error'),
+    onError: (err) =>
+      addToast(err.message || "Unable to deactivate member", "error"),
   });
 
   const reactivateMut = useMutation({
@@ -150,7 +158,8 @@ export function Team() {
       setConfirmAction(null);
       addToast(`Reactivated ${updated.email}.`);
     },
-    onError: (err) => addToast(err.message || 'Unable to reactivate member', 'error'),
+    onError: (err) =>
+      addToast(err.message || "Unable to reactivate member", "error"),
   });
 
   const resetPasswordMut = useMutation({
@@ -163,11 +172,12 @@ export function Team() {
         email: res.user.email,
         fullName: res.user.full_name,
         temporaryPassword: res.temporary_password,
-        mode: 'reset',
+        mode: "reset",
       });
       addToast(`Temporary password generated for ${res.user.email}.`);
     },
-    onError: (err) => addToast(err.message || 'Unable to reset password', 'error'),
+    onError: (err) =>
+      addToast(err.message || "Unable to reset password", "error"),
   });
 
   const handleCopyTempPassword = async () => {
@@ -175,9 +185,12 @@ export function Team() {
     try {
       await navigator.clipboard.writeText(revealedSecret.temporaryPassword);
       setCopiedSecret(true);
-      addToast('Temporary password copied to clipboard.');
+      addToast("Temporary password copied to clipboard.");
     } catch {
-      addToast('Unable to copy automatically; copy manually from the box.', 'error');
+      addToast(
+        "Unable to copy automatically; copy manually from the box.",
+        "error",
+      );
     }
   };
 
@@ -197,6 +210,9 @@ export function Team() {
   const members = membersQuery.data?.members || [];
   const auditLogs = auditQuery.data?.logs || [];
   const activeCount = members.filter((m) => m.is_active).length;
+  const activeAdminsCount = members.filter(
+    (m) => m.is_active && (m.role || "").toLowerCase() === "admin",
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -207,13 +223,16 @@ export function Team() {
             Team Management
           </h2>
           <p className="text-sm text-[var(--text-muted)] mt-1">
-            Manage logins, roles, and access controls for{' '}
-            <strong>{currentUser?.organization_name}</strong> ({activeCount} active of{' '}
-            {members.length} members).
+            Manage logins, roles, and access controls for{" "}
+            <strong>{currentUser?.organization_name}</strong> ({activeCount}{" "}
+            active of {members.length} members).
           </p>
         </div>
 
-        <Button onClick={() => setAddOpen(true)} className="gap-1.5 self-start sm:self-auto">
+        <Button
+          onClick={() => setAddOpen(true)}
+          className="gap-1.5 self-start sm:self-auto"
+        >
           <UserPlus className="h-4 w-4" />
           Add Team Member
         </Button>
@@ -223,7 +242,7 @@ export function Team() {
         <Alert
           variant="warning"
           title={
-            revealedSecret.mode === 'created'
+            revealedSecret.mode === "created"
               ? `Temporary login credentials for ${revealedSecret.fullName}`
               : `Password reset complete for ${revealedSecret.fullName}`
           }
@@ -231,8 +250,9 @@ export function Team() {
         >
           <div className="space-y-2 mt-1">
             <p className="text-sm">
-              Share this temporary password securely with <strong>{revealedSecret.email}</strong>.
-              It is shown once and they will be forced to set a new password at first login.
+              Share this temporary password securely with{" "}
+              <strong>{revealedSecret.email}</strong>. It is shown once and they
+              will be forced to set a new password at first login.
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <code
@@ -252,7 +272,7 @@ export function Team() {
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
-                {copiedSecret ? 'Copied' : 'Copy'}
+                {copiedSecret ? "Copied" : "Copy"}
               </Button>
             </div>
           </div>
@@ -304,8 +324,8 @@ export function Team() {
             Organization Members
           </CardTitle>
           <CardDescription>
-            Admins control roles and access. Deactivating or resetting a password immediately
-            revokes active sessions.
+            Admins control roles and access. Deactivating or resetting a
+            password immediately revokes active sessions.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -356,39 +376,38 @@ export function Team() {
                               </span>
                             )}
                           </span>
-                          <span className="text-xs text-[var(--text-muted)]">{member.email}</span>
+                          <span className="text-xs text-[var(--text-muted)]">
+                            {member.email}
+                          </span>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Select
-                            value={member.role}
-                            aria-label={`Role for ${member.email}`}
-                            disabled={updateMemberMut.isPending}
-                            onChange={(e) =>
-                              updateMemberMut.mutate({
-                                userId: member.id,
-                                payload: { role: e.target.value },
-                              })
-                            }
-                            className="h-8 w-32 text-xs"
-                          >
-                            <option value="admin">admin</option>
-                            <option value="manager">manager</option>
-                            <option value="rep">rep</option>
-                          </Select>
-                          <Badge
-                            variant={roleBadgeVariant(member.role)}
-                            className="hidden xl:inline-flex"
-                          >
-                            {member.role}
-                          </Badge>
-                        </div>
+                        <Select
+                          value={member.role}
+                          aria-label={`Role for ${member.email}`}
+                          disabled={updateMemberMut.isPending}
+                          onChange={(e) =>
+                            updateMemberMut.mutate({
+                              userId: member.id,
+                              payload: { role: e.target.value },
+                            })
+                          }
+                          className="h-8 w-32 text-sm"
+                        >
+                          <option value="admin">admin</option>
+                          <option value="manager">manager</option>
+                          <option value="rep">rep</option>
+                        </Select>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1.5">
-                          <Badge variant={member.is_active ? 'success' : 'destructive'} dot>
-                            {member.is_active ? 'Active' : 'Deactivated'}
+                          <Badge
+                            variant={
+                              member.is_active ? "success" : "destructive"
+                            }
+                            dot
+                          >
+                            {member.is_active ? "Active" : "Deactivated"}
                           </Badge>
                           {member.must_change_password && (
                             <Badge variant="warning">Temp password</Badge>
@@ -403,7 +422,9 @@ export function Team() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => setConfirmAction({ type: 'reset', member })}
+                            onClick={() =>
+                              setConfirmAction({ type: "reset", member })
+                            }
                             className="gap-1 text-xs"
                           >
                             <KeyRound className="h-3.5 w-3.5" />
@@ -413,17 +434,34 @@ export function Team() {
                             <Button
                               size="sm"
                               variant="destructive"
-                              onClick={() => setConfirmAction({ type: 'deactivate', member })}
-                              className="gap-1 text-xs"
+                              disabled={
+                                (member.role || "").toLowerCase() === "admin" &&
+                                activeAdminsCount <= 1
+                              }
+                              title={
+                                (member.role || "").toLowerCase() === "admin" &&
+                                activeAdminsCount <= 1
+                                  ? "Cannot deactivate the last active admin"
+                                  : `Deactivate ${member.email}`
+                              }
+                              onClick={() =>
+                                setConfirmAction({ type: "deactivate", member })
+                              }
+                              className="gap-1"
                             >
-                              <UserX className="h-3.5 w-3.5" />
+                              <UserX
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
                               Deactivate
                             </Button>
                           ) : (
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => setConfirmAction({ type: 'reactivate', member })}
+                              onClick={() =>
+                                setConfirmAction({ type: "reactivate", member })
+                              }
                               className="gap-1 text-xs"
                             >
                               <UserCheck className="h-3.5 w-3.5" />
@@ -449,13 +487,15 @@ export function Team() {
             Member Audit Trail
           </CardTitle>
           <CardDescription>
-            Every member creation, role change, deactivation, reactivation, and password reset is
-            logged.
+            Every member creation, role change, deactivation, reactivation, and
+            password reset is logged.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {auditLogs.length === 0 ? (
-            <p className="text-sm text-[var(--text-muted)]">No member changes recorded yet.</p>
+            <p className="text-sm text-[var(--text-muted)]">
+              No member changes recorded yet.
+            </p>
           ) : (
             <div className="space-y-2">
               {auditLogs.map((entry) => (
@@ -487,13 +527,17 @@ export function Team() {
           <DialogHeader>
             <DialogTitle>Add Team Member</DialogTitle>
             <DialogDescription>
-              Create a login inside {currentUser?.organization_name}. Leave temporary password blank
-              to auto-generate a strong 16-character credential.
+              Create a login inside {currentUser?.organization_name}. Leave
+              temporary password blank to auto-generate a strong 16-character
+              credential.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="add-member-name" className="block text-sm font-medium">
+              <label
+                htmlFor="add-member-name"
+                className="block text-sm font-medium"
+              >
                 Full Name
               </label>
               <Input
@@ -505,7 +549,10 @@ export function Team() {
               />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="add-member-email" className="block text-sm font-medium">
+              <label
+                htmlFor="add-member-email"
+                className="block text-sm font-medium"
+              >
                 Work Email
               </label>
               <Input
@@ -518,7 +565,10 @@ export function Team() {
               />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="add-member-role" className="block text-sm font-medium">
+              <label
+                htmlFor="add-member-role"
+                className="block text-sm font-medium"
+              >
                 Role
               </label>
               <Select
@@ -526,13 +576,22 @@ export function Team() {
                 value={newRole}
                 onChange={(e) => setNewRole(e.target.value)}
               >
-                <option value="rep">Rep — view &amp; create leads, proposals, uploads</option>
-                <option value="manager">Manager — + approve/reject &amp; delete records</option>
-                <option value="admin">Admin — full access + team management</option>
+                <option value="rep">
+                  Rep — view &amp; create leads, proposals, uploads
+                </option>
+                <option value="manager">
+                  Manager — + approve/reject &amp; delete records
+                </option>
+                <option value="admin">
+                  Admin — full access + team management
+                </option>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="add-member-temp-pw" className="block text-sm font-medium">
+              <label
+                htmlFor="add-member-temp-pw"
+                className="block text-sm font-medium"
+              >
                 Temporary Password (optional)
               </label>
               <Input
@@ -545,11 +604,15 @@ export function Team() {
               />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setAddOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setAddOpen(false)}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={createMemberMut.isPending}>
-                {createMemberMut.isPending ? 'Creating...' : 'Create Member'}
+                {createMemberMut.isPending ? "Creating..." : "Create Member"}
               </Button>
             </DialogFooter>
           </form>
@@ -564,48 +627,58 @@ export function Team() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {confirmAction?.type === 'deactivate'
-                ? 'Deactivate Team Member'
-                : confirmAction?.type === 'reactivate'
-                  ? 'Reactivate Team Member'
-                  : 'Reset Member Password'}
+              {confirmAction?.type === "deactivate"
+                ? "Deactivate Team Member"
+                : confirmAction?.type === "reactivate"
+                  ? "Reactivate Team Member"
+                  : "Reset Member Password"}
             </DialogTitle>
             <DialogDescription>
-              {confirmAction?.type === 'deactivate' &&
+              {confirmAction?.type === "deactivate" &&
                 `Deactivating ${confirmAction.member.email} immediately revokes all active sessions and prevents sign-in.`}
-              {confirmAction?.type === 'reactivate' &&
+              {confirmAction?.type === "reactivate" &&
                 `Reactivating ${confirmAction.member.email} restores sign-in access with their existing role (${confirmAction.member.role}).`}
-              {confirmAction?.type === 'reset' &&
+              {confirmAction?.type === "reset" &&
                 `Generating a new temporary password for ${confirmAction.member.email} revokes existing sessions and requires a password change at next login.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setConfirmAction(null)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmAction(null)}
+            >
               Cancel
             </Button>
-            {confirmAction?.type === 'deactivate' && (
+            {confirmAction?.type === "deactivate" && (
               <Button
                 variant="destructive"
                 disabled={deactivateMut.isPending}
                 onClick={() => deactivateMut.mutate(confirmAction.member.id)}
               >
-                {deactivateMut.isPending ? 'Deactivating...' : 'Confirm Deactivate'}
+                {deactivateMut.isPending
+                  ? "Deactivating..."
+                  : "Confirm Deactivate"}
               </Button>
             )}
-            {confirmAction?.type === 'reactivate' && (
+            {confirmAction?.type === "reactivate" && (
               <Button
                 disabled={reactivateMut.isPending}
                 onClick={() => reactivateMut.mutate(confirmAction.member.id)}
               >
-                {reactivateMut.isPending ? 'Reactivating...' : 'Confirm Reactivate'}
+                {reactivateMut.isPending
+                  ? "Reactivating..."
+                  : "Confirm Reactivate"}
               </Button>
             )}
-            {confirmAction?.type === 'reset' && (
+            {confirmAction?.type === "reset" && (
               <Button
                 disabled={resetPasswordMut.isPending}
                 onClick={() => resetPasswordMut.mutate(confirmAction.member.id)}
               >
-                {resetPasswordMut.isPending ? 'Resetting...' : 'Generate Temporary Password'}
+                {resetPasswordMut.isPending
+                  ? "Resetting..."
+                  : "Generate Temporary Password"}
               </Button>
             )}
           </DialogFooter>

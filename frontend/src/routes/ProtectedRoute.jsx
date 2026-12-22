@@ -1,9 +1,12 @@
-import React from 'react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useAuth } from '@/context/AuthContext';
-import { Skeleton } from '@/components/ui/skeleton';
+import React from "react";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export function ProtectedRoute({ allowedRoles = null, allowPendingPasswordChange = false }) {
+export function ProtectedRoute({
+  allowedRoles = null,
+  allowPendingPasswordChange = false,
+}) {
   const { user, isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
 
@@ -30,7 +33,9 @@ export function ProtectedRoute({ allowedRoles = null, allowPendingPasswordChange
   if (
     Array.isArray(allowedRoles) &&
     allowedRoles.length > 0 &&
-    !allowedRoles.map((r) => r.toLowerCase()).includes((user?.role || '').toLowerCase())
+    !allowedRoles
+      .map((r) => r.toLowerCase())
+      .includes((user?.role || "").toLowerCase())
   ) {
     return <Navigate to="/" replace />;
   }

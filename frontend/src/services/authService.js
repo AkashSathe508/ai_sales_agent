@@ -1,47 +1,49 @@
-import apiClient from './api';
+import apiClient from "./api";
 
 let refreshInFlight = null;
 
 export const authService = {
   async register(payload) {
-    return apiClient.post('/api/v1/auth/register', payload);
+    return apiClient.post("/api/v1/auth/register", payload);
   },
 
   async login(payload) {
-    return apiClient.post('/api/v1/auth/login', payload);
+    return apiClient.post("/api/v1/auth/login", payload);
   },
 
   async refresh() {
     if (!refreshInFlight) {
-      refreshInFlight = apiClient.post('/api/v1/auth/refresh', {}).finally(() => {
-        refreshInFlight = null;
-      });
+      refreshInFlight = apiClient
+        .post("/api/v1/auth/refresh", {})
+        .finally(() => {
+          refreshInFlight = null;
+        });
     }
     return refreshInFlight;
   },
 
   async logout() {
-    return apiClient.post('/api/v1/auth/logout', {});
+    return apiClient.post("/api/v1/auth/logout", {});
   },
 
   async getMe() {
-    return apiClient.get('/api/v1/auth/me');
+    return apiClient.get("/api/v1/auth/me");
   },
 
   async updateMe(payload) {
-    return apiClient.patch('/api/v1/auth/me', payload);
+    return apiClient.patch("/api/v1/auth/me", payload);
   },
 
   async changePassword(payload) {
-    return apiClient.post('/api/v1/auth/change-password', payload);
+    return apiClient.post("/api/v1/auth/change-password", payload);
   },
 
   async listTeamMembers(params = {}) {
-    return apiClient.get('/api/v1/auth/users', { params });
+    return apiClient.get("/api/v1/auth/users", { params });
   },
 
   async inviteUser(payload) {
-    return apiClient.post('/api/v1/auth/users', payload);
+    return apiClient.post("/api/v1/auth/users", payload);
   },
 
   async updateTeamMember(userId, payload) {
@@ -57,10 +59,13 @@ export const authService = {
   },
 
   async resetMemberPassword(userId, payload = {}) {
-    return apiClient.post(`/api/v1/auth/users/${userId}/reset-password`, payload);
+    return apiClient.post(
+      `/api/v1/auth/users/${userId}/reset-password`,
+      payload,
+    );
   },
 
   async getTeamAuditLogs(limit = 30) {
-    return apiClient.get('/api/v1/auth/users/audit', { params: { limit } });
+    return apiClient.get("/api/v1/auth/users/audit", { params: { limit } });
   },
 };

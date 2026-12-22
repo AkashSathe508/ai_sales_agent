@@ -1,39 +1,52 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ShieldAlert, KeyRound, Eye, EyeOff, LogOut, Loader2 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Alert } from '@/components/ui/alert';
-import { useAuth } from '@/context/AuthContext';
-import { authService } from '@/services/authService';
-import { useToast } from '@/context/ToastContext';
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  ShieldAlert,
+  KeyRound,
+  Eye,
+  EyeOff,
+  LogOut,
+  Loader2,
+} from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Alert } from "@/components/ui/alert";
+import { useAuth } from "@/context/AuthContext";
+import { authService } from "@/services/authService";
+import { useToast } from "@/context/ToastContext";
 
 export function ForcePasswordChange() {
   const { user, login, logout } = useAuth();
   const navigate = useNavigate();
   const { addToast } = useToast();
 
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPasswords, setShowPasswords] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError("");
     if (newPassword.length < 8) {
-      setError('New password must be at least 8 characters.');
+      setError("New password must be at least 8 characters.");
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('New password and confirmation do not match.');
+      setError("New password and confirmation do not match.");
       return;
     }
     if (newPassword === currentPassword) {
-      setError('New password must differ from your temporary password.');
+      setError("New password must differ from your temporary password.");
       return;
     }
 
@@ -44,10 +57,10 @@ export function ForcePasswordChange() {
         new_password: newPassword,
       });
       await login({ email: user.email, password: newPassword });
-      addToast('Password updated. Welcome to SalesPilot AI.');
-      navigate('/', { replace: true });
+      addToast("Password updated. Welcome to SalesPilot AI.");
+      navigate("/", { replace: true });
     } catch (err) {
-      setError(err.message || 'Unable to update password');
+      setError(err.message || "Unable to update password");
     } finally {
       setSubmitting(false);
     }
@@ -65,8 +78,9 @@ export function ForcePasswordChange() {
           </div>
           <CardTitle className="text-xl">Change Temporary Password</CardTitle>
           <CardDescription>
-            Signed in as <strong>{user?.email}</strong>. Set a personal password before accessing{' '}
-            {user?.organization_name || 'your organization workspace'}.
+            Signed in as <strong>{user?.email}</strong>. Set a personal password
+            before accessing{" "}
+            {user?.organization_name || "your organization workspace"}.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -86,7 +100,7 @@ export function ForcePasswordChange() {
               </label>
               <Input
                 id="force-current-pw"
-                type={showPasswords ? 'text' : 'password'}
+                type={showPasswords ? "text" : "password"}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 required
@@ -103,7 +117,7 @@ export function ForcePasswordChange() {
               </label>
               <Input
                 id="force-new-pw"
-                type={showPasswords ? 'text' : 'password'}
+                type={showPasswords ? "text" : "password"}
                 minLength={8}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
@@ -121,7 +135,7 @@ export function ForcePasswordChange() {
               </label>
               <Input
                 id="force-confirm-pw"
-                type={showPasswords ? 'text' : 'password'}
+                type={showPasswords ? "text" : "password"}
                 minLength={8}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
@@ -141,7 +155,7 @@ export function ForcePasswordChange() {
                 ) : (
                   <Eye className="h-3.5 w-3.5" />
                 )}
-                {showPasswords ? 'Hide passwords' : 'Show passwords'}
+                {showPasswords ? "Hide passwords" : "Show passwords"}
               </button>
 
               <Button
@@ -156,13 +170,19 @@ export function ForcePasswordChange() {
               </Button>
             </div>
 
-            <Button type="submit" className="w-full gap-2" disabled={submitting}>
+            <Button
+              type="submit"
+              className="w-full gap-2"
+              disabled={submitting}
+            >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <KeyRound className="h-4 w-4" />
               )}
-              {submitting ? 'Updating Password...' : 'Save New Password & Continue'}
+              {submitting
+                ? "Updating Password..."
+                : "Save New Password & Continue"}
             </Button>
           </form>
         </CardContent>

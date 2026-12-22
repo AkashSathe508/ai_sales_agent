@@ -1,11 +1,14 @@
-import React from 'react';
-import { BrowserRouter, useLocation } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ThemeProvider } from '@/context/ThemeContext';
-import { ToastProvider } from '@/context/ToastContext';
-import { AuthProvider } from '@/context/AuthContext';
-import { AppRoutes } from '@/routes';
-import { AppBackground, resolveBackgroundVariant } from '@/components/AppBackground/AppBackground';
+import React from "react";
+import { BrowserRouter, useLocation } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "@/context/ThemeContext";
+import { ToastProvider } from "@/context/ToastContext";
+import { AuthProvider } from "@/context/AuthContext";
+import { AppRoutes } from "@/routes";
+import {
+  AppBackground,
+  resolveBackgroundVariant,
+} from "@/components/AppBackground/AppBackground";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -31,7 +34,7 @@ export function App() {
           <AuthProvider>
             <BrowserRouter>
               <RouteAwareBackground />
-              <div className="relative" style={{ zIndex: 'var(--z-base)' }}>
+              <div className="relative" style={{ zIndex: "var(--z-base)" }}>
                 <AppRoutes />
               </div>
             </BrowserRouter>

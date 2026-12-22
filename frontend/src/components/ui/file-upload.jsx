@@ -1,14 +1,14 @@
-import React, { useRef, useState } from 'react';
-import { UploadCloud, FileText, X } from 'lucide-react';
-import { cn } from '@/utils/cn';
-import { GlassSurface } from './glass-surface';
+import React, { useRef, useState } from "react";
+import { UploadCloud, FileText, X } from "lucide-react";
+import { cn } from "@/utils/cn";
+import { GlassSurface } from "./glass-surface";
 
 export function FileUpload({
   accept,
   multiple = false,
   disabled = false,
   onFilesSelected,
-  helperText = 'Drag and drop files here, or click to browse',
+  helperText = "Drag and drop files here, or click to browse",
   selectedFiles = [],
   onRemoveFile,
   error,
@@ -24,7 +24,7 @@ export function FileUpload({
   };
 
   return (
-    <div className={cn('space-y-2', className)}>
+    <div className={cn("space-y-2", className)}>
       <GlassSurface
         level={1}
         interactive={!disabled}
@@ -34,7 +34,7 @@ export function FileUpload({
         aria-label="Upload files"
         onClick={() => !disabled && inputRef.current?.click()}
         onKeyDown={(e) => {
-          if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
+          if (!disabled && (e.key === "Enter" || e.key === " ")) {
             e.preventDefault();
             inputRef.current?.click();
           }
@@ -50,10 +50,10 @@ export function FileUpload({
           handleFiles(e.dataTransfer?.files);
         }}
         className={cn(
-          'flex flex-col items-center justify-center rounded-md border border-dashed p-6 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          dragging && 'border-[var(--brand-primary)] bg-[var(--brand-soft)]',
-          error && 'border-[var(--color-danger)]',
-          disabled && 'opacity-50 cursor-not-allowed'
+          "flex flex-col items-center justify-center rounded-md border border-dashed p-6 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          dragging && "border-[var(--brand-primary)] bg-[var(--brand-soft)]",
+          error && "border-[var(--color-danger)]",
+          disabled && "opacity-50 cursor-not-allowed",
         )}
       >
         <input
@@ -65,12 +65,21 @@ export function FileUpload({
           className="hidden"
           onChange={(e) => {
             handleFiles(e.target.files);
-            e.target.value = '';
+            e.target.value = "";
           }}
         />
-        <UploadCloud className="h-7 w-7 text-[var(--brand-primary)] mb-2" aria-hidden="true" />
-        <p className="text-xs font-medium text-[var(--text-primary)]">{helperText}</p>
-        {accept && <p className="text-[11px] text-[var(--text-muted)] mt-1">Accepted: {accept}</p>}
+        <UploadCloud
+          className="h-7 w-7 text-[var(--brand-primary)] mb-2"
+          aria-hidden="true"
+        />
+        <p className="text-xs font-medium text-[var(--text-primary)]">
+          {helperText}
+        </p>
+        {accept && (
+          <p className="text-[11px] text-[var(--text-muted)] mt-1">
+            Accepted: {accept}
+          </p>
+        )}
       </GlassSurface>
 
       {error && (

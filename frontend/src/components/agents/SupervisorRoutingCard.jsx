@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 import {
   Cpu,
   Bot,
@@ -8,36 +8,50 @@ import {
   Target,
   Building2,
   FileSpreadsheet,
-} from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+} from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
-export function SupervisorRoutingCard({ decision, intent, leadId, customerId, dealId, requestId }) {
+export function SupervisorRoutingCard({
+  decision,
+  intent,
+  leadId,
+  customerId,
+  dealId,
+  requestId,
+}) {
   if (!decision && !intent) return null;
 
   const intentKey =
     {
-      qualification: 'lead_qualification',
-      proposal: 'proposal_generation',
-      intelligence: 'sales_intelligence',
+      qualification: "lead_qualification",
+      proposal: "proposal_generation",
+      intelligence: "sales_intelligence",
     }[intent] || intent;
-  const confidence = decision?.confidence != null ? Math.round(decision.confidence * 100) : null;
+  const confidence =
+    decision?.confidence != null ? Math.round(decision.confidence * 100) : null;
   const selectedAgent =
     decision?.selected_agent ||
     decision?.agent ||
-    (intentKey === 'lead_qualification'
-      ? 'QualificationAgent'
-      : intentKey === 'proposal_generation'
-        ? 'ProposalAgent'
-        : 'SalesIntelligenceAgent');
+    (intentKey === "lead_qualification"
+      ? "QualificationAgent"
+      : intentKey === "proposal_generation"
+        ? "ProposalAgent"
+        : "SalesIntelligenceAgent");
 
   const intentLabels = {
-    qualification: 'Lead Qualification Audit',
-    lead_qualification: 'Lead Qualification Audit',
-    intelligence: 'Sales Intelligence & Hybrid RAG',
-    sales_intelligence: 'Sales Intelligence & Hybrid RAG',
-    proposal: 'Enterprise Proposal Automation',
-    proposal_generation: 'Enterprise Proposal Automation',
+    qualification: "Lead Qualification Audit",
+    lead_qualification: "Lead Qualification Audit",
+    intelligence: "Sales Intelligence & Hybrid RAG",
+    sales_intelligence: "Sales Intelligence & Hybrid RAG",
+    proposal: "Enterprise Proposal Automation",
+    proposal_generation: "Enterprise Proposal Automation",
   };
 
   return (
@@ -70,7 +84,7 @@ export function SupervisorRoutingCard({ decision, intent, leadId, customerId, de
                   style={{ width: `${confidence ?? 0}%` }}
                 />
               </div>
-              {confidence == null ? '—' : `${confidence}%`}
+              {confidence == null ? "—" : `${confidence}%`}
             </div>
           </div>
         </div>
@@ -83,10 +97,10 @@ export function SupervisorRoutingCard({ decision, intent, leadId, customerId, de
               Detected Intent
             </span>
             <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block truncate">
-              {intentLabels[intentKey] || intent || 'Sales Query'}
+              {intentLabels[intentKey] || intent || "Sales Query"}
             </span>
             <span className="font-mono text-[10px] text-indigo-500">
-              {intent || 'auto_detected'}
+              {intent || "auto_detected"}
             </span>
           </div>
 
@@ -98,7 +112,9 @@ export function SupervisorRoutingCard({ decision, intent, leadId, customerId, de
               <Bot className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{selectedAgent}</span>
             </span>
-            <span className="text-[10px] text-slate-400">Autonomous execution node</span>
+            <span className="text-[10px] text-slate-400">
+              Autonomous execution node
+            </span>
           </div>
 
           <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
@@ -122,7 +138,9 @@ export function SupervisorRoutingCard({ decision, intent, leadId, customerId, de
                 </Badge>
               )}
               {!leadId && !customerId && !dealId && (
-                <span className="text-slate-400 text-[11px]">Direct query context</span>
+                <span className="text-slate-400 text-[11px]">
+                  Direct query context
+                </span>
               )}
             </div>
           </div>

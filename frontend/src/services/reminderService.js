@@ -1,12 +1,12 @@
-import apiClient from './api';
+import apiClient from "./api";
 
 export const reminderService = {
   async listReminders(params = {}) {
-    return apiClient.get('/api/v1/reminders', { params });
+    return apiClient.get("/api/v1/reminders", { params });
   },
 
-  async getSummary(timezone = 'Asia/Kolkata') {
-    return apiClient.get('/api/v1/reminders/summary', { params: { timezone } });
+  async getSummary(timezone = "Asia/Kolkata") {
+    return apiClient.get("/api/v1/reminders/summary", { params: { timezone } });
   },
 
   async getReminder(reminderId) {
@@ -14,7 +14,7 @@ export const reminderService = {
   },
 
   async createReminder(payload) {
-    return apiClient.post('/api/v1/reminders', payload);
+    return apiClient.post("/api/v1/reminders", payload);
   },
 
   async updateReminder(reminderId, payload) {
@@ -34,7 +34,7 @@ export const reminderService = {
   },
 
   async listNotifications(params = { limit: 10 }) {
-    return apiClient.get('/api/v1/notifications', { params });
+    return apiClient.get("/api/v1/notifications", { params });
   },
 
   async markNotificationRead(notificationId) {
@@ -42,7 +42,7 @@ export const reminderService = {
   },
 
   async markAllNotificationsRead() {
-    return apiClient.post('/api/v1/notifications/read-all', {});
+    return apiClient.post("/api/v1/notifications/read-all", {});
   },
 };
 

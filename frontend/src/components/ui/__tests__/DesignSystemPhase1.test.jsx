@@ -1,11 +1,11 @@
-import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import fs from 'node:fs';
-import path from 'node:path';
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import fs from "node:fs";
+import path from "node:path";
 
-import { ThemeProvider, useTheme } from '@/context/ThemeContext';
+import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import {
   GlassSurface,
   Button,
@@ -47,7 +47,7 @@ import {
   TableHead,
   TableCell,
   EmptyState,
-} from '@/components/ui';
+} from "@/components/ui";
 
 function relativeLuminance([r, g, b]) {
   const f = (c) => {
@@ -70,66 +70,75 @@ function ThemeHarness() {
   return (
     <div>
       <span data-testid="theme-state">{`${theme}:${resolvedTheme}:${accent}`}</span>
-      <button type="button" onClick={() => setTheme('light')}>
+      <button type="button" onClick={() => setTheme("light")}>
         Light
       </button>
-      <button type="button" onClick={() => setTheme('system')}>
+      <button type="button" onClick={() => setTheme("system")}>
         System
       </button>
-      <button type="button" onClick={() => setAccent('emerald')}>
+      <button type="button" onClick={() => setAccent("emerald")}>
         Emerald
       </button>
     </div>
   );
 }
 
-describe('Phase 1 Design System & Liquid Glass Primitives', () => {
+describe("Phase 1 Design System & Liquid Glass Primitives", () => {
   beforeEach(() => {
     localStorage.clear();
-    document.documentElement.removeAttribute('data-theme');
-    document.documentElement.removeAttribute('data-accent');
+    document.documentElement.removeAttribute("data-theme");
+    document.documentElement.removeAttribute("data-accent");
   });
 
-  it('defines centralized tokens, fallbacks, and meets WCAG AA contrast in light & dark modes', () => {
+  it("defines centralized tokens, fallbacks, and meets WCAG AA contrast in light & dark modes", () => {
     const tokensCss = fs.readFileSync(
-      path.resolve(__dirname, '../../../styles/tokens.css'),
-      'utf8'
+      path.resolve(__dirname, "../../../styles/tokens.css"),
+      "utf8",
     );
-    const glassCss = fs.readFileSync(path.resolve(__dirname, '../../../styles/glass.css'), 'utf8');
+    const glassCss = fs.readFileSync(
+      path.resolve(__dirname, "../../../styles/glass.css"),
+      "utf8",
+    );
 
-    expect(tokensCss).toContain('--glass-bg-1');
-    expect(tokensCss).toContain('--glass-bg-2');
-    expect(tokensCss).toContain('--glass-bg-3');
+    expect(tokensCss).toContain("--glass-bg-1");
+    expect(tokensCss).toContain("--glass-bg-2");
+    expect(tokensCss).toContain("--glass-bg-3");
     expect(tokensCss).toContain("[data-theme='dark']");
-    expect(glassCss).toContain('@supports not');
-    expect(glassCss).toContain('prefers-reduced-transparency: reduce');
-    expect(glassCss).toContain('prefers-reduced-motion: reduce');
-    expect(glassCss).toContain('prefers-contrast: more');
+    expect(glassCss).toContain("@supports not");
+    expect(glassCss).toContain("prefers-reduced-transparency: reduce");
+    expect(glassCss).toContain("prefers-reduced-motion: reduce");
+    expect(glassCss).toContain("prefers-contrast: more");
 
     // Light canvas + glass-2 text (#0f172a on blended glass #f6f8fc) >= 4.5:1
-    expect(contrastRatio([15, 23, 42], [246, 248, 252])).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio([15, 23, 42], [246, 248, 252])).toBeGreaterThanOrEqual(
+      4.5,
+    );
     // Dark canvas + glass-2 text (#f8fafc on blended dark glass #101726) >= 4.5:1
-    expect(contrastRatio([248, 250, 252], [16, 23, 38])).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio([248, 250, 252], [16, 23, 38])).toBeGreaterThanOrEqual(
+      4.5,
+    );
   });
 
-  it('persists light, dark, system themes and accent presets cleanly', () => {
+  it("persists light, dark, system themes and accent presets cleanly", () => {
     render(
       <ThemeProvider>
         <ThemeHarness />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    fireEvent.click(screen.getByText('Light'));
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-    expect(localStorage.getItem('salespilot-theme')).toBe('light');
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    fireEvent.click(screen.getByText("Light"));
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(localStorage.getItem("salespilot-theme")).toBe("light");
 
-    fireEvent.click(screen.getByText('Emerald'));
-    expect(document.documentElement.getAttribute('data-accent')).toBe('emerald');
-    expect(localStorage.getItem('salespilot-accent')).toBe('emerald');
+    fireEvent.click(screen.getByText("Emerald"));
+    expect(document.documentElement.getAttribute("data-accent")).toBe(
+      "emerald",
+    );
+    expect(localStorage.getItem("salespilot-accent")).toBe("emerald");
   });
 
-  it('renders glass levels and accessible base UI components without hardcoded palette failures', () => {
+  it("renders glass levels and accessible base UI components without hardcoded palette failures", () => {
     const onSwitch = vi.fn();
 
     function Showcase() {
@@ -151,8 +160,17 @@ describe('Phase 1 Design System & Liquid Glass Primitives', () => {
               </Select>
               <Checkbox label="Include PDF" checked onChange={() => {}} />
               <Radio label="INR" checked onChange={() => {}} />
-              <Switch checked={false} onCheckedChange={onSwitch} label="Dark glass" id="sw-1" />
-              <Slider value={50} onChange={() => {}} aria-label="Discount slider" />
+              <Switch
+                checked={false}
+                onCheckedChange={onSwitch}
+                label="Dark glass"
+                id="sw-1"
+              />
+              <Slider
+                value={50}
+                onChange={() => {}}
+                aria-label="Discount slider"
+              />
               <FileUpload accept=".pdf" onFilesSelected={() => {}} />
               <Badge variant="success" dot>
                 Verified
@@ -203,7 +221,10 @@ describe('Phase 1 Design System & Liquid Glass Primitives', () => {
                   </TableRow>
                 </TableBody>
               </Table>
-              <EmptyState title="No items" description="Create your first item" />
+              <EmptyState
+                title="No items"
+                description="Create your first item"
+              />
             </CardContent>
           </Card>
         </MemoryRouter>
@@ -212,14 +233,14 @@ describe('Phase 1 Design System & Liquid Glass Primitives', () => {
 
     render(<Showcase />);
 
-    expect(screen.getByTestId('g1').className).toContain('glass-1');
-    expect(screen.getByTestId('g2').className).toContain('glass-2');
-    expect(screen.getByRole('button', { name: /Saving/i })).toBeDisabled();
+    expect(screen.getByTestId("g1").className).toContain("glass-1");
+    expect(screen.getByTestId("g2").className).toContain("glass-2");
+    expect(screen.getByRole("button", { name: /Saving/i })).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(screen.getByRole("switch"));
     expect(onSwitch).toHaveBeenCalledWith(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open Dialog' }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open Dialog" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

@@ -1,13 +1,19 @@
-import React, { useEffect, useState } from 'react';
-import { X, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import React, { useEffect, useState } from "react";
+import { X, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
-const TIMEZONES = ['Asia/Kolkata', 'UTC', 'America/New_York', 'Europe/London', 'Asia/Singapore'];
+const TIMEZONES = [
+  "Asia/Kolkata",
+  "UTC",
+  "America/New_York",
+  "Europe/London",
+  "Asia/Singapore",
+];
 
 function defaultLocalDatetime() {
   const dt = new Date(Date.now() + 2 * 3600 * 1000);
-  const pad = (n) => String(n).padStart(2, '0');
+  const pad = (n) => String(n).padStart(2, "0");
   return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 }
 
@@ -18,46 +24,46 @@ export function ReminderModal({
   onClose,
   onSubmit,
 }) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [dueLocalInput, setDueLocalInput] = useState(defaultLocalDatetime);
-  const [timezone, setTimezone] = useState('Asia/Kolkata');
-  const [priority, setPriority] = useState('MEDIUM');
-  const [channel, setChannel] = useState('IN_APP');
-  const [recurrenceRule, setRecurrenceRule] = useState('');
-  const [entityType, setEntityType] = useState('');
-  const [entityId, setEntityId] = useState('');
-  const [validationError, setValidationError] = useState('');
+  const [timezone, setTimezone] = useState("Asia/Kolkata");
+  const [priority, setPriority] = useState("MEDIUM");
+  const [channel, setChannel] = useState("IN_APP");
+  const [recurrenceRule, setRecurrenceRule] = useState("");
+  const [entityType, setEntityType] = useState("");
+  const [entityId, setEntityId] = useState("");
+  const [validationError, setValidationError] = useState("");
 
   useEffect(() => {
     if (!open) return;
-    setValidationError('');
+    setValidationError("");
     if (initialReminder) {
-      setTitle(initialReminder.title || '');
-      setDescription(initialReminder.description || '');
-      setTimezone(initialReminder.timezone || 'Asia/Kolkata');
-      setPriority(initialReminder.priority || 'MEDIUM');
-      setChannel(initialReminder.channel || 'IN_APP');
-      setRecurrenceRule(initialReminder.recurrence_rule || '');
-      setEntityType(initialReminder.related_entity_type || '');
-      setEntityId(initialReminder.related_entity_id || '');
+      setTitle(initialReminder.title || "");
+      setDescription(initialReminder.description || "");
+      setTimezone(initialReminder.timezone || "Asia/Kolkata");
+      setPriority(initialReminder.priority || "MEDIUM");
+      setChannel(initialReminder.channel || "IN_APP");
+      setRecurrenceRule(initialReminder.recurrence_rule || "");
+      setEntityType(initialReminder.related_entity_type || "");
+      setEntityId(initialReminder.related_entity_id || "");
       if (initialReminder.due_at) {
         const dt = new Date(initialReminder.due_at);
-        const pad = (n) => String(n).padStart(2, '0');
+        const pad = (n) => String(n).padStart(2, "0");
         setDueLocalInput(
-          `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`
+          `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`,
         );
       }
     } else {
-      setTitle('');
-      setDescription('');
+      setTitle("");
+      setDescription("");
       setDueLocalInput(defaultLocalDatetime());
-      setTimezone('Asia/Kolkata');
-      setPriority('MEDIUM');
-      setChannel('IN_APP');
-      setRecurrenceRule('');
-      setEntityType('');
-      setEntityId('');
+      setTimezone("Asia/Kolkata");
+      setPriority("MEDIUM");
+      setChannel("IN_APP");
+      setRecurrenceRule("");
+      setEntityType("");
+      setEntityId("");
     }
   }, [open, initialReminder]);
 
@@ -67,11 +73,11 @@ export function ReminderModal({
     e.preventDefault();
     const cleanedTitle = title.trim();
     if (!cleanedTitle) {
-      setValidationError('Title is required.');
+      setValidationError("Title is required.");
       return;
     }
     if (!dueLocalInput) {
-      setValidationError('Due date & time is required.');
+      setValidationError("Due date & time is required.");
       return;
     }
     const isoDue = new Date(dueLocalInput).toISOString();
@@ -93,12 +99,12 @@ export function ReminderModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={initialReminder ? 'Edit Reminder' : 'Create Reminder'}
+        aria-label={initialReminder ? "Edit Reminder" : "Create Reminder"}
         className="w-full max-w-lg rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-2xl overflow-hidden"
       >
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-            {initialReminder ? 'Edit Reminder' : 'New Follow-up Reminder'}
+            {initialReminder ? "Edit Reminder" : "New Follow-up Reminder"}
           </h3>
           <button
             type="button"
@@ -121,7 +127,10 @@ export function ReminderModal({
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor="rem-title" className="font-medium text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="rem-title"
+              className="font-medium text-slate-700 dark:text-slate-300"
+            >
               Title *
             </label>
             <Input
@@ -136,7 +145,10 @@ export function ReminderModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label htmlFor="rem-due" className="font-medium text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="rem-due"
+                className="font-medium text-slate-700 dark:text-slate-300"
+              >
                 Due Date &amp; Time *
               </label>
               <Input
@@ -149,7 +161,10 @@ export function ReminderModal({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="rem-tz" className="font-medium text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="rem-tz"
+                className="font-medium text-slate-700 dark:text-slate-300"
+              >
                 Timezone
               </label>
               <select
@@ -266,7 +281,10 @@ export function ReminderModal({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="rem-desc" className="font-medium text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="rem-desc"
+              className="font-medium text-slate-700 dark:text-slate-300"
+            >
               Notes (optional)
             </label>
             <textarea
@@ -280,7 +298,13 @@ export function ReminderModal({
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-            <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={isSaving}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onClose}
+              disabled={isSaving}
+            >
               Cancel
             </Button>
             <Button
@@ -290,7 +314,7 @@ export function ReminderModal({
               className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
             >
               {isSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {initialReminder ? 'Save Changes' : 'Create Reminder'}
+              {initialReminder ? "Save Changes" : "Create Reminder"}
             </Button>
           </div>
         </form>

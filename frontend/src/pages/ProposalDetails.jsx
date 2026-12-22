@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useEffect, useRef, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   Download,
@@ -23,17 +23,23 @@ import {
   X,
   Plus,
   Trash2,
-} from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { proposalService } from '@/services/proposalService';
-import { useToast } from '@/context/ToastContext';
-import { useAuth } from '@/context/AuthContext';
+} from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { proposalService } from "@/services/proposalService";
+import { useToast } from "@/context/ToastContext";
+import { useAuth } from "@/context/AuthContext";
 
-const toText = (val) => (val === null || val === undefined ? '' : String(val));
+const toText = (val) => (val === null || val === undefined ? "" : String(val));
 
 const toTrimmedOrNull = (val) => {
   const cleaned = toText(val).trim();
@@ -44,7 +50,9 @@ function buildProposalFormState(proposal) {
   const cust = proposal?.customer_information || {};
   const roiInputs = proposal?.roi?.inputs || {};
   const rawPricing = Array.isArray(proposal?.pricing) ? proposal.pricing : [];
-  const rawPlan = Array.isArray(proposal?.implementation_plan) ? proposal.implementation_plan : [];
+  const rawPlan = Array.isArray(proposal?.implementation_plan)
+    ? proposal.implementation_plan
+    : [];
 
   return {
     company_name: toText(cust.company_name || proposal?.customer),
@@ -57,8 +65,8 @@ function buildProposalFormState(proposal) {
     customer_problem: toText(proposal?.customer_problem),
     proposed_solution: toText(proposal?.proposed_solution),
     expected_benefits_text: Array.isArray(proposal?.expected_benefits)
-      ? proposal.expected_benefits.join('\n')
-      : '',
+      ? proposal.expected_benefits.join("\n")
+      : "",
     pricing: rawPricing.map((item) => ({
       product_id: item?.product_id || null,
       product_name: toText(item?.product_name || item?.name),
@@ -66,19 +74,20 @@ function buildProposalFormState(proposal) {
       unit_price: item?.unit_price ?? 0,
     })),
     implementation_plan: rawPlan.map((step, idx) =>
-      typeof step === 'string'
-        ? { phase: step, duration: '2 weeks', description: '' }
+      typeof step === "string"
+        ? { phase: step, duration: "2 weeks", description: "" }
         : {
             phase: toText(step?.phase || step?.title || `Phase ${idx + 1}`),
-            duration: toText(step?.duration || '2 weeks'),
+            duration: toText(step?.duration || "2 weeks"),
             description: toText(step?.description),
-          }
+          },
     ),
     current_cost: toText(roiInputs.current_cost),
     expected_savings_pct:
-      roiInputs.expected_savings_pct != null && roiInputs.expected_savings_pct !== ''
+      roiInputs.expected_savings_pct != null &&
+      roiInputs.expected_savings_pct !== ""
         ? String(Math.round(Number(roiInputs.expected_savings_pct) * 1000) / 10)
-        : '',
+        : "",
     ongoing_cost: toText(roiInputs.ongoing_cost),
   };
 }
@@ -89,32 +98,36 @@ export function ProposalDetails() {
   const queryClient = useQueryClient();
   const { addToast } = useToast();
   const { user } = useAuth();
-  const canDecide = ['admin', 'manager'].includes((user?.role || '').toLowerCase());
+  const canDecide = ["admin", "manager"].includes(
+    (user?.role || "").toLowerCase(),
+  );
 
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState("");
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadingFormat, setDownloadingFormat] = useState(null);
   const [docMeta, setDocMeta] = useState(null);
   const [emailOpen, setEmailOpen] = useState(false);
-  const [toEmail, setToEmail] = useState('');
-  const [ccEmails, setCcEmails] = useState('');
-  const [emailSubject, setEmailSubject] = useState('');
-  const [emailMessage, setEmailMessage] = useState('');
+  const [toEmail, setToEmail] = useState("");
+  const [ccEmails, setCcEmails] = useState("");
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailMessage, setEmailMessage] = useState("");
   const [attachPresentation, setAttachPresentation] = useState(true);
   const [attachPdf, setAttachPdf] = useState(false);
   const [attachDocx, setAttachDocx] = useState(false);
   const [lastEmailResult, setLastEmailResult] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
-  const [formState, setFormState] = useState(() => buildProposalFormState(null));
+  const [formState, setFormState] = useState(() =>
+    buildProposalFormState(null),
+  );
   const emailSubmitGuardRef = useRef(false);
 
   useEffect(() => {
-    setReason('');
+    setReason("");
     setEmailOpen(false);
-    setToEmail('');
-    setCcEmails('');
-    setEmailSubject('');
-    setEmailMessage('');
+    setToEmail("");
+    setCcEmails("");
+    setEmailSubject("");
+    setEmailMessage("");
     setAttachPresentation(true);
     setAttachPdf(false);
     setAttachDocx(false);
@@ -130,7 +143,7 @@ export function ProposalDetails() {
     error,
     refetch,
   } = useQuery({
-    queryKey: ['proposal', id],
+    queryKey: ["proposal", id],
     queryFn: () => proposalService.getProposalById(id),
     enabled: Boolean(id),
   });
@@ -145,16 +158,16 @@ export function ProposalDetails() {
     mutationFn: (payload) => proposalService.updateProposal(id, payload),
     onSuccess: (res) => {
       const updated = res?.proposal || res;
-      queryClient.setQueryData(['proposal', id], updated);
-      queryClient.invalidateQueries({ queryKey: ['proposal', id] });
-      queryClient.invalidateQueries({ queryKey: ['proposals'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      queryClient.setQueryData(["proposal", id], updated);
+      queryClient.invalidateQueries({ queryKey: ["proposal", id] });
+      queryClient.invalidateQueries({ queryKey: ["proposals"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
       setDocMeta(null);
       setIsEditing(false);
-      addToast('Proposal information updated.');
+      addToast("Proposal information updated.");
     },
     onError: (err) => {
-      addToast(err.message || 'Unable to update proposal information', 'error');
+      addToast(err.message || "Unable to update proposal information", "error");
     },
   });
 
@@ -172,7 +185,7 @@ export function ProposalDetails() {
     e.preventDefault();
     const companyName = toText(formState.company_name).trim();
     if (companyName.length < 2) {
-      addToast('Company name must be at least 2 characters.', 'error');
+      addToast("Company name must be at least 2 characters.", "error");
       return;
     }
 
@@ -194,31 +207,31 @@ export function ProposalDetails() {
       .filter((step) => step.phase.length > 0);
 
     const benefits = toText(formState.expected_benefits_text)
-      .split('\n')
+      .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
 
     const roiInputsPayload = {};
-    if (toText(formState.current_cost).trim() !== '') {
+    if (toText(formState.current_cost).trim() !== "") {
       const val = Number(formState.current_cost);
       if (Number.isNaN(val) || val <= 0) {
-        addToast('Current annual cost must be a positive number.', 'error');
+        addToast("Current annual cost must be a positive number.", "error");
         return;
       }
       roiInputsPayload.current_cost = val;
     }
-    if (toText(formState.expected_savings_pct).trim() !== '') {
+    if (toText(formState.expected_savings_pct).trim() !== "") {
       const pctVal = Number(formState.expected_savings_pct);
       if (Number.isNaN(pctVal) || pctVal < 0 || pctVal > 100) {
-        addToast('Expected savings % must be between 0 and 100.', 'error');
+        addToast("Expected savings % must be between 0 and 100.", "error");
         return;
       }
       roiInputsPayload.expected_savings_pct = pctVal / 100;
     }
-    if (toText(formState.ongoing_cost).trim() !== '') {
+    if (toText(formState.ongoing_cost).trim() !== "") {
       const val = Number(formState.ongoing_cost);
       if (Number.isNaN(val) || val < 0) {
-        addToast('Ongoing annual cost must be 0 or greater.', 'error');
+        addToast("Ongoing annual cost must be 0 or greater.", "error");
         return;
       }
       roiInputsPayload.ongoing_cost = val;
@@ -237,71 +250,86 @@ export function ProposalDetails() {
       expected_benefits: benefits,
       pricing: cleanedPricing,
       implementation_plan: cleanedPlan,
-      ...(Object.keys(roiInputsPayload).length > 0 ? { roi_inputs: roiInputsPayload } : {}),
+      ...(Object.keys(roiInputsPayload).length > 0
+        ? { roi_inputs: roiInputsPayload }
+        : {}),
     });
   };
 
   const { data: presMeta } = useQuery({
-    queryKey: ['proposal-presentation', id],
+    queryKey: ["proposal-presentation", id],
     queryFn: () => proposalService.getPresentationMetadata(id),
-    enabled: Boolean(id) && (proposal?.status || '').toLowerCase() === 'approved',
+    enabled:
+      Boolean(id) && (proposal?.status || "").toLowerCase() === "approved",
     retry: false,
   });
 
   const approveMutation = useMutation({
-    mutationFn: () => proposalService.approveProposal(id, { reason: reason.trim() || 'Approved' }),
+    mutationFn: () =>
+      proposalService.approveProposal(id, {
+        reason: reason.trim() || "Approved",
+      }),
     onSuccess: () => {
-      setReason('');
-      queryClient.invalidateQueries({ queryKey: ['proposal', id] });
-      queryClient.invalidateQueries({ queryKey: ['proposal-presentation', id] });
-      queryClient.invalidateQueries({ queryKey: ['proposals'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
-      addToast('Proposal approved and 12-slide PPTX presentation generated.');
+      setReason("");
+      queryClient.invalidateQueries({ queryKey: ["proposal", id] });
+      queryClient.invalidateQueries({
+        queryKey: ["proposal-presentation", id],
+      });
+      queryClient.invalidateQueries({ queryKey: ["proposals"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      addToast("Proposal approved and 12-slide PPTX presentation generated.");
     },
     onError: (err) => {
-      addToast(err.message || 'Approval failed', 'error');
+      addToast(err.message || "Approval failed", "error");
     },
   });
 
   const rejectMutation = useMutation({
-    mutationFn: () => proposalService.rejectProposal(id, reason.trim() || 'Rejected by reviewer'),
+    mutationFn: () =>
+      proposalService.rejectProposal(
+        id,
+        reason.trim() || "Rejected by reviewer",
+      ),
     onSuccess: () => {
-      setReason('');
-      queryClient.invalidateQueries({ queryKey: ['proposal', id] });
-      queryClient.invalidateQueries({ queryKey: ['proposals'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
-      addToast('Proposal rejected and recorded in approval history.');
+      setReason("");
+      queryClient.invalidateQueries({ queryKey: ["proposal", id] });
+      queryClient.invalidateQueries({ queryKey: ["proposals"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      addToast("Proposal rejected and recorded in approval history.");
     },
     onError: (err) => {
-      addToast(err.message || 'Rejection failed', 'error');
+      addToast(err.message || "Rejection failed", "error");
     },
   });
 
   const requestChangesMutation = useMutation({
-    mutationFn: () => proposalService.requestChanges(id, reason.trim() || 'Changes requested'),
+    mutationFn: () =>
+      proposalService.requestChanges(id, reason.trim() || "Changes requested"),
     onSuccess: () => {
-      setReason('');
-      queryClient.invalidateQueries({ queryKey: ['proposal', id] });
-      queryClient.invalidateQueries({ queryKey: ['proposals'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
-      addToast('Changes requested and logged in approval history.');
+      setReason("");
+      queryClient.invalidateQueries({ queryKey: ["proposal", id] });
+      queryClient.invalidateQueries({ queryKey: ["proposals"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      addToast("Changes requested and logged in approval history.");
     },
     onError: (err) => {
-      addToast(err.message || 'Request changes failed', 'error');
+      addToast(err.message || "Request changes failed", "error");
     },
   });
 
   const generateDeckMutation = useMutation({
     mutationFn: () => proposalService.generatePresentation(id),
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ['proposal-presentation', id] });
-      queryClient.invalidateQueries({ queryKey: ['proposal', id] });
+      queryClient.invalidateQueries({
+        queryKey: ["proposal-presentation", id],
+      });
+      queryClient.invalidateQueries({ queryKey: ["proposal", id] });
       addToast(
-        `Generated presentation v${res?.presentation?.version || 1} (${res?.presentation?.slide_count || 12} slides).`
+        `Generated presentation v${res?.presentation?.version || 1} (${res?.presentation?.slide_count || 12} slides).`,
       );
     },
     onError: (err) => {
-      addToast(err.message || 'Presentation generation failed', 'error');
+      addToast(err.message || "Presentation generation failed", "error");
     },
   });
 
@@ -310,11 +338,11 @@ export function ProposalDetails() {
     onSuccess: (res) => {
       setDocMeta(res);
       addToast(
-        `Generated DOCX & PDF v${res?.version || 1} (${res?.page_count || '-'} pages, QA ${res?.qa_report?.passed ? 'Passed' : 'Checked'}).`
+        `Generated DOCX & PDF v${res?.version || 1} (${res?.page_count || "-"} pages, QA ${res?.qa_report?.passed ? "Passed" : "Checked"}).`,
       );
     },
     onError: (err) => {
-      addToast(err.message || 'Document generation failed', 'error');
+      addToast(err.message || "Document generation failed", "error");
     },
   });
 
@@ -327,10 +355,17 @@ export function ProposalDetails() {
         setDocMeta(res);
         targetVersion = res?.version || null;
       }
-      const fname = await proposalService.downloadDocument(id, format, targetVersion);
+      const fname = await proposalService.downloadDocument(
+        id,
+        format,
+        targetVersion,
+      );
       addToast(`Downloaded ${fname}`);
     } catch (err) {
-      addToast(err.message || `Unable to download ${format.toUpperCase()}`, 'error');
+      addToast(
+        err.message || `Unable to download ${format.toUpperCase()}`,
+        "error",
+      );
     } finally {
       setDownloadingFormat(null);
     }
@@ -342,7 +377,7 @@ export function ProposalDetails() {
       await proposalService.downloadPresentation(id);
       addToast(`Downloaded ${id}.pptx`);
     } catch (err) {
-      addToast(err.message || 'Unable to download presentation', 'error');
+      addToast(err.message || "Unable to download presentation", "error");
     } finally {
       setIsDownloading(false);
     }
@@ -353,20 +388,22 @@ export function ProposalDetails() {
     onSuccess: (res) => {
       setLastEmailResult(res);
       setEmailOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
       if (res?.mock) {
-        addToast(`Mock email recorded for ${res.recipient} (not sent to a real inbox).`);
+        addToast(
+          `Mock email recorded for ${res.recipient} (not sent to a real inbox).`,
+        );
       } else {
         addToast(
-          `Email accepted by SMTP for ${res.recipient} (relay accepted; inbox delivery is asynchronous).`
+          `Email accepted by SMTP for ${res.recipient} (relay accepted; inbox delivery is asynchronous).`,
         );
       }
       if (res?.audit_warning) {
-        addToast(res.audit_warning, 'error');
+        addToast(res.audit_warning, "error");
       }
     },
     onError: (err) => {
-      addToast(err.message || 'Failed to dispatch proposal email', 'error');
+      addToast(err.message || "Failed to dispatch proposal email", "error");
     },
     onSettled: () => {
       emailSubmitGuardRef.current = false;
@@ -374,7 +411,7 @@ export function ProposalDetails() {
   });
 
   const handleOpenEmailPanel = () => {
-    const defaultContact = proposal?.customer_information?.contact_email || '';
+    const defaultContact = proposal?.customer_information?.contact_email || "";
     setToEmail((prev) => prev || defaultContact);
     setEmailOpen((prev) => !prev);
   };
@@ -384,11 +421,11 @@ export function ProposalDetails() {
     if (emailSubmitGuardRef.current || sendEmailMutation.isPending) return;
     emailSubmitGuardRef.current = true;
     const ccList = ccEmails
-      .split(',')
+      .split(",")
       .map((item) => item.trim())
       .filter(Boolean);
     const idempotencyKey =
-      typeof crypto !== 'undefined' && crypto.randomUUID
+      typeof crypto !== "undefined" && crypto.randomUUID
         ? crypto.randomUUID()
         : `${id}-${Date.now()}`;
     sendEmailMutation.mutate({
@@ -420,7 +457,7 @@ export function ProposalDetails() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => navigate('/proposals')}
+          onClick={() => navigate("/proposals")}
           className="gap-1.5 text-xs"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
@@ -432,7 +469,7 @@ export function ProposalDetails() {
         >
           <div className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error?.message || 'Proposal not found'}</span>
+            <span>{error?.message || "Proposal not found"}</span>
           </div>
           <Button size="xs" variant="outline" onClick={() => refetch()}>
             Retry
@@ -442,9 +479,9 @@ export function ProposalDetails() {
     );
   }
 
-  const status = proposal.status || 'Pending';
-  const isApproved = status.toLowerCase() === 'approved';
-  const isRejected = status.toLowerCase() === 'rejected';
+  const status = proposal.status || "Pending";
+  const isApproved = status.toLowerCase() === "approved";
+  const isRejected = status.toLowerCase() === "rejected";
   const roi = proposal.roi;
   const pricing = proposal.pricing || [];
   const timeline = proposal.implementation_plan || [];
@@ -458,7 +495,7 @@ export function ProposalDetails() {
         <div className="space-y-1">
           <button
             type="button"
-            onClick={() => navigate('/proposals')}
+            onClick={() => navigate("/proposals")}
             className="inline-flex items-center gap-1 rounded text-xs text-slate-500 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-slate-200"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -466,20 +503,23 @@ export function ProposalDetails() {
           </button>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {proposal.customer || 'Not available'}
+              {proposal.customer || "Not available"}
             </h2>
             <Badge variant="outline" className="font-mono text-xs">
               {proposal.proposal_id}
             </Badge>
             <Badge
-              variant={isApproved ? 'success' : isRejected ? 'destructive' : 'warning'}
+              variant={
+                isApproved ? "success" : isRejected ? "destructive" : "warning"
+              }
               className="text-xs"
             >
               {status}
             </Badge>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Lead: {proposal.lead_id || 'Not available'} • Run: {proposal.run_id || 'Not available'}
+            Lead: {proposal.lead_id || "Not available"} • Run:{" "}
+            {proposal.run_id || "Not available"}
           </p>
         </div>
 
@@ -519,7 +559,9 @@ export function ProposalDetails() {
               ) : (
                 <Presentation className="h-3.5 w-3.5" />
               )}
-              {presMeta?.latest ? `Regenerate (v${presMeta.latest.version + 1})` : 'Generate Deck'}
+              {presMeta?.latest
+                ? `Regenerate (v${presMeta.latest.version + 1})`
+                : "Generate Deck"}
             </Button>
           )}
           {isApproved && (
@@ -559,17 +601,23 @@ export function ProposalDetails() {
               ) : (
                 <FileText className="h-3.5 w-3.5" />
               )}
-              {docMeta?.version ? `Regen Docs (v${docMeta.version + 1})` : 'Generate Docs'}
+              {docMeta?.version
+                ? `Regen Docs (v${docMeta.version + 1})`
+                : "Generate Docs"}
             </Button>
           )}
           <Button
             size="sm"
             variant="outline"
-            disabled={!isApproved || downloadingFormat !== null || generateDocsMutation.isPending}
-            onClick={() => handleDownloadDocument('docx')}
+            disabled={
+              !isApproved ||
+              downloadingFormat !== null ||
+              generateDocsMutation.isPending
+            }
+            onClick={() => handleDownloadDocument("docx")}
             className="gap-1.5 text-xs"
           >
-            {downloadingFormat === 'docx' ? (
+            {downloadingFormat === "docx" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Download className="h-3.5 w-3.5" />
@@ -578,11 +626,15 @@ export function ProposalDetails() {
           </Button>
           <Button
             size="sm"
-            disabled={!isApproved || downloadingFormat !== null || generateDocsMutation.isPending}
-            onClick={() => handleDownloadDocument('pdf')}
+            disabled={
+              !isApproved ||
+              downloadingFormat !== null ||
+              generateDocsMutation.isPending
+            }
+            onClick={() => handleDownloadDocument("pdf")}
             className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
           >
-            {downloadingFormat === 'pdf' ? (
+            {downloadingFormat === "pdf" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Download className="h-3.5 w-3.5" />
@@ -601,15 +653,21 @@ export function ProposalDetails() {
               Send Approved Proposal by Email
             </CardTitle>
             <CardDescription className="text-xs">
-              Dispatches this approved proposal summary and optional PPTX deck via configured SMTP
-              or mock mode.
+              Dispatches this approved proposal summary and optional PPTX deck
+              via configured SMTP or mock mode.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSendEmailSubmit} className="space-y-3 text-xs">
+            <form
+              onSubmit={handleSendEmailSubmit}
+              className="space-y-3 text-xs"
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="proposal-email-to" className="block text-slate-500 mb-1">
+                  <label
+                    htmlFor="proposal-email-to"
+                    className="block text-slate-500 mb-1"
+                  >
                     Recipient Email
                   </label>
                   <Input
@@ -623,7 +681,10 @@ export function ProposalDetails() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="proposal-email-cc" className="block text-slate-500 mb-1">
+                  <label
+                    htmlFor="proposal-email-cc"
+                    className="block text-slate-500 mb-1"
+                  >
                     CC (optional, comma-separated)
                   </label>
                   <Input
@@ -637,7 +698,10 @@ export function ProposalDetails() {
               </div>
 
               <div>
-                <label htmlFor="proposal-email-subject" className="block text-slate-500 mb-1">
+                <label
+                  htmlFor="proposal-email-subject"
+                  className="block text-slate-500 mb-1"
+                >
                   Subject (optional — defaults to proposal title)
                 </label>
                 <Input
@@ -650,7 +714,10 @@ export function ProposalDetails() {
               </div>
 
               <div>
-                <label htmlFor="proposal-email-message" className="block text-slate-500 mb-1">
+                <label
+                  htmlFor="proposal-email-message"
+                  className="block text-slate-500 mb-1"
+                >
                   Personal Note (optional)
                 </label>
                 <textarea
@@ -675,7 +742,7 @@ export function ProposalDetails() {
                     <Paperclip className="h-3.5 w-3.5 text-slate-400" />
                     <span>
                       Attach PPTX deck
-                      {presMeta?.latest ? ` (v${presMeta.latest.version})` : ''}
+                      {presMeta?.latest ? ` (v${presMeta.latest.version})` : ""}
                     </span>
                   </label>
 
@@ -689,7 +756,7 @@ export function ProposalDetails() {
                     <Paperclip className="h-3.5 w-3.5 text-emerald-500" />
                     <span>
                       Attach PDF
-                      {docMeta?.version ? ` (v${docMeta.version})` : ''}
+                      {docMeta?.version ? ` (v${docMeta.version})` : ""}
                     </span>
                   </label>
 
@@ -703,7 +770,7 @@ export function ProposalDetails() {
                     <Paperclip className="h-3.5 w-3.5 text-indigo-500" />
                     <span>
                       Attach Word (DOCX)
-                      {docMeta?.version ? ` (v${docMeta.version})` : ''}
+                      {docMeta?.version ? ` (v${docMeta.version})` : ""}
                     </span>
                   </label>
                 </div>
@@ -730,7 +797,9 @@ export function ProposalDetails() {
                     ) : (
                       <Send className="h-3.5 w-3.5" />
                     )}
-                    {sendEmailMutation.isPending ? 'Sending...' : 'Send Proposal Email'}
+                    {sendEmailMutation.isPending
+                      ? "Sending..."
+                      : "Send Proposal Email"}
                   </Button>
                 </div>
               </div>
@@ -746,8 +815,13 @@ export function ProposalDetails() {
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-900/50"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={lastEmailResult.mock ? 'warning' : 'success'} className="text-[10px]">
-              {lastEmailResult.mock ? 'Mocked (Not Delivered)' : 'Accepted by SMTP'}
+            <Badge
+              variant={lastEmailResult.mock ? "warning" : "success"}
+              className="text-[10px]"
+            >
+              {lastEmailResult.mock
+                ? "Mocked (Not Delivered)"
+                : "Accepted by SMTP"}
             </Badge>
             <span className="text-slate-700 dark:text-slate-200">
               Recipient: <strong>{lastEmailResult.recipient}</strong>
@@ -755,9 +829,9 @@ export function ProposalDetails() {
             {(lastEmailResult.attachment_filenames?.length > 0 ||
               lastEmailResult.attachment_filename) && (
               <span className="text-slate-500">
-                • Attachments:{' '}
+                • Attachments:{" "}
                 {lastEmailResult.attachment_filenames?.length > 0
-                  ? lastEmailResult.attachment_filenames.join(', ')
+                  ? lastEmailResult.attachment_filenames.join(", ")
                   : lastEmailResult.attachment_filename}
               </span>
             )}
@@ -778,8 +852,9 @@ export function ProposalDetails() {
                 Presentation Deck Outline
               </CardTitle>
               <Badge variant="outline" className="text-[11px] font-mono">
-                v{presMeta.latest.version} • {presMeta.latest.slide_count} slides •{' '}
-                {Math.round((presMeta.latest.size_bytes || 0) / 1024)} KB
+                v{presMeta.latest.version} • {presMeta.latest.slide_count}{" "}
+                slides • {Math.round((presMeta.latest.size_bytes || 0) / 1024)}{" "}
+                KB
               </Badge>
             </div>
           </CardHeader>
@@ -791,9 +866,11 @@ export function ProposalDetails() {
                   className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2 bg-slate-50/60 dark:bg-slate-900/40"
                 >
                   <span className="font-mono text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
-                    {String(idx + 1).padStart(2, '0')}
+                    {String(idx + 1).padStart(2, "0")}
                   </span>
-                  <span className="truncate text-slate-700 dark:text-slate-200">{title}</span>
+                  <span className="truncate text-slate-700 dark:text-slate-200">
+                    {title}
+                  </span>
                 </div>
               ))}
             </div>
@@ -806,7 +883,8 @@ export function ProposalDetails() {
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-semibold">Approval Gate</CardTitle>
           <CardDescription className="text-xs">
-            Approving records an audit entry and generates the PowerPoint presentation deck.
+            Approving records an audit entry and generates the PowerPoint
+            presentation deck.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -865,7 +943,9 @@ export function ProposalDetails() {
           )}
 
           {history.length === 0 ? (
-            <p className="text-xs text-slate-500">No approval decisions recorded yet.</p>
+            <p className="text-xs text-slate-500">
+              No approval decisions recorded yet.
+            </p>
           ) : (
             <div className="space-y-2">
               {history.map((h, idx) => (
@@ -876,23 +956,27 @@ export function ProposalDetails() {
                   <div className="flex items-center gap-2">
                     <Badge
                       variant={
-                        h.action === 'approved'
-                          ? 'success'
-                          : h.action === 'changes_requested'
-                            ? 'warning'
-                            : 'destructive'
+                        h.action === "approved"
+                          ? "success"
+                          : h.action === "changes_requested"
+                            ? "warning"
+                            : "destructive"
                       }
                       className="text-[10px] capitalize"
                     >
-                      {String(h.action || '').replace(/_/g, ' ')}
+                      {String(h.action || "").replace(/_/g, " ")}
                     </Badge>
                     <span className="font-medium text-slate-800 dark:text-slate-200">
                       {h.reviewer}
                     </span>
-                    {h.reason && <span className="text-slate-500">— {h.reason}</span>}
+                    {h.reason && (
+                      <span className="text-slate-500">— {h.reason}</span>
+                    )}
                   </div>
                   <span className="text-[11px] text-slate-400">
-                    {h.timestamp ? new Date(h.timestamp).toLocaleString() : 'Not available'}
+                    {h.timestamp
+                      ? new Date(h.timestamp).toLocaleString()
+                      : "Not available"}
                   </span>
                 </div>
               ))}
@@ -911,8 +995,8 @@ export function ProposalDetails() {
                 Edit Client &amp; Contact Information
               </CardTitle>
               <CardDescription className="text-xs">
-                Changes save to the proposal record and recalculate totals and ROI
-                deterministically.
+                Changes save to the proposal record and recalculate totals and
+                ROI deterministically.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
@@ -927,7 +1011,10 @@ export function ProposalDetails() {
                   id="prop-company-name"
                   value={formState.company_name}
                   onChange={(e) =>
-                    setFormState((prev) => ({ ...prev, company_name: e.target.value }))
+                    setFormState((prev) => ({
+                      ...prev,
+                      company_name: e.target.value,
+                    }))
                   }
                   required
                 />
@@ -942,7 +1029,12 @@ export function ProposalDetails() {
                 <Input
                   id="prop-industry"
                   value={formState.industry}
-                  onChange={(e) => setFormState((prev) => ({ ...prev, industry: e.target.value }))}
+                  onChange={(e) =>
+                    setFormState((prev) => ({
+                      ...prev,
+                      industry: e.target.value,
+                    }))
+                  }
                 />
               </div>
               <div className="space-y-1.5">
@@ -956,7 +1048,10 @@ export function ProposalDetails() {
                   id="prop-company-size"
                   value={formState.company_size}
                   onChange={(e) =>
-                    setFormState((prev) => ({ ...prev, company_size: e.target.value }))
+                    setFormState((prev) => ({
+                      ...prev,
+                      company_size: e.target.value,
+                    }))
                   }
                 />
               </div>
@@ -971,7 +1066,10 @@ export function ProposalDetails() {
                   id="prop-contact-name"
                   value={formState.contact_name}
                   onChange={(e) =>
-                    setFormState((prev) => ({ ...prev, contact_name: e.target.value }))
+                    setFormState((prev) => ({
+                      ...prev,
+                      contact_name: e.target.value,
+                    }))
                   }
                 />
               </div>
@@ -986,7 +1084,10 @@ export function ProposalDetails() {
                   id="prop-contact-title"
                   value={formState.contact_title}
                   onChange={(e) =>
-                    setFormState((prev) => ({ ...prev, contact_title: e.target.value }))
+                    setFormState((prev) => ({
+                      ...prev,
+                      contact_title: e.target.value,
+                    }))
                   }
                 />
               </div>
@@ -1002,7 +1103,10 @@ export function ProposalDetails() {
                   type="email"
                   value={formState.contact_email}
                   onChange={(e) =>
-                    setFormState((prev) => ({ ...prev, contact_email: e.target.value }))
+                    setFormState((prev) => ({
+                      ...prev,
+                      contact_email: e.target.value,
+                    }))
                   }
                 />
               </div>
@@ -1011,7 +1115,9 @@ export function ProposalDetails() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Executive Narrative &amp; Benefits</CardTitle>
+              <CardTitle className="text-sm">
+                Executive Narrative &amp; Benefits
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
               <div className="space-y-1.5">
@@ -1026,7 +1132,10 @@ export function ProposalDetails() {
                   rows={3}
                   value={formState.executive_summary}
                   onChange={(e) =>
-                    setFormState((prev) => ({ ...prev, executive_summary: e.target.value }))
+                    setFormState((prev) => ({
+                      ...prev,
+                      executive_summary: e.target.value,
+                    }))
                   }
                   className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
                 />
@@ -1044,7 +1153,10 @@ export function ProposalDetails() {
                     rows={3}
                     value={formState.customer_problem}
                     onChange={(e) =>
-                      setFormState((prev) => ({ ...prev, customer_problem: e.target.value }))
+                      setFormState((prev) => ({
+                        ...prev,
+                        customer_problem: e.target.value,
+                      }))
                     }
                     className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
                   />
@@ -1061,7 +1173,10 @@ export function ProposalDetails() {
                     rows={3}
                     value={formState.proposed_solution}
                     onChange={(e) =>
-                      setFormState((prev) => ({ ...prev, proposed_solution: e.target.value }))
+                      setFormState((prev) => ({
+                        ...prev,
+                        proposed_solution: e.target.value,
+                      }))
                     }
                     className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
                   />
@@ -1079,7 +1194,10 @@ export function ProposalDetails() {
                   rows={3}
                   value={formState.expected_benefits_text}
                   onChange={(e) =>
-                    setFormState((prev) => ({ ...prev, expected_benefits_text: e.target.value }))
+                    setFormState((prev) => ({
+                      ...prev,
+                      expected_benefits_text: e.target.value,
+                    }))
                   }
                   className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
                 />
@@ -1095,7 +1213,8 @@ export function ProposalDetails() {
                   Catalog Pricing &amp; ROI Assumptions
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Line totals and ROI metrics recompute automatically when saved.
+                  Line totals and ROI metrics recompute automatically when
+                  saved.
                 </CardDescription>
               </div>
               <Button
@@ -1107,7 +1226,12 @@ export function ProposalDetails() {
                     ...prev,
                     pricing: [
                       ...prev.pricing,
-                      { product_id: null, product_name: '', quantity: 1, unit_price: 0 },
+                      {
+                        product_id: null,
+                        product_name: "",
+                        quantity: 1,
+                        unit_price: 0,
+                      },
                     ],
                   }))
                 }
@@ -1120,14 +1244,20 @@ export function ProposalDetails() {
             <CardContent className="space-y-4 text-xs">
               <div className="space-y-2.5">
                 {formState.pricing.map((row, idx) => (
-                  <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                  <div
+                    key={idx}
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                  >
                     <div className="sm:col-span-6">
                       <Input
                         placeholder="Product or package name"
                         value={row.product_name}
                         onChange={(e) => {
                           const next = [...formState.pricing];
-                          next[idx] = { ...next[idx], product_name: e.target.value };
+                          next[idx] = {
+                            ...next[idx],
+                            product_name: e.target.value,
+                          };
                           setFormState((prev) => ({ ...prev, pricing: next }));
                         }}
                       />
@@ -1140,7 +1270,10 @@ export function ProposalDetails() {
                         value={row.quantity}
                         onChange={(e) => {
                           const next = [...formState.pricing];
-                          next[idx] = { ...next[idx], quantity: e.target.value };
+                          next[idx] = {
+                            ...next[idx],
+                            quantity: e.target.value,
+                          };
                           setFormState((prev) => ({ ...prev, pricing: next }));
                         }}
                       />
@@ -1154,7 +1287,10 @@ export function ProposalDetails() {
                         value={row.unit_price}
                         onChange={(e) => {
                           const next = [...formState.pricing];
-                          next[idx] = { ...next[idx], unit_price: e.target.value };
+                          next[idx] = {
+                            ...next[idx],
+                            unit_price: e.target.value,
+                          };
                           setFormState((prev) => ({ ...prev, pricing: next }));
                         }}
                       />
@@ -1194,7 +1330,10 @@ export function ProposalDetails() {
                     min={1}
                     value={formState.current_cost}
                     onChange={(e) =>
-                      setFormState((prev) => ({ ...prev, current_cost: e.target.value }))
+                      setFormState((prev) => ({
+                        ...prev,
+                        current_cost: e.target.value,
+                      }))
                     }
                   />
                 </div>
@@ -1213,7 +1352,10 @@ export function ProposalDetails() {
                     step="0.1"
                     value={formState.expected_savings_pct}
                     onChange={(e) =>
-                      setFormState((prev) => ({ ...prev, expected_savings_pct: e.target.value }))
+                      setFormState((prev) => ({
+                        ...prev,
+                        expected_savings_pct: e.target.value,
+                      }))
                     }
                   />
                 </div>
@@ -1230,7 +1372,10 @@ export function ProposalDetails() {
                     min={0}
                     value={formState.ongoing_cost}
                     onChange={(e) =>
-                      setFormState((prev) => ({ ...prev, ongoing_cost: e.target.value }))
+                      setFormState((prev) => ({
+                        ...prev,
+                        ongoing_cost: e.target.value,
+                      }))
                     }
                   />
                 </div>
@@ -1255,8 +1400,8 @@ export function ProposalDetails() {
                       ...prev.implementation_plan,
                       {
                         phase: `Phase ${prev.implementation_plan.length + 1}`,
-                        duration: '2 weeks',
-                        description: '',
+                        duration: "2 weeks",
+                        description: "",
                       },
                     ],
                   }))
@@ -1269,7 +1414,10 @@ export function ProposalDetails() {
             </CardHeader>
             <CardContent className="space-y-3 text-xs">
               {formState.implementation_plan.map((step, idx) => (
-                <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                <div
+                  key={idx}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                >
                   <div className="sm:col-span-4">
                     <Input
                       placeholder="Phase title"
@@ -1277,7 +1425,10 @@ export function ProposalDetails() {
                       onChange={(e) => {
                         const next = [...formState.implementation_plan];
                         next[idx] = { ...next[idx], phase: e.target.value };
-                        setFormState((prev) => ({ ...prev, implementation_plan: next }));
+                        setFormState((prev) => ({
+                          ...prev,
+                          implementation_plan: next,
+                        }));
                       }}
                     />
                   </div>
@@ -1288,7 +1439,10 @@ export function ProposalDetails() {
                       onChange={(e) => {
                         const next = [...formState.implementation_plan];
                         next[idx] = { ...next[idx], duration: e.target.value };
-                        setFormState((prev) => ({ ...prev, implementation_plan: next }));
+                        setFormState((prev) => ({
+                          ...prev,
+                          implementation_plan: next,
+                        }));
                       }}
                     />
                   </div>
@@ -1298,8 +1452,14 @@ export function ProposalDetails() {
                       value={step.description}
                       onChange={(e) => {
                         const next = [...formState.implementation_plan];
-                        next[idx] = { ...next[idx], description: e.target.value };
-                        setFormState((prev) => ({ ...prev, implementation_plan: next }));
+                        next[idx] = {
+                          ...next[idx],
+                          description: e.target.value,
+                        };
+                        setFormState((prev) => ({
+                          ...prev,
+                          implementation_plan: next,
+                        }));
                       }}
                     />
                   </div>
@@ -1311,7 +1471,9 @@ export function ProposalDetails() {
                       onClick={() =>
                         setFormState((prev) => ({
                           ...prev,
-                          implementation_plan: prev.implementation_plan.filter((_, i) => i !== idx),
+                          implementation_plan: prev.implementation_plan.filter(
+                            (_, i) => i !== idx,
+                          ),
                         }))
                       }
                       className="text-rose-500 hover:text-rose-600"
@@ -1355,21 +1517,23 @@ export function ProposalDetails() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold">Executive Summary</CardTitle>
+                <CardTitle className="text-sm font-semibold">
+                  Executive Summary
+                </CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed space-y-3">
-                <p>{proposal.executive_summary || 'Not available'}</p>
+                <p>{proposal.executive_summary || "Not available"}</p>
                 <div>
                   <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1">
                     Customer Problem
                   </span>
-                  <p>{proposal.customer_problem || 'Not available'}</p>
+                  <p>{proposal.customer_problem || "Not available"}</p>
                 </div>
                 <div>
                   <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1">
                     Proposed Solution
                   </span>
-                  <p>{proposal.proposed_solution || 'Not available'}</p>
+                  <p>{proposal.proposed_solution || "Not available"}</p>
                 </div>
               </CardContent>
             </Card>
@@ -1389,7 +1553,9 @@ export function ProposalDetails() {
                       ROI %
                     </span>
                     <span className="text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5 block">
-                      {roi?.roi_percentage != null ? `${roi.roi_percentage}%` : 'Not available'}
+                      {roi?.roi_percentage != null
+                        ? `${roi.roi_percentage}%`
+                        : "Not available"}
                     </span>
                   </div>
                   <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
@@ -1399,7 +1565,7 @@ export function ProposalDetails() {
                     <span className="text-lg font-bold tabular-nums text-slate-900 dark:text-white mt-0.5 block">
                       {roi?.annual_savings != null
                         ? `$${roi.annual_savings.toLocaleString()}`
-                        : 'Not available'}
+                        : "Not available"}
                     </span>
                   </div>
                   <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
@@ -1409,7 +1575,7 @@ export function ProposalDetails() {
                     <span className="text-lg font-bold tabular-nums text-slate-900 dark:text-white mt-0.5 block">
                       {roi?.payback_period_years != null
                         ? `${(roi.payback_period_years * 12).toFixed(1)} mo`
-                        : 'Not available'}
+                        : "Not available"}
                     </span>
                   </div>
                 </div>
@@ -1446,8 +1612,12 @@ export function ProposalDetails() {
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
-                        <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Product</th>
-                        <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Qty</th>
+                        <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">
+                          Product
+                        </th>
+                        <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">
+                          Qty
+                        </th>
                         <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">
                           Unit Price
                         </th>
@@ -1463,20 +1633,20 @@ export function ProposalDetails() {
                           className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40 transition-colors"
                         >
                           <td className="px-3.5 py-2.5 font-medium text-slate-900 dark:text-slate-100">
-                            {item.product_name || item.name || 'Not available'}
+                            {item.product_name || item.name || "Not available"}
                           </td>
                           <td className="px-3.5 py-2.5 tabular-nums">
-                            {item.quantity ?? 'Not available'}
+                            {item.quantity ?? "Not available"}
                           </td>
                           <td className="px-3.5 py-2.5 font-mono tabular-nums whitespace-nowrap">
                             {item.unit_price != null
                               ? `$${item.unit_price.toLocaleString()}`
-                              : 'Not available'}
+                              : "Not available"}
                           </td>
                           <td className="px-3.5 py-2.5 font-mono font-semibold tabular-nums whitespace-nowrap text-right">
                             {item.total_price != null
                               ? `$${item.total_price.toLocaleString()}`
-                              : 'Not available'}
+                              : "Not available"}
                           </td>
                         </tr>
                       ))}
@@ -1506,15 +1676,18 @@ export function ProposalDetails() {
                       className="rounded-lg border border-slate-200 dark:border-slate-800 p-3"
                     >
                       <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {typeof step === 'string'
+                        {typeof step === "string"
                           ? step
                           : step.phase || step.title || `Phase ${idx + 1}`}
                       </div>
-                      {typeof step === 'object' && (step.duration || step.description) && (
-                        <p className="text-slate-500 mt-1">
-                          {[step.duration, step.description].filter(Boolean).join(' — ')}
-                        </p>
-                      )}
+                      {typeof step === "object" &&
+                        (step.duration || step.description) && (
+                          <p className="text-slate-500 mt-1">
+                            {[step.duration, step.description]
+                              .filter(Boolean)
+                              .join(" — ")}
+                          </p>
+                        )}
                     </div>
                   ))
                 )}
@@ -1530,7 +1703,9 @@ export function ProposalDetails() {
               </CardHeader>
               <CardContent className="text-xs space-y-2">
                 {evidence.length === 0 ? (
-                  <p className="text-slate-500">No evidence citations recorded.</p>
+                  <p className="text-slate-500">
+                    No evidence citations recorded.
+                  </p>
                 ) : (
                   evidence.map((ev, idx) => (
                     <div
@@ -1539,7 +1714,7 @@ export function ProposalDetails() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-slate-900 dark:text-slate-100">
-                          {ev.title || ev.source || 'Source'}
+                          {ev.title || ev.source || "Source"}
                         </span>
                         {ev.relevance_score != null && (
                           <Badge variant="outline" className="text-[10px]">
@@ -1547,7 +1722,9 @@ export function ProposalDetails() {
                           </Badge>
                         )}
                       </div>
-                      <p className="text-slate-600 dark:text-slate-400">{ev.content}</p>
+                      <p className="text-slate-600 dark:text-slate-400">
+                        {ev.content}
+                      </p>
                     </div>
                   ))
                 )}
@@ -1560,7 +1737,9 @@ export function ProposalDetails() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-semibold">Assumptions</CardTitle>
+                  <CardTitle className="text-sm font-semibold">
+                    Assumptions
+                  </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                   <ul className="space-y-1.5">

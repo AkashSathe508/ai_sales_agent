@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { Outlet } from 'react-router-dom';
-import { Sidebar } from '@/components/layout/Sidebar';
-import { TopNavbar } from '@/components/layout/TopNavbar';
-import { CommandPalette } from '@/components/layout/CommandPalette';
+import React, { useEffect, useState } from "react";
+import { Outlet } from "react-router-dom";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { TopNavbar } from "@/components/layout/TopNavbar";
+import { CommandPalette } from "@/components/layout/CommandPalette";
 
 export function DashboardLayout() {
   const [collapsed, setCollapsed] = useState(false);
@@ -11,13 +11,13 @@ export function DashboardLayout() {
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   return (
@@ -32,7 +32,10 @@ export function DashboardLayout() {
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
-        <TopNavbar setMobileOpen={setMobileOpen} onOpenSearch={() => setSearchOpen(true)} />
+        <TopNavbar
+          setMobileOpen={setMobileOpen}
+          onOpenSearch={() => setSearchOpen(true)}
+        />
 
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-7xl">

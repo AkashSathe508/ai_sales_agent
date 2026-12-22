@@ -1,29 +1,42 @@
-import React, { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Sparkles, Bot, AlertCircle, History, X, Clock, Copy, FileDown } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import React, { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  Sparkles,
+  Bot,
+  AlertCircle,
+  History,
+  X,
+  Clock,
+  Copy,
+  FileDown,
+} from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
-import { ExecutionTimeline } from '@/components/agents/ExecutionTimeline';
-import { SupervisorRoutingCard } from '@/components/agents/SupervisorRoutingCard';
-import { ToolExecutionTelemetry } from '@/components/agents/ToolExecutionTelemetry';
-import { EvidenceSourcesViewer } from '@/components/agents/EvidenceSourcesViewer';
-import { StructuredResultCard } from '@/components/agents/StructuredResultCard';
-import { WorkspacePromptBox } from '@/components/agents/WorkspacePromptBox';
-import { agentService } from '@/services/agentService';
-import { leadService } from '@/services/leadService';
-import { proposalService } from '@/services/proposalService';
-import { useToast } from '@/context/ToastContext';
-import { useAuth } from '@/context/AuthContext';
+import { ExecutionTimeline } from "@/components/agents/ExecutionTimeline";
+import { SupervisorRoutingCard } from "@/components/agents/SupervisorRoutingCard";
+import { ToolExecutionTelemetry } from "@/components/agents/ToolExecutionTelemetry";
+import { EvidenceSourcesViewer } from "@/components/agents/EvidenceSourcesViewer";
+import { StructuredResultCard } from "@/components/agents/StructuredResultCard";
+import { WorkspacePromptBox } from "@/components/agents/WorkspacePromptBox";
+import { agentService } from "@/services/agentService";
+import { leadService } from "@/services/leadService";
+import { proposalService } from "@/services/proposalService";
+import { useToast } from "@/context/ToastContext";
+import { useAuth } from "@/context/AuthContext";
 
 function mapStageToTimeline(stageName) {
-  if (stageName === 'qualification' || stageName === 'intelligence' || stageName === 'proposal') {
-    return 'specialized';
+  if (
+    stageName === "qualification" ||
+    stageName === "intelligence" ||
+    stageName === "proposal"
+  ) {
+    return "specialized";
   }
-  if (stageName === 'presentation') {
-    return 'approval_checkpoint';
+  if (stageName === "presentation") {
+    return "approval_checkpoint";
   }
   return stageName;
 }
@@ -33,28 +46,30 @@ export function Workspace() {
   const queryClient = useQueryClient();
   const { addToast } = useToast();
   const { user } = useAuth();
-  const canDecide = ['admin', 'manager'].includes((user?.role || '').toLowerCase());
+  const canDecide = ["admin", "manager"].includes(
+    (user?.role || "").toLowerCase(),
+  );
 
   const [activeRun, setActiveRun] = useState(null);
-  const [activeTab, setActiveTab] = useState('summary');
+  const [activeTab, setActiveTab] = useState("summary");
   const [proposalStatusOverride, setProposalStatusOverride] = useState(null);
-  const [executionStage, setExecutionStage] = useState('idle');
-  const [executionStatus, setExecutionStatus] = useState('idle');
+  const [executionStage, setExecutionStage] = useState("idle");
+  const [executionStatus, setExecutionStatus] = useState("idle");
   const [errorMessage, setErrorMessage] = useState(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const initialPrompt = location.state?.initialPrompt || 'Qualify LEAD-001.';
+  const initialPrompt = location.state?.initialPrompt || "Qualify LEAD-001.";
 
   const { data: healthData, isError: healthError } = useQuery({
-    queryKey: ['api-health'],
+    queryKey: ["api-health"],
     queryFn: () => agentService.getHealth(),
     retry: false,
   });
   const backendOnline = Boolean(healthData && !healthError);
 
   const { data: leadsData } = useQuery({
-    queryKey: ['leads'],
+    queryKey: ["leads"],
     queryFn: () => leadService.getLeads(),
   });
   const leads = leadsData?.leads || [];
@@ -64,7 +79,7 @@ export function Workspace() {
     isLoading: runsLoading,
     error: runsError,
   } = useQuery({
-    queryKey: ['agent-runs'],
+    queryKey: ["agent-runs"],
     queryFn: () => agentService.listRuns(),
   });
   const runs = runsData?.runs || [];
@@ -79,13 +94,14 @@ export function Workspace() {
         if (cancelled) return;
         const resultData = res?.result || res;
         setActiveRun(resultData);
-        setActiveTab('summary');
+        setActiveTab("summary");
         setProposalStatusOverride(null);
-        setExecutionStatus('completed');
-        setExecutionStage('output_guardrails');
+        setExecutionStatus("completed");
+        setExecutionStage("output_guardrails");
       })
       .catch((err) => {
-        if (!cancelled) setErrorMessage(err.message || 'Unable to load agent run');
+        if (!cancelled)
+          setErrorMessage(err.message || "Unable to load agent run");
       });
     return () => {
       cancelled = true;
@@ -95,23 +111,25 @@ export function Workspace() {
   useEffect(() => {
     if (!historyOpen) return;
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setHistoryOpen(false);
+      if (e.key === "Escape") setHistoryOpen(false);
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [historyOpen]);
 
   const approveMutation = useMutation({
     mutationFn: (proposalId) =>
-      proposalService.approveProposal(proposalId, { reason: 'Approved from AI Workspace' }),
+      proposalService.approveProposal(proposalId, {
+        reason: "Approved from AI Workspace",
+      }),
     onSuccess: (data) => {
-      setProposalStatusOverride(data?.proposal?.status || 'Approved');
-      queryClient.invalidateQueries({ queryKey: ['proposals'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
-      addToast('Proposal approved and presentation deck generated.');
+      setProposalStatusOverride(data?.proposal?.status || "Approved");
+      queryClient.invalidateQueries({ queryKey: ["proposals"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      addToast("Proposal approved and presentation deck generated.");
     },
     onError: (err) => {
-      addToast(err.message || 'Failed to approve proposal', 'error');
+      addToast(err.message || "Failed to approve proposal", "error");
     },
   });
 
@@ -121,7 +139,7 @@ export function Workspace() {
       await proposalService.downloadPresentation(proposalId);
       addToast(`Downloaded ${proposalId}.pptx`);
     } catch (err) {
-      addToast(err.message || 'Failed to download presentation', 'error');
+      addToast(err.message || "Failed to download presentation", "error");
     } finally {
       setIsDownloading(false);
     }
@@ -132,21 +150,26 @@ export function Workspace() {
     try {
       const res = await agentService.getRunStatus(runId);
       setActiveRun(res?.result || res);
-      setActiveTab('summary');
+      setActiveTab("summary");
       setProposalStatusOverride(null);
-      setExecutionStatus('completed');
-      setExecutionStage('output_guardrails');
+      setExecutionStatus("completed");
+      setExecutionStage("output_guardrails");
       setHistoryOpen(false);
     } catch (err) {
-      addToast(err.message || 'Unable to load run details', 'error');
+      addToast(err.message || "Unable to load run details", "error");
     }
   };
 
-  const handleExecute = async ({ query, autoApprove, requested_seats, roi_assumptions }) => {
+  const handleExecute = async ({
+    query,
+    autoApprove,
+    requested_seats,
+    roi_assumptions,
+  }) => {
     setErrorMessage(null);
     setProposalStatusOverride(null);
-    setExecutionStatus('running');
-    setExecutionStage('request');
+    setExecutionStatus("running");
+    setExecutionStage("request");
 
     try {
       const response = await agentService.runWorkflowStream(
@@ -155,20 +178,20 @@ export function Workspace() {
           if (stageEvent?.stage) {
             setExecutionStage(mapStageToTimeline(stageEvent.stage));
           }
-        }
+        },
       );
       const finalData = response?.result || response;
       setActiveRun(finalData);
-      setActiveTab('summary');
-      setExecutionStage('output_guardrails');
-      setExecutionStatus('completed');
-      queryClient.invalidateQueries({ queryKey: ['agent-runs'] });
-      queryClient.invalidateQueries({ queryKey: ['proposals'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      setActiveTab("summary");
+      setExecutionStage("output_guardrails");
+      setExecutionStatus("completed");
+      queryClient.invalidateQueries({ queryKey: ["agent-runs"] });
+      queryClient.invalidateQueries({ queryKey: ["proposals"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
     } catch (err) {
-      setExecutionStatus('error');
-      setErrorMessage(err.message || 'Agent execution failed');
-      setExecutionStage('idle');
+      setExecutionStatus("error");
+      setErrorMessage(err.message || "Agent execution failed");
+      setExecutionStage("idle");
     }
   };
 
@@ -180,31 +203,33 @@ export function Workspace() {
       JSON.stringify(activeRun, null, 2);
     try {
       await navigator.clipboard.writeText(text);
-      addToast('Copied run summary to clipboard.');
+      addToast("Copied run summary to clipboard.");
     } catch {
-      addToast('Clipboard copy failed.', 'error');
+      addToast("Clipboard copy failed.", "error");
     }
   };
 
   const handleExportJson = () => {
     if (!activeRun) return;
-    const blob = new Blob([JSON.stringify(activeRun, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(activeRun, null, 2)], {
+      type: "application/json",
+    });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
-    a.download = `${activeRun.request_id || 'agent_run'}.json`;
+    a.download = `${activeRun.request_id || "agent_run"}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    addToast('Exported run output as JSON.');
+    addToast("Exported run output as JSON.");
   };
 
   const evidenceCount = activeRun?.retrieved_evidence?.length || 0;
   const toolCount = activeRun?.tool_results?.length || 0;
   const tabs = [
-    { id: 'summary', label: 'Summary' },
-    { id: 'evidence', label: `Evidence (${evidenceCount})` },
-    { id: 'telemetry', label: `Tool Telemetry (${toolCount})` },
-    { id: 'raw', label: 'Raw JSON' },
+    { id: "summary", label: "Summary" },
+    { id: "evidence", label: `Evidence (${evidenceCount})` },
+    { id: "telemetry", label: `Tool Telemetry (${toolCount})` },
+    { id: "raw", label: "Raw JSON" },
   ];
 
   return (
@@ -217,8 +242,9 @@ export function Workspace() {
             AI Workspace
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-            Dispatch prompts to the LangGraph Supervisor. Real-time SSE stage trace, routing
-            decision, evidence citations, and inline proposal approval.
+            Dispatch prompts to the LangGraph Supervisor. Real-time SSE stage
+            trace, routing decision, evidence citations, and inline proposal
+            approval.
           </p>
         </div>
 
@@ -246,12 +272,15 @@ export function Workspace() {
 
       <WorkspacePromptBox
         onSubmit={handleExecute}
-        isLoading={executionStatus === 'running'}
+        isLoading={executionStatus === "running"}
         initialPrompt={initialPrompt}
         leads={leads}
       />
 
-      <ExecutionTimeline currentStage={executionStage} status={executionStatus} />
+      <ExecutionTimeline
+        currentStage={executionStage}
+        status={executionStatus}
+      />
 
       {errorMessage && (
         <div
@@ -277,8 +306,8 @@ export function Workspace() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                     activeTab === tab.id
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-slate-100'
+                      ? "bg-indigo-600 text-white shadow-sm"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-slate-100"
                   }`}
                 >
                   {tab.label}
@@ -287,18 +316,28 @@ export function Workspace() {
             </div>
 
             <div className="flex items-center gap-2">
-              <Button size="xs" variant="outline" onClick={handleCopySummary} className="gap-1.5">
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={handleCopySummary}
+                className="gap-1.5"
+              >
                 <Copy className="h-3 w-3" />
                 Copy
               </Button>
-              <Button size="xs" variant="outline" onClick={handleExportJson} className="gap-1.5">
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={handleExportJson}
+                className="gap-1.5"
+              >
                 <FileDown className="h-3 w-3" />
                 Export JSON
               </Button>
             </div>
           </div>
 
-          {activeTab === 'summary' && (
+          {activeTab === "summary" && (
             <div className="space-y-6">
               <SupervisorRoutingCard
                 decision={activeRun.supervisor_decision}
@@ -308,28 +347,38 @@ export function Workspace() {
               <StructuredResultCard
                 result={activeRun}
                 proposalStatus={proposalStatusOverride}
-                onApprove={canDecide ? (id) => approveMutation.mutate(id) : undefined}
+                onApprove={
+                  canDecide ? (id) => approveMutation.mutate(id) : undefined
+                }
                 onDownloadPptx={handleDownloadPptx}
                 isApproving={approveMutation.isPending}
                 isDownloading={isDownloading}
               />
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <ToolExecutionTelemetry toolResults={activeRun.tool_results || []} />
-                <EvidenceSourcesViewer evidence={activeRun.retrieved_evidence || []} />
+                <ToolExecutionTelemetry
+                  toolResults={activeRun.tool_results || []}
+                />
+                <EvidenceSourcesViewer
+                  evidence={activeRun.retrieved_evidence || []}
+                />
               </div>
             </div>
           )}
 
-          {activeTab === 'evidence' && (
-            <EvidenceSourcesViewer evidence={activeRun.retrieved_evidence || []} />
+          {activeTab === "evidence" && (
+            <EvidenceSourcesViewer
+              evidence={activeRun.retrieved_evidence || []}
+            />
           )}
 
-          {activeTab === 'telemetry' && (
-            <ToolExecutionTelemetry toolResults={activeRun.tool_results || []} />
+          {activeTab === "telemetry" && (
+            <ToolExecutionTelemetry
+              toolResults={activeRun.tool_results || []}
+            />
           )}
 
-          {activeTab === 'raw' && (
+          {activeTab === "raw" && (
             <Card>
               <CardContent className="p-4">
                 <pre className="max-h-[32rem] overflow-auto rounded-lg bg-slate-950 p-4 font-mono text-[11px] text-slate-100">
@@ -349,7 +398,8 @@ export function Workspace() {
               Ready to Execute Multi-Agent Sales Workflow
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md">
-              Submit a prompt above or open Run History to inspect a previous execution.
+              Submit a prompt above or open Run History to inspect a previous
+              execution.
             </p>
           </CardContent>
         </Card>
@@ -382,8 +432,14 @@ export function Workspace() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-              {runsLoading && <p className="text-xs text-slate-500">Loading past runs...</p>}
-              {runsError && <p className="text-xs text-rose-600">Unable to load run history.</p>}
+              {runsLoading && (
+                <p className="text-xs text-slate-500">Loading past runs...</p>
+              )}
+              {runsError && (
+                <p className="text-xs text-rose-600">
+                  Unable to load run history.
+                </p>
+              )}
               {!runsLoading && !runsError && runs.length === 0 && (
                 <p className="text-xs text-slate-500">No persisted runs yet.</p>
               )}
@@ -400,11 +456,11 @@ export function Workspace() {
                     </span>
                     <Badge
                       variant={
-                        run.status === 'completed'
-                          ? 'success'
-                          : run.status === 'failed' || run.status === 'error'
-                            ? 'destructive'
-                            : 'secondary'
+                        run.status === "completed"
+                          ? "success"
+                          : run.status === "failed" || run.status === "error"
+                            ? "destructive"
+                            : "secondary"
                       }
                       className="text-[10px] shrink-0"
                     >
@@ -412,11 +468,13 @@ export function Workspace() {
                     </Badge>
                   </div>
                   <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                    <span>{run.intent || 'unknown'}</span>
+                    <span>{run.intent || "unknown"}</span>
                     <span>•</span>
                     <span className="flex items-center gap-1 tabular-nums">
                       <Clock className="h-3 w-3" />
-                      {run.latency_ms != null ? `${Math.round(run.latency_ms)}ms` : 'Not available'}
+                      {run.latency_ms != null
+                        ? `${Math.round(run.latency_ms)}ms`
+                        : "Not available"}
                     </span>
                   </div>
                 </button>

@@ -1,29 +1,35 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AlarmClock, ArrowRight, CheckCircle2, Clock } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { reminderService } from '@/services/reminderService';
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { AlarmClock, ArrowRight, CheckCircle2, Clock } from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { reminderService } from "@/services/reminderService";
 
 export function ReminderConfirmationCard({ reminderResult, entityLabel }) {
   const navigate = useNavigate();
   const initial = reminderResult?.reminder || reminderResult;
   const [reminder, setReminder] = useState(initial);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback] = useState("");
 
   if (!reminder || !reminder.title) return null;
 
   const handleDone = async () => {
     setBusy(true);
-    setFeedback('');
+    setFeedback("");
     try {
       const updated = await reminderService.completeReminder(reminder.id);
       setReminder(updated);
-      setFeedback('Marked done');
+      setFeedback("Marked done");
     } catch (err) {
-      setFeedback(err.message || 'Unable to mark done');
+      setFeedback(err.message || "Unable to mark done");
     } finally {
       setBusy(false);
     }
@@ -31,20 +37,22 @@ export function ReminderConfirmationCard({ reminderResult, entityLabel }) {
 
   const handleSnooze = async (minutes, label) => {
     setBusy(true);
-    setFeedback('');
+    setFeedback("");
     try {
-      const updated = await reminderService.snoozeReminder(reminder.id, { minutes });
+      const updated = await reminderService.snoozeReminder(reminder.id, {
+        minutes,
+      });
       setReminder(updated);
       setFeedback(`Snoozed ${label}`);
     } catch (err) {
-      setFeedback(err.message || 'Unable to snooze reminder');
+      setFeedback(err.message || "Unable to snooze reminder");
     } finally {
       setBusy(false);
     }
   };
 
   const resolvedLabel = entityLabel || reminderResult?.entity_label;
-  const isDone = reminder.status === 'DONE';
+  const isDone = reminder.status === "DONE";
 
   return (
     <Card className="overflow-hidden border-emerald-200 dark:border-emerald-900/70">
@@ -57,12 +65,16 @@ export function ReminderConfirmationCard({ reminderResult, entityLabel }) {
             <div>
               <CardTitle className="text-sm font-bold flex items-center gap-2">
                 Reminder Scheduled
-                <Badge variant={isDone ? 'success' : 'outline'} className="text-[10px]">
-                  {reminder.status || 'PENDING'}
+                <Badge
+                  variant={isDone ? "success" : "outline"}
+                  className="text-[10px]"
+                >
+                  {reminder.status || "PENDING"}
                 </Badge>
               </CardTitle>
               <CardDescription className="text-xs">
-                {reminder.timezone || 'Asia/Kolkata'} • Channel: {reminder.channel || 'BOTH'}
+                {reminder.timezone || "Asia/Kolkata"} • Channel:{" "}
+                {reminder.channel || "BOTH"}
               </CardDescription>
             </div>
           </div>
@@ -70,7 +82,7 @@ export function ReminderConfirmationCard({ reminderResult, entityLabel }) {
           <Button
             size="xs"
             variant="outline"
-            onClick={() => navigate('/reminders')}
+            onClick={() => navigate("/reminders")}
             className="gap-1 text-xs"
           >
             All Reminders <ArrowRight className="h-3 w-3" />
@@ -86,15 +98,15 @@ export function ReminderConfirmationCard({ reminderResult, entityLabel }) {
             </span>
             <Badge
               variant={
-                reminder.priority === 'HIGH'
-                  ? 'destructive'
-                  : reminder.priority === 'LOW'
-                    ? 'secondary'
-                    : 'warning'
+                reminder.priority === "HIGH"
+                  ? "destructive"
+                  : reminder.priority === "LOW"
+                    ? "secondary"
+                    : "warning"
               }
               className="text-[10px]"
             >
-              {reminder.priority || 'MEDIUM'}
+              {reminder.priority || "MEDIUM"}
             </Badge>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-slate-600 dark:text-slate-300">
@@ -104,7 +116,8 @@ export function ReminderConfirmationCard({ reminderResult, entityLabel }) {
             </span>
             {(resolvedLabel || reminder.related_entity_id) && (
               <Badge variant="outline" className="font-mono text-[10px]">
-                {resolvedLabel || `${reminder.related_entity_type}: ${reminder.related_entity_id}`}
+                {resolvedLabel ||
+                  `${reminder.related_entity_type}: ${reminder.related_entity_id}`}
               </Badge>
             )}
           </div>
@@ -126,7 +139,7 @@ export function ReminderConfirmationCard({ reminderResult, entityLabel }) {
               size="xs"
               variant="ghost"
               disabled={busy}
-              onClick={() => handleSnooze(60, '1 hour')}
+              onClick={() => handleSnooze(60, "1 hour")}
             >
               Snooze 1h
             </Button>
@@ -134,7 +147,7 @@ export function ReminderConfirmationCard({ reminderResult, entityLabel }) {
               size="xs"
               variant="ghost"
               disabled={busy}
-              onClick={() => handleSnooze(24 * 60, '1 day')}
+              onClick={() => handleSnooze(24 * 60, "1 day")}
             >
               Snooze 1d
             </Button>
@@ -142,7 +155,7 @@ export function ReminderConfirmationCard({ reminderResult, entityLabel }) {
               size="xs"
               variant="ghost"
               disabled={busy}
-              onClick={() => handleSnooze(3 * 24 * 60, '3 days')}
+              onClick={() => handleSnooze(3 * 24 * 60, "3 days")}
             >
               Snooze 3d
             </Button>

@@ -1,11 +1,14 @@
-import React from 'react';
-import { Loader2 } from 'lucide-react';
-import { cn } from '@/utils/cn';
+import React from "react";
+import { Loader2 } from "lucide-react";
+import { cn } from "@/utils/cn";
 
 function Progress({ value = 0, max = 100, label, className }) {
-  const pct = Math.max(0, Math.min(100, (Number(value) / Math.max(1, Number(max))) * 100));
+  const pct = Math.max(
+    0,
+    Math.min(100, (Number(value) / Math.max(1, Number(max))) * 100),
+  );
   return (
-    <div className={cn('w-full space-y-1', className)}>
+    <div className={cn("w-full space-y-1", className)}>
       {label && (
         <div className="flex justify-between text-xs text-[var(--text-muted)]">
           <span>{label}</span>
@@ -28,22 +31,22 @@ function Progress({ value = 0, max = 100, label, className }) {
   );
 }
 
-function Spinner({ size = 'default', className, label = 'Loading' }) {
+function Spinner({ size = "default", className, label = "Loading" }) {
   const sizeClass =
     {
-      sm: 'h-3.5 w-3.5',
-      default: 'h-5 w-5',
-      lg: 'h-7 w-7',
-    }[size] || 'h-5 w-5';
+      sm: "h-3.5 w-3.5",
+      default: "h-5 w-5",
+      lg: "h-7 w-7",
+    }[size] || "h-5 w-5";
 
   return (
     <span
       role="status"
       aria-label={label}
-      className={cn('inline-flex items-center justify-center', className)}
+      className={cn("inline-flex items-center justify-center", className)}
     >
       <Loader2
-        className={cn('animate-spin text-[var(--brand-primary)]', sizeClass)}
+        className={cn("animate-spin text-[var(--brand-primary)]", sizeClass)}
         aria-hidden="true"
       />
       <span className="sr-only">{label}</span>

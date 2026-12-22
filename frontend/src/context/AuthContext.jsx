@@ -1,7 +1,16 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { registerAuthFailureHandler, setInMemoryAccessToken } from '@/services/api';
-import { authService } from '@/services/authService';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  registerAuthFailureHandler,
+  setInMemoryAccessToken,
+} from "@/services/api";
+import { authService } from "@/services/authService";
 
 const AuthContext = createContext({
   user: null,
@@ -55,7 +64,7 @@ export function AuthProvider({ children }) {
       queryClient.clear();
       return res.user;
     },
-    [queryClient]
+    [queryClient],
   );
 
   const register = useCallback(
@@ -71,7 +80,7 @@ export function AuthProvider({ children }) {
       queryClient.clear();
       return res.user;
     },
-    [queryClient]
+    [queryClient],
   );
 
   const logout = useCallback(async () => {
