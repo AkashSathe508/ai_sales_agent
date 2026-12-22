@@ -176,10 +176,38 @@ def test_rbac_rep_isolation_tenant_isolation_and_rate_limit(tmp_path, monkeypatc
             assert inv.status_code == 201
 
         tok_rep1 = client.post(
-            "/api/v1/auth/login", json={"email": "rep1@org1.test", "password": "StrongPassword123!"}
+            "/api/v1/auth/login",
+            json={"email": "rep1@org1.test", "password": "StrongPassword123!"},
         ).json()["access_token"]
+        # Forced first-login password change enforced by API before accessing workspace resources
+        client.post(
+            "/api/v1/auth/change-password",
+            headers={"Authorization": f"Bearer {tok_rep1}"},
+            json={
+                "current_password": "StrongPassword123!",
+                "new_password": "UpdatedRep1Password123!",
+            },
+        )
+        tok_rep1 = client.post(
+            "/api/v1/auth/login",
+            json={"email": "rep1@org1.test", "password": "UpdatedRep1Password123!"},
+        ).json()["access_token"]
+
         tok_rep2 = client.post(
-            "/api/v1/auth/login", json={"email": "rep2@org1.test", "password": "StrongPassword123!"}
+            "/api/v1/auth/login",
+            json={"email": "rep2@org1.test", "password": "StrongPassword123!"},
+        ).json()["access_token"]
+        client.post(
+            "/api/v1/auth/change-password",
+            headers={"Authorization": f"Bearer {tok_rep2}"},
+            json={
+                "current_password": "StrongPassword123!",
+                "new_password": "UpdatedRep2Password123!",
+            },
+        )
+        tok_rep2 = client.post(
+            "/api/v1/auth/login",
+            json={"email": "rep2@org1.test", "password": "UpdatedRep2Password123!"},
         ).json()["access_token"]
         h_rep1 = {"Authorization": f"Bearer {tok_rep1}"}
         h_rep2 = {"Authorization": f"Bearer {tok_rep2}"}
