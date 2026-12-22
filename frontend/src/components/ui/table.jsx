@@ -6,7 +6,7 @@ const Table = React.forwardRef(({ className, ...props }, ref) => (
     <table
       ref={ref}
       className={cn(
-        'w-full border-collapse text-left text-xs text-[var(--text-primary)]',
+        'w-full border-collapse text-left text-sm text-[var(--text-primary)]',
         className
       )}
       {...props}
@@ -19,7 +19,7 @@ const TableHeader = React.forwardRef(({ className, ...props }, ref) => (
   <thead
     ref={ref}
     className={cn(
-      'border-b border-[var(--glass-border-subtle)] bg-[var(--glass-bg-2)] text-[var(--text-muted)]',
+      'border-b border-[var(--glass-border-subtle)] bg-[var(--glass-bg-2)] text-xs uppercase tracking-wide text-[var(--text-secondary)]',
       className
     )}
     {...props}

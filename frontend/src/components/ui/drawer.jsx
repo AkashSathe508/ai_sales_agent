@@ -50,7 +50,7 @@ const DrawerHeader = ({ className, ...props }) => (
 const DrawerTitle = React.forwardRef(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn('text-sm font-semibold text-[var(--text-primary)]', className)}
+    className={cn('text-base font-semibold text-[var(--text-primary)]', className)}
     {...props}
   />
 ));

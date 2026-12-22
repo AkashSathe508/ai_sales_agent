@@ -42,7 +42,7 @@
     inset 0 1px 0 var(--glass-border-inner);
 }
 
-/* Specular top-edge & subtle surface sheen */
+/* Specular top-edge sheen kept subtle to preserve text contrast */
 .glass-1::before,
 .glass-2::before,
 .glass-3::before {
@@ -51,20 +51,19 @@
   inset: 0;
   border-radius: inherit;
   background: var(--glass-highlight);
-  opacity: 0.55;
+  opacity: 0.18;
   pointer-events: none;
   z-index: 0;
 }
 
-/* Subtle 2% micro-noise overlay for organic frosted glass depth */
+/* Noise overlay disabled cleanly to keep frosted surfaces crisp */
 .glass-noise::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  opacity: 0.025;
+  opacity: 0;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
   z-index: 0;
 }
 

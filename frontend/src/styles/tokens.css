@@ -41,10 +41,10 @@
   --color-info-soft: rgba(2, 132, 199, 0.14);
   --color-info-border: rgba(2, 132, 199, 0.34);
 
-  /* Text Hierarchy (WCAG AA compliant) */
+  /* Text Hierarchy (WCAG 2.2 AA compliant >= 4.5:1) */
   --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
+  --text-secondary: #1e293b;
+  --text-muted: #475569;
   --text-inverse: #ffffff;
 
   /* Core App Surface & Tailwind Bridge Tokens */
@@ -59,7 +59,7 @@
   --secondary: 214 32% 93%;
   --secondary-foreground: 222 47% 15%;
   --muted: 214 32% 94%;
-  --muted-foreground: 215 19% 42%;
+  --muted-foreground: 215 25% 35%;
   --accent: 214 32% 94%;
   --accent-foreground: 222 47% 15%;
   --destructive: 347 77% 50%;
@@ -75,7 +75,7 @@
   --blob-secondary: #bae6fd;
   --blob-accent: #fbcfe8;
   --blob-optional: #bbf7d0;
-  --blob-opacity: 0.6;
+  --blob-opacity: 0.3;
   --blob-1-size: clamp(320px, 44vw, 640px);
   --blob-2-size: clamp(300px, 39vw, 560px);
   --blob-3-size: clamp(240px, 28vw, 400px);
@@ -83,19 +83,19 @@
   --blob-speed: 48s;
   --blob-grid-color: rgba(79, 70, 229, 0.45);
 
-  /* Liquid Glass Tokens (Light Theme) */
+  /* Liquid Glass Tokens (Light Theme — crisp AA contrast) */
   --surface-canvas: var(--bg-base);
-  --overlay-backdrop: rgba(15, 23, 42, 0.36);
-  --glass-bg-1: rgba(255, 255, 255, 0.56);
-  --glass-bg-2: rgba(255, 255, 255, 0.72);
-  --glass-bg-3: rgba(255, 255, 255, 0.88);
-  --glass-bg-solid: rgba(255, 255, 255, 0.96);
-  --glass-blur-sm: 8px;
-  --glass-blur-md: 16px;
-  --glass-blur-lg: 28px;
-  --glass-saturate: 160%;
-  --glass-border: rgba(255, 255, 255, 0.62);
-  --glass-border-subtle: rgba(148, 163, 184, 0.28);
+  --overlay-backdrop: rgba(15, 23, 42, 0.44);
+  --glass-bg-1: rgba(255, 255, 255, 0.74);
+  --glass-bg-2: rgba(255, 255, 255, 0.86);
+  --glass-bg-3: rgba(255, 255, 255, 0.95);
+  --glass-bg-solid: rgba(255, 255, 255, 0.98);
+  --glass-blur-sm: 6px;
+  --glass-blur-md: 12px;
+  --glass-blur-lg: 18px;
+  --glass-saturate: 130%;
+  --glass-border: rgba(203, 213, 225, 0.68);
+  --glass-border-subtle: rgba(148, 163, 184, 0.38);
   --glass-border-inner: rgba(255, 255, 255, 0.75);
   --glass-highlight: linear-gradient(
     135deg,
@@ -163,9 +163,14 @@
 [data-theme='dark'],
 .dark {
   --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  --text-secondary: #e2e8f0;
+  --text-muted: #cbd5e1;
   --text-inverse: #0f172a;
+
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #fb7185;
+  --color-info: #38bdf8;
 
   --brand-soft: rgba(129, 140, 248, 0.16);
   --brand-glow: rgba(129, 140, 248, 0.36);
@@ -196,18 +201,18 @@
   --blob-secondary: #06b6d4;
   --blob-accent: #ec4899;
   --blob-optional: #10b981;
-  --blob-opacity: 0.45;
+  --blob-opacity: 0.26;
   --blob-grid-color: rgba(255, 255, 255, 0.35);
 
-  /* Liquid Glass Tokens (Dark Theme) */
+  /* Liquid Glass Tokens (Dark Theme — crisp AA contrast) */
   --surface-canvas: var(--bg-base);
-  --overlay-backdrop: rgba(2, 6, 23, 0.62);
-  --glass-bg-1: rgba(15, 23, 42, 0.56);
-  --glass-bg-2: rgba(15, 23, 42, 0.72);
-  --glass-bg-3: rgba(15, 23, 42, 0.86);
-  --glass-bg-solid: rgba(15, 23, 42, 0.96);
-  --glass-border: rgba(255, 255, 255, 0.16);
-  --glass-border-subtle: rgba(148, 163, 184, 0.18);
+  --overlay-backdrop: rgba(2, 6, 23, 0.68);
+  --glass-bg-1: rgba(15, 23, 42, 0.74);
+  --glass-bg-2: rgba(15, 23, 42, 0.86);
+  --glass-bg-3: rgba(15, 23, 42, 0.94);
+  --glass-bg-solid: rgba(15, 23, 42, 0.98);
+  --glass-border: rgba(148, 163, 184, 0.24);
+  --glass-border-subtle: rgba(148, 163, 184, 0.22);
   --glass-border-inner: rgba(255, 255, 255, 0.14);
   --glass-highlight: linear-gradient(
     135deg,

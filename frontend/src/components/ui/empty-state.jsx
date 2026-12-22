@@ -21,9 +21,9 @@ export function EmptyState({
       <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-primary)]">
         <Icon className="h-5 w-5" aria-hidden="true" />
       </div>
-      <h4 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h4>
+      <h4 className="text-base font-semibold text-[var(--text-primary)]">{title}</h4>
       {description && (
-        <p className="mt-1 max-w-sm text-xs text-[var(--text-muted)]">{description}</p>
+        <p className="mt-1.5 max-w-sm text-sm text-[var(--text-muted)]">{description}</p>
       )}
       {action && <div className="mt-4">{action}</div>}
     </GlassSurface>
