@@ -14,13 +14,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-[var(--brand-primary)] text-[var(--text-inverse)] shadow-glass-sm hover:bg-[var(--brand-primary-hover)] active:bg-[var(--brand-primary-active)] border border-[var(--glass-border)]",
+          "bg-[var(--brand-primary)] text-white shadow-glass-sm hover:bg-[var(--brand-primary-hover)] active:bg-[var(--brand-primary-active)] border border-[var(--glass-border)]",
         primary:
-          "bg-[var(--brand-primary)] text-[var(--text-inverse)] shadow-glass-sm hover:bg-[var(--brand-primary-hover)] active:bg-[var(--brand-primary-active)] border border-[var(--glass-border)]",
+          "bg-[var(--brand-primary)] text-white shadow-glass-sm hover:bg-[var(--brand-primary-hover)] active:bg-[var(--brand-primary-active)] border border-[var(--glass-border)]",
         destructive:
-          "bg-[var(--color-danger)] text-[var(--text-inverse)] shadow-glass-sm hover:brightness-110 border border-[var(--glass-border)]",
+          "bg-rose-600 text-white shadow-glass-sm hover:bg-rose-700 active:bg-rose-800 border border-[var(--glass-border)]",
         danger:
-          "bg-[var(--color-danger)] text-[var(--text-inverse)] shadow-glass-sm hover:brightness-110 border border-[var(--glass-border)]",
+          "bg-rose-600 text-white shadow-glass-sm hover:bg-rose-700 active:bg-rose-800 border border-[var(--glass-border)]",
         outline:
           "glass-2 text-[var(--text-primary)] hover:bg-[var(--glass-bg-3)]",
         secondary:
@@ -28,7 +28,7 @@ const buttonVariants = cva(
         ghost:
           "text-[var(--text-secondary)] hover:bg-[var(--brand-soft)] hover:text-[var(--text-primary)]",
         link: "text-[var(--brand-primary)] underline-offset-4 hover:underline",
-        glow: "bg-[var(--brand-primary)] text-[var(--text-inverse)] shadow-[0_0_18px_var(--brand-glow)] hover:bg-[var(--brand-primary-hover)] border border-[var(--glass-border)]",
+        glow: "bg-[var(--brand-primary)] text-white shadow-[0_0_18px_var(--brand-glow)] hover:bg-[var(--brand-primary-hover)] border border-[var(--glass-border)]",
       },
       size: {
         default: "h-9 px-4 py-2",

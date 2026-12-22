@@ -335,6 +335,7 @@ export function Dashboard() {
                     fill="#6366f1"
                     maxBarSize={48}
                     radius={[6, 6, 0, 0]}
+                    isAnimationActive={false}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -381,6 +382,7 @@ export function Dashboard() {
                     fill="#38bdf8"
                     maxBarSize={48}
                     radius={[6, 6, 0, 0]}
+                    isAnimationActive={false}
                   />
                 </BarChart>
               </ResponsiveContainer>

@@ -95,10 +95,13 @@ export function LeadTable({
             <TableCell className="font-medium tabular-nums whitespace-nowrap text-[var(--text-primary)]">
               {lead.budget}
             </TableCell>
-            <TableCell className="whitespace-nowrap text-[var(--text-muted)]">
+            <TableCell
+              title={lead.timeline}
+              className="max-w-[180px] truncate text-[var(--text-muted)]"
+            >
               {lead.timeline}
             </TableCell>
-            <TableCell className="text-xs whitespace-nowrap text-[var(--text-muted)]">
+            <TableCell className="text-xs max-w-[140px] truncate text-[var(--text-muted)]">
               {lead.source}
             </TableCell>
             <TableCell className="whitespace-nowrap">
