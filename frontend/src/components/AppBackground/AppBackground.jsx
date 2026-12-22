@@ -1,28 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './AppBackground.css';
 
-export type BackgroundVariant = 'vivid' | 'calm' | 'static';
-
-export interface AppBackgroundProps {
-  variant?: BackgroundVariant;
-  showGrid?: boolean;
-  contained?: boolean;
-  className?: string;
-}
-
-export const ROUTE_BACKGROUND_VARIANTS: Array<{
-  pattern: RegExp;
-  variant: BackgroundVariant;
-}> = [
+export const ROUTE_BACKGROUND_VARIANTS = [
   { pattern: /^\/(login|register)\/?$/i, variant: 'vivid' },
   {
     pattern: /^\/(workspace|knowledge|documents|proposals\/[^/]+|leads\/[^/]+)\/?$/i,
     variant: 'static',
   },
-  { pattern: /^\/(|proposals|leads|reminders|settings|design-system)\/?$/i, variant: 'calm' },
+  { pattern: /^\/(|proposals|leads|reminders|settings|team)\/?$/i, variant: 'calm' },
 ];
 
-export function resolveBackgroundVariant(pathname: string): BackgroundVariant {
+export function resolveBackgroundVariant(pathname) {
   const path = String(pathname || '/');
   for (const entry of ROUTE_BACKGROUND_VARIANTS) {
     if (entry.pattern.test(path)) {
@@ -32,35 +20,35 @@ export function resolveBackgroundVariant(pathname: string): BackgroundVariant {
   return 'calm';
 }
 
-function detectLowPowerDevice(): boolean {
+function detectLowPowerDevice() {
   if (typeof window === 'undefined') return false;
   const isSmallViewport = window.matchMedia?.('(max-width: 768px)')?.matches ?? false;
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : undefined;
-  const mem = typeof navigator !== 'undefined' ? (navigator as { deviceMemory?: number }).deviceMemory : undefined;
+  const mem = typeof navigator !== 'undefined' ? navigator.deviceMemory : undefined;
   const lowCores = typeof cores === 'number' && cores > 0 && cores <= 4;
   const lowMem = typeof mem === 'number' && mem > 0 && mem <= 4;
   return Boolean(isSmallViewport || lowCores || lowMem);
 }
 
-function detectReducedMotion(): boolean {
+function detectReducedMotion() {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-const PARALLAX_FACTORS = [1.0, -0.75, 0.55, -0.45] as const;
+const PARALLAX_FACTORS = [1.0, -0.75, 0.55, -0.45];
 
-const AppBackgroundComponent: React.FC<AppBackgroundProps> = ({
+const AppBackgroundComponent = ({
   variant = 'calm',
   showGrid,
   contained = false,
   className = '',
 }) => {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [isPaused, setIsPaused] = useState<boolean>(
+  const containerRef = useRef(null);
+  const [isPaused, setIsPaused] = useState(
     () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
   );
-  const [isLowPower, setIsLowPower] = useState<boolean>(() => detectLowPowerDevice());
-  const [reducedMotion, setReducedMotion] = useState<boolean>(() => detectReducedMotion());
+  const [isLowPower, setIsLowPower] = useState(() => detectLowPowerDevice());
+  const [reducedMotion, setReducedMotion] = useState(() => detectReducedMotion());
 
   useEffect(() => {
     const onVisibilityChange = () => {
@@ -77,7 +65,7 @@ const AppBackgroundComponent: React.FC<AppBackgroundProps> = ({
     const motionMql = window.matchMedia('(prefers-reduced-motion: reduce)');
     const viewportMql = window.matchMedia('(max-width: 768px)');
 
-    const onMotionChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    const onMotionChange = (e) => setReducedMotion(e.matches);
     const onViewportChange = () => setIsLowPower(detectLowPowerDevice());
 
     motionMql.addEventListener?.('change', onMotionChange);
@@ -97,28 +85,27 @@ const AppBackgroundComponent: React.FC<AppBackgroundProps> = ({
       return undefined;
     }
 
-    let rafId: number | null = null;
+    let rafId = null;
     const maxOffset = 20;
 
     const resetOffsets = () => {
-      const wraps = el.querySelectorAll<HTMLElement>('.app-bg-blob-wrap');
+      const wraps = el.querySelectorAll('.app-bg-blob-wrap');
       wraps.forEach((wrap) => {
         wrap.style.setProperty('--parallax-x', '0px');
         wrap.style.setProperty('--parallax-y', '0px');
       });
     };
 
-    const onMouseMove = (event: MouseEvent) => {
+    const onMouseMove = (event) => {
       if (rafId !== null) return;
-      const clientX = event.clientX;
-      const clientY = event.clientY;
+      const { clientX, clientY } = event;
       rafId = window.requestAnimationFrame(() => {
         rafId = null;
         const vw = window.innerWidth || 1;
         const vh = window.innerHeight || 1;
         const nx = (clientX / vw - 0.5) * 2;
         const ny = (clientY / vh - 0.5) * 2;
-        const wraps = el.querySelectorAll<HTMLElement>('.app-bg-blob-wrap');
+        const wraps = el.querySelectorAll('.app-bg-blob-wrap');
         wraps.forEach((wrap, idx) => {
           const factor = PARALLAX_FACTORS[idx] ?? 0.5;
           wrap.style.setProperty('--parallax-x', `${(nx * maxOffset * factor).toFixed(1)}px`);

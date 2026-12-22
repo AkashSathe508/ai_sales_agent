@@ -19,9 +19,6 @@ const ProposalDetails = lazy(() =>
 const Reminders = lazy(() => import('@/pages/Reminders').then((m) => ({ default: m.Reminders })));
 const Documents = lazy(() => import('@/pages/Documents').then((m) => ({ default: m.Documents })));
 const Settings = lazy(() => import('@/pages/Settings').then((m) => ({ default: m.Settings })));
-const DesignSystem = lazy(() =>
-  import('@/pages/DesignSystem').then((m) => ({ default: m.DesignSystem }))
-);
 
 function RouteFallback() {
   return (
@@ -38,7 +35,6 @@ export function AppRoutes() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        {import.meta.env.DEV && <Route path="/design-system" element={<DesignSystem />} />}
         <Route element={<ProtectedRoute />}>
           <Route element={<DashboardLayout />}>
             <Route path="/" element={<Dashboard />} />

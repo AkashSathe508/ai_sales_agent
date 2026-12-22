@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -7,18 +7,15 @@ import path from 'node:path';
 
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 import {
-  AmbientBackdrop,
   GlassSurface,
   Button,
   Input,
   Textarea,
   Select,
-  Combobox,
   Checkbox,
   Radio,
   Switch,
   Slider,
-  DatePicker,
   FileUpload,
   Card,
   CardHeader,
@@ -30,7 +27,6 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-  Accordion,
   Dialog,
   DialogTrigger,
   DialogContent,
@@ -50,10 +46,7 @@ import {
   TableRow,
   TableHead,
   TableCell,
-  Pagination,
-  Breadcrumbs,
   EmptyState,
-  Divider,
 } from '@/components/ui';
 
 function relativeLuminance([r, g, b]) {
@@ -135,13 +128,10 @@ describe('Phase 1 Design System & Liquid Glass Primitives', () => {
 
   it('renders glass levels and accessible base UI components without hardcoded palette failures', () => {
     const onSwitch = vi.fn();
-    const onPage = vi.fn();
 
     function Showcase() {
-      const [comboVal, setComboVal] = useState('opt1');
       return (
         <MemoryRouter>
-          <AmbientBackdrop />
           <GlassSurface level={1} data-testid="g1">
             Level 1
           </GlassSurface>
@@ -156,19 +146,10 @@ describe('Phase 1 Design System & Liquid Glass Primitives', () => {
               <Select aria-label="Currency">
                 <option value="INR">INR</option>
               </Select>
-              <Combobox
-                value={comboVal}
-                onChange={setComboVal}
-                options={[
-                  { value: 'opt1', label: 'Enterprise' },
-                  { value: 'opt2', label: 'Growth' },
-                ]}
-              />
               <Checkbox label="Include PDF" checked onChange={() => {}} />
               <Radio label="INR" checked onChange={() => {}} />
               <Switch checked={false} onCheckedChange={onSwitch} label="Dark glass" id="sw-1" />
               <Slider value={50} onChange={() => {}} aria-label="Discount slider" />
-              <DatePicker aria-label="Due date" />
               <FileUpload accept=".pdf" onFilesSelected={() => {}} />
               <Badge variant="success" dot>
                 Verified
@@ -182,7 +163,6 @@ describe('Phase 1 Design System & Liquid Glass Primitives', () => {
                 <TabsContent value="a">Overview panel</TabsContent>
                 <TabsContent value="b">Pricing panel</TabsContent>
               </Tabs>
-              <Accordion items={[{ id: '1', title: 'Security SLA', content: '99.9% uptime' }]} />
               <Dialog>
                 <DialogTrigger asChild>
                   <Button size="sm">Open Dialog</Button>
@@ -220,10 +200,7 @@ describe('Phase 1 Design System & Liquid Glass Primitives', () => {
                   </TableRow>
                 </TableBody>
               </Table>
-              <Pagination page={1} totalPages={3} onPageChange={onPage} />
-              <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Leads' }]} />
               <EmptyState title="No items" description="Create your first item" />
-              <Divider label="or" />
             </CardContent>
           </Card>
         </MemoryRouter>
@@ -238,9 +215,6 @@ describe('Phase 1 Design System & Liquid Glass Primitives', () => {
 
     fireEvent.click(screen.getByRole('switch'));
     expect(onSwitch).toHaveBeenCalledWith(true);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
-    expect(onPage).toHaveBeenCalledWith(2);
 
     fireEvent.click(screen.getByRole('button', { name: 'Open Dialog' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();

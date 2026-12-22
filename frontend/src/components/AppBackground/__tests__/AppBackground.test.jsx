@@ -81,15 +81,15 @@ describe('AppBackground Component & Variants', () => {
     expect(removeDocSpy).toHaveBeenCalledWith('visibilitychange', expect.any(Function));
 
     // Confirm zero hardcoded hex colors inside AppBackground component and CSS
-    const tsxSource = fs.readFileSync(
-      path.resolve(__dirname, '../AppBackground.tsx'),
+    const jsxSource = fs.readFileSync(
+      path.resolve(__dirname, '../AppBackground.jsx'),
       'utf8'
     );
     const cssSource = fs.readFileSync(
       path.resolve(__dirname, '../AppBackground.css'),
       'utf8'
     );
-    expect(tsxSource).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(jsxSource).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     // Only mask-image uses #000 alpha mask; verify no theme hex colors exist in CSS
     const cssWithoutMask = cssSource.replace(/mask-image:[^\n;]+;/g, '');
     expect(cssWithoutMask).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
