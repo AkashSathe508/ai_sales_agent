@@ -1,4 +1,5 @@
 """Shared canonical document structure, section metadata, and client-facing tables for DOCX and PDF builders."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

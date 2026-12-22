@@ -11,10 +11,10 @@ Critical Rule:
 NEVER invent CRM information. If data is missing in CRM, record it in
 missing_information and do NOT invent values.
 """
+
 from __future__ import annotations
 
 import time
-from typing import Any
 
 from app.agents.qualification.prompts import (
     QUALIFICATION_SYSTEM_PROMPT,
@@ -138,14 +138,22 @@ class QualificationAgent:
 
             if not lead.budget_range and not result.budget:
                 missing_info_set.add("Budget range is not recorded in CRM")
-            elif not lead.budget_range and result.budget and result.budget.lower() not in {"unknown", "not specified"}:
+            elif (
+                not lead.budget_range
+                and result.budget
+                and result.budget.lower() not in {"unknown", "not specified"}
+            ):
                 # Override hallucinated budget if lead had None
                 result.budget = None
                 missing_info_set.add("Budget range is not recorded in CRM (unverified in CRM)")
 
             if not lead.timeline and not result.timeline:
                 missing_info_set.add("Project timeline is not recorded in CRM")
-            elif not lead.timeline and result.timeline and result.timeline.lower() not in {"unknown", "not specified"}:
+            elif (
+                not lead.timeline
+                and result.timeline
+                and result.timeline.lower() not in {"unknown", "not specified"}
+            ):
                 result.timeline = None
                 missing_info_set.add("Project timeline is not recorded in CRM (unverified in CRM)")
 

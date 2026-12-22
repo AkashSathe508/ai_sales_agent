@@ -1,4 +1,5 @@
 """CRM leads and customers API endpoints."""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -115,7 +116,10 @@ async def delete_lead(
 async def get_customers(current_user: AuthUser = Depends(get_current_user)):
     service = CRMService(get_default_crm_adapter())
     customers = await service.list_customers(current_user.organization_id)
-    return {"customers": [item.model_dump(mode="json") for item in customers], "total": len(customers)}
+    return {
+        "customers": [item.model_dump(mode="json") for item in customers],
+        "total": len(customers),
+    }
 
 
 @router.get("/customers/{customer_id}")

@@ -1,4 +1,5 @@
 """Pydantic schemas, validation helpers, and stored-proposal adapter for Document Generator."""
+
 from __future__ import annotations
 
 import re
@@ -383,7 +384,9 @@ def proposal_input_from_stored_proposal(
             "Lack of standardized qualification criteria and executive deal tracking",
         ]
 
-    goals = [str(b).strip() for b in (proposal_data.get("expected_benefits") or []) if str(b).strip()]
+    goals = [
+        str(b).strip() for b in (proposal_data.get("expected_benefits") or []) if str(b).strip()
+    ]
     if not goals:
         goals = [
             "Automate weekly and monthly executive pipeline reporting",
@@ -414,7 +417,9 @@ def proposal_input_from_stored_proposal(
         modules.append(
             SolutionModule(
                 name=str(comp.get("product_name") or f"Solution Module {idx + 1}"),
-                what_it_does=str(comp.get("description") or "Enterprise workflow automation module."),
+                what_it_does=str(
+                    comp.get("description") or "Enterprise workflow automation module."
+                ),
                 requirements_covered=covered,
                 benefit=goals[idx % len(goals)],
             )
@@ -441,7 +446,9 @@ def proposal_input_from_stored_proposal(
         modules[-1].requirements_covered.extend(missing_rids)
 
     plan = proposal_data.get("implementation_plan") or []
-    timeline_weeks = sum(int(p.get("duration_weeks") or 2) for p in plan if isinstance(p, dict)) or 6
+    timeline_weeks = (
+        sum(int(p.get("duration_weeks") or 2) for p in plan if isinstance(p, dict)) or 6
+    )
 
     raw_pricing = proposal_data.get("pricing") or []
     line_items: list[PricingLineItem] = []
@@ -459,14 +466,18 @@ def proposal_input_from_stored_proposal(
         )
     if not line_items:
         total_inv = float(proposal_data.get("total_investment") or 45000.0)
-        line_items = [PricingLineItem(name="Enterprise Platform Subscription", qty=1, unit_price=total_inv)]
+        line_items = [
+            PricingLineItem(name="Enterprise Platform Subscription", qty=1, unit_price=total_inv)
+        ]
 
     roi = proposal_data.get("roi") or {}
     roi_inputs_raw = roi.get("inputs") or {}
     current_cost = float(roi_inputs_raw.get("current_cost") or 240000.0)
     annual_savings = float(roi.get("annual_savings") or (current_cost * 0.30))
     investment = float(
-        sum(li.qty * li.unit_price for li in line_items) or proposal_data.get("total_investment") or 45000.0
+        sum(li.qty * li.unit_price for li in line_items)
+        or proposal_data.get("total_investment")
+        or 45000.0
     )
     period_years = int(roi_inputs_raw.get("time_period_years") or 3)
     ongoing = float(roi_inputs_raw.get("ongoing_cost") or 0.0)
@@ -476,14 +487,19 @@ def proposal_input_from_stored_proposal(
     for idx, ev in enumerate(ev_list[:2]):
         if not isinstance(ev, dict):
             continue
-        if "case" in str(ev.get("source", "")).lower() or "pilot" in str(ev.get("content", "")).lower():
+        if (
+            "case" in str(ev.get("source", "")).lower()
+            or "pilot" in str(ev.get("content", "")).lower()
+        ):
             case_studies.append(
                 CaseStudyInput(
                     title=str(ev.get("title") or f"Enterprise Deployment Benchmark {idx + 1}"),
                     client_name="Verified Enterprise Reference",
                     industry=industry,
                     challenge=pain_points[0],
-                    solution=str(ev.get("content") or "Automated sales reporting and proposal governance.")[:420],
+                    solution=str(
+                        ev.get("content") or "Automated sales reporting and proposal governance."
+                    )[:420],
                     result_metric="65% faster proposal turnaround and verified forecast improvement",
                     source=str(ev.get("source") or "Verified Case Study"),
                 )
@@ -519,7 +535,12 @@ def proposal_input_from_stored_proposal(
         selected_solution=SelectedSolution(
             modules=modules,
             timeline_weeks=max(4, min(52, timeline_weeks)),
-            team=["Engagement Lead", "Solutions Architect", "Data & CRM Engineer", "Customer Success Manager"],
+            team=[
+                "Engagement Lead",
+                "Solutions Architect",
+                "Data & CRM Engineer",
+                "Customer Success Manager",
+            ],
             overview=str(proposal_data.get("proposed_solution") or "")[:900] or None,
         ),
         pricing=PricingInput(

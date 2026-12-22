@@ -3,7 +3,14 @@ import { cn } from '@/utils/cn';
 
 const Table = React.forwardRef(({ className, ...props }, ref) => (
   <div className="glass-3 w-full overflow-x-auto rounded-lg">
-    <table ref={ref} className={cn('w-full border-collapse text-left text-xs text-[var(--text-primary)]', className)} {...props} />
+    <table
+      ref={ref}
+      className={cn(
+        'w-full border-collapse text-left text-xs text-[var(--text-primary)]',
+        className
+      )}
+      {...props}
+    />
   </div>
 ));
 Table.displayName = 'Table';
@@ -21,7 +28,11 @@ const TableHeader = React.forwardRef(({ className, ...props }, ref) => (
 TableHeader.displayName = 'TableHeader';
 
 const TableBody = React.forwardRef(({ className, ...props }, ref) => (
-  <tbody ref={ref} className={cn('divide-y divide-[var(--glass-border-subtle)]', className)} {...props} />
+  <tbody
+    ref={ref}
+    className={cn('divide-y divide-[var(--glass-border-subtle)]', className)}
+    {...props}
+  />
 ));
 TableBody.displayName = 'TableBody';
 

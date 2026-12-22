@@ -4,11 +4,10 @@ Pricing Repository Protocol and Mock Catalog Adapter.
 Provides authorized price sheet records. Agents never access this directly;
 only PricingService consumes this repository.
 """
+
 from __future__ import annotations
 
 from typing import Any, Protocol, runtime_checkable
-
-from app.exceptions import PricingUnavailableError
 
 
 @runtime_checkable
@@ -21,9 +20,7 @@ class PricingRepositoryProtocol(Protocol):
         """Fetch price record by product SKU/ID."""
         ...
 
-    async def list_products(
-        self, organization_id: str = "org-default"
-    ) -> list[dict[str, Any]]:
+    async def list_products(self, organization_id: str = "org-default") -> list[dict[str, Any]]:
         """List active product catalog items."""
         ...
 
@@ -68,7 +65,5 @@ class MockPricingRepository:
     ) -> dict[str, Any] | None:
         return self.CATALOG.get(product_id)
 
-    async def list_products(
-        self, organization_id: str = "org-default"
-    ) -> list[dict[str, Any]]:
+    async def list_products(self, organization_id: str = "org-default") -> list[dict[str, Any]]:
         return list(self.CATALOG.values())

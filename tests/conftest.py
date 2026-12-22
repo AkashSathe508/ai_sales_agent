@@ -1,4 +1,5 @@
 """Pytest configuration for Windows asyncio compatibility."""
+
 from __future__ import annotations
 
 import asyncio

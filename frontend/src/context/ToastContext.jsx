@@ -37,8 +37,8 @@ export function ToastProvider({ children }) {
                 borderColor: isError
                   ? 'var(--color-danger-border)'
                   : isInfo
-                  ? 'var(--color-info-border)'
-                  : 'var(--color-success-border)',
+                    ? 'var(--color-info-border)'
+                    : 'var(--color-success-border)',
               }}
               className="glass-3 pointer-events-auto flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-xs font-medium text-[var(--text-primary)] shadow-glass-lg"
             >

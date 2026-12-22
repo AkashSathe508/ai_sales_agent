@@ -190,8 +190,8 @@ export function StructuredResultCard({
                 {isApproved
                   ? 'Approved — presentation deck ready for download.'
                   : isRejected
-                  ? 'Proposal was rejected.'
-                  : 'Pending approval before presentation generation.'}
+                    ? 'Proposal was rejected.'
+                    : 'Pending approval before presentation generation.'}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -372,9 +372,7 @@ export function StructuredResultCard({
                 <BrainCircuit className="h-4 w-4" />
               </div>
               <div>
-                <CardTitle className="text-sm font-bold">
-                  Sales Intelligence Synthesis
-                </CardTitle>
+                <CardTitle className="text-sm font-bold">Sales Intelligence Synthesis</CardTitle>
                 <CardDescription className="text-xs">
                   Needs matching, objections, discovery & next actions from CRM + Hybrid RAG
                 </CardDescription>
@@ -394,7 +392,9 @@ export function StructuredResultCard({
               <span className="text-[10px] tracking-wider text-sky-800 dark:text-sky-300 font-semibold block uppercase mb-1.5">
                 Executive Synthesis
               </span>
-              <p className="text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed">{intel.summary}</p>
+              <p className="text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed">
+                {intel.summary}
+              </p>
             </div>
           )}
 

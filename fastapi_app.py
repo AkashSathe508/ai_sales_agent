@@ -1,4 +1,5 @@
 """FastAPI entrypoint for the SalesPilot AI Sales Intelligence & Proposal Automation Platform."""
+
 from __future__ import annotations
 
 import os
@@ -82,7 +83,9 @@ async def request_context_middleware(request: Request, call_next):
 
 cors_origins = [
     origin.strip()
-    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(
+        ","
+    )
     if origin.strip()
 ]
 app.add_middleware(
@@ -105,7 +108,11 @@ app.include_router(dashboard.router)
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
-    req_id = getattr(request.state, "request_id", None) or request.headers.get("X-Request-ID") or "req_api"
+    req_id = (
+        getattr(request.state, "request_id", None)
+        or request.headers.get("X-Request-ID")
+        or "req_api"
+    )
     return JSONResponse(
         status_code=exc.status_code,
         content={
@@ -124,7 +131,11 @@ async def http_exception_handler(request: Request, exc: HTTPException):
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     from fastapi.encoders import jsonable_encoder
 
-    req_id = getattr(request.state, "request_id", None) or request.headers.get("X-Request-ID") or "req_api"
+    req_id = (
+        getattr(request.state, "request_id", None)
+        or request.headers.get("X-Request-ID")
+        or "req_api"
+    )
     return JSONResponse(
         status_code=422,
         content={

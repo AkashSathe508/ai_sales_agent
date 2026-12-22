@@ -1,4 +1,5 @@
 """Phase 4 unit and geometry tests for the 12-slide themed PPTX deck builder."""
+
 from __future__ import annotations
 
 import pytest
@@ -68,7 +69,9 @@ async def test_12_slide_deck_builder_geometry_table_chart_and_notes(tmp_path):
             "company_name": "Tata Consultancy Services",
             "industry": "IT Services",
             "company_size": "10000+ employees",
-            "pain_points": ["Manual reporting " + ("very long bullet text " * 12) for _ in range(8)],
+            "pain_points": [
+                "Manual reporting " + ("very long bullet text " * 12) for _ in range(8)
+            ],
         },
         executive_summary="Modernize revenue reporting and executive pipeline forecasting across 50 seats.",
         customer_problem="Manual spreadsheets consume 10+ hours/rep/month.",
@@ -82,8 +85,12 @@ async def test_12_slide_deck_builder_geometry_table_chart_and_notes(tmp_path):
             )
         ],
         implementation_plan=[
-            ImplementationMilestone(milestone="Phase 1", duration_weeks=2, deliverables=["OAuth", "Schema"]),
-            ImplementationMilestone(milestone="Phase 2", duration_weeks=2, deliverables=["Dashboards"]),
+            ImplementationMilestone(
+                milestone="Phase 1", duration_weeks=2, deliverables=["OAuth", "Schema"]
+            ),
+            ImplementationMilestone(
+                milestone="Phase 2", duration_weeks=2, deliverables=["Dashboards"]
+            ),
         ],
         expected_benefits=["Recover 10 hours/month per rep", "Payback in 1.4 months"],
         roi=roi,
@@ -105,7 +112,9 @@ async def test_12_slide_deck_builder_geometry_table_chart_and_notes(tmp_path):
         ],
     )
 
-    result, slide_titles = await build_proposal_deck(proposal, gateway, prepared_by="Test Author", version=1)
+    result, slide_titles = await build_proposal_deck(
+        proposal, gateway, prepared_by="Test Author", version=1
+    )
     assert result.slide_count == 12
     assert len(slide_titles) == 12
     assert result.file_path is not None

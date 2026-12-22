@@ -1,4 +1,5 @@
 """Dashboard summary, global search, and activity log API endpoints."""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
@@ -18,9 +19,7 @@ async def dashboard_summary(current_user: AuthUser = Depends(get_current_user)):
     summary["open_leads"] = sum(
         1 for lead in leads if str(lead.status).lower() not in {"closed", "disqualified", "lost"}
     )
-    summary["qualified_leads"] = sum(
-        1 for lead in leads if str(lead.status).lower() == "qualified"
-    )
+    summary["qualified_leads"] = sum(1 for lead in leads if str(lead.status).lower() == "qualified")
     industry_counts: dict[str, int] = {}
     for lead in leads:
         ind = (lead.industry or "Other").strip() or "Other"
@@ -42,7 +41,9 @@ async def global_search(
     leads = await service.list_leads(current_user.organization_id)
     matched_leads = []
     for lead in leads:
-        hay = f"{lead.lead_id} {lead.company_name} {lead.contact_name} {lead.industry or ''}".lower()
+        hay = (
+            f"{lead.lead_id} {lead.company_name} {lead.contact_name} {lead.industry or ''}".lower()
+        )
         if not needle or needle in hay:
             matched_leads.append(
                 {

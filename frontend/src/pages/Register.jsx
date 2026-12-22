@@ -57,7 +57,8 @@ export function Register() {
             Create an isolated workspace for your sales team.
           </h1>
           <p className="text-sm text-indigo-100 leading-relaxed">
-            The first user creates the organization and becomes its administrator, with isolated CRM records, knowledge folders, and approval gates.
+            The first user creates the organization and becomes its administrator, with isolated CRM
+            records, knowledge folders, and approval gates.
           </p>
         </div>
         <div className="text-xs text-indigo-100">SalesPilot AI Platform</div>
@@ -66,7 +67,9 @@ export function Register() {
       <div className="flex items-center justify-center p-6 sm:p-12">
         <div className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-xl dark:border-slate-800 dark:bg-slate-900">
           <div className="space-y-1.5">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Create organization</h2>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+              Create organization
+            </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Register as the admin for a new SalesPilot AI tenant
             </p>
@@ -84,33 +87,56 @@ export function Register() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="reg-name" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="reg-name"
+                className="text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
                 Full Name
               </label>
               <Input id="reg-name" placeholder="Raviraj Kulkarni" {...register('full_name')} />
-              {errors.full_name && <p className="text-[11px] text-rose-600">{errors.full_name.message}</p>}
+              {errors.full_name && (
+                <p className="text-[11px] text-rose-600">{errors.full_name.message}</p>
+              )}
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="reg-org" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="reg-org"
+                className="text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
                 Organization Name
               </label>
-              <Input id="reg-org" placeholder="Acme Revenue Ops" {...register('organization_name')} />
+              <Input
+                id="reg-org"
+                placeholder="Acme Revenue Ops"
+                {...register('organization_name')}
+              />
               {errors.organization_name && (
                 <p className="text-[11px] text-rose-600">{errors.organization_name.message}</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="reg-email" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="reg-email"
+                className="text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
                 Work Email
               </label>
-              <Input id="reg-email" type="email" placeholder="you@company.com" {...register('email')} />
+              <Input
+                id="reg-email"
+                type="email"
+                placeholder="you@company.com"
+                {...register('email')}
+              />
               {errors.email && <p className="text-[11px] text-rose-600">{errors.email.message}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="reg-password" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="reg-password"
+                className="text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
                 Password
               </label>
               <div className="relative">
@@ -130,7 +156,9 @@ export function Register() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {errors.password && <p className="text-[11px] text-rose-600">{errors.password.message}</p>}
+              {errors.password && (
+                <p className="text-[11px] text-rose-600">{errors.password.message}</p>
+              )}
             </div>
 
             <Button
@@ -151,7 +179,10 @@ export function Register() {
 
           <div className="text-center text-xs text-slate-500 dark:text-slate-400">
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+            <Link
+              to="/login"
+              className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+            >
               Sign in
             </Link>
           </div>

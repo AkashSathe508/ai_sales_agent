@@ -2,78 +2,82 @@ import React from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
-const Checkbox = React.forwardRef(({ className, checked, onChange, disabled, label, id, ...props }, ref) => (
-  <label
-    htmlFor={id}
-    className={cn(
-      'inline-flex items-center gap-2 text-sm text-[var(--text-primary)] select-none',
-      disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
-      className
-    )}
-  >
-    <span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
-      <input
-        ref={ref}
-        id={id}
-        type="checkbox"
-        checked={Boolean(checked)}
-        disabled={disabled}
-        onChange={(e) => onChange?.(e)}
-        className="peer sr-only"
-        {...props}
-      />
-      <span
-        aria-hidden="true"
-        className={cn(
-          'flex h-4 w-4 items-center justify-center rounded-[4px] border transition-all duration-fast',
-          'border-[var(--glass-border-subtle)] bg-[var(--glass-bg-3)]',
-          'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1',
-          'peer-checked:border-[var(--brand-primary)] peer-checked:bg-[var(--brand-primary)] peer-checked:text-[var(--text-inverse)]'
-        )}
-      >
-        {checked && <Check className="h-3 w-3 stroke-[2.5]" />}
+const Checkbox = React.forwardRef(
+  ({ className, checked, onChange, disabled, label, id, ...props }, ref) => (
+    <label
+      htmlFor={id}
+      className={cn(
+        'inline-flex items-center gap-2 text-sm text-[var(--text-primary)] select-none',
+        disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+        className
+      )}
+    >
+      <span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
+        <input
+          ref={ref}
+          id={id}
+          type="checkbox"
+          checked={Boolean(checked)}
+          disabled={disabled}
+          onChange={(e) => onChange?.(e)}
+          className="peer sr-only"
+          {...props}
+        />
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex h-4 w-4 items-center justify-center rounded-[4px] border transition-all duration-fast',
+            'border-[var(--glass-border-subtle)] bg-[var(--glass-bg-3)]',
+            'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1',
+            'peer-checked:border-[var(--brand-primary)] peer-checked:bg-[var(--brand-primary)] peer-checked:text-[var(--text-inverse)]'
+          )}
+        >
+          {checked && <Check className="h-3 w-3 stroke-[2.5]" />}
+        </span>
       </span>
-    </span>
-    {label && <span>{label}</span>}
-  </label>
-));
+      {label && <span>{label}</span>}
+    </label>
+  )
+);
 Checkbox.displayName = 'Checkbox';
 
-const Radio = React.forwardRef(({ className, checked, onChange, disabled, label, id, ...props }, ref) => (
-  <label
-    htmlFor={id}
-    className={cn(
-      'inline-flex items-center gap-2 text-sm text-[var(--text-primary)] select-none',
-      disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
-      className
-    )}
-  >
-    <span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
-      <input
-        ref={ref}
-        id={id}
-        type="radio"
-        checked={Boolean(checked)}
-        disabled={disabled}
-        onChange={(e) => onChange?.(e)}
-        className="peer sr-only"
-        {...props}
-      />
-      <span
-        aria-hidden="true"
-        className={cn(
-          'flex h-4 w-4 items-center justify-center rounded-full border transition-all duration-fast',
-          'border-[var(--glass-border-subtle)] bg-[var(--glass-bg-3)]',
-          'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1',
-          'peer-checked:border-[var(--brand-primary)]'
-        )}
-      >
-        {checked && <span className="h-2 w-2 rounded-full bg-[var(--brand-primary)]" />}
+const Radio = React.forwardRef(
+  ({ className, checked, onChange, disabled, label, id, ...props }, ref) => (
+    <label
+      htmlFor={id}
+      className={cn(
+        'inline-flex items-center gap-2 text-sm text-[var(--text-primary)] select-none',
+        disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+        className
+      )}
+    >
+      <span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
+        <input
+          ref={ref}
+          id={id}
+          type="radio"
+          checked={Boolean(checked)}
+          disabled={disabled}
+          onChange={(e) => onChange?.(e)}
+          className="peer sr-only"
+          {...props}
+        />
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex h-4 w-4 items-center justify-center rounded-full border transition-all duration-fast',
+            'border-[var(--glass-border-subtle)] bg-[var(--glass-bg-3)]',
+            'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1',
+            'peer-checked:border-[var(--brand-primary)]'
+          )}
+        >
+          {checked && <span className="h-2 w-2 rounded-full bg-[var(--brand-primary)]" />}
+        </span>
       </span>
-    </span>
-    {label && <span>{label}</span>}
-  </label>
-));
+      {label && <span>{label}</span>}
+    </label>
+  )
+);
 Radio.displayName = 'Radio';
 
 const Switch = React.forwardRef(

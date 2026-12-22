@@ -1,4 +1,5 @@
 """Client-facing DOCX and PDF sales proposal generator package."""
+
 from app.tools.document_generator.calculators import (
     calculate_pricing,
     calculate_roi,

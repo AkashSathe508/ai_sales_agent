@@ -11,6 +11,7 @@ Reference:
     Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods.
     SIGIR 2009.
 """
+
 from __future__ import annotations
 
 from collections import defaultdict

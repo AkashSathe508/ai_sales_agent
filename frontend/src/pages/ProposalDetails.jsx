@@ -124,7 +124,12 @@ export function ProposalDetails() {
     emailSubmitGuardRef.current = false;
   }, [id]);
 
-  const { data: proposal, isLoading, error, refetch } = useQuery({
+  const {
+    data: proposal,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['proposal', id],
     queryFn: () => proposalService.getProposalById(id),
     enabled: Boolean(id),
@@ -244,8 +249,7 @@ export function ProposalDetails() {
   });
 
   const approveMutation = useMutation({
-    mutationFn: () =>
-      proposalService.approveProposal(id, { reason: reason.trim() || 'Approved' }),
+    mutationFn: () => proposalService.approveProposal(id, { reason: reason.trim() || 'Approved' }),
     onSuccess: () => {
       setReason('');
       queryClient.invalidateQueries({ queryKey: ['proposal', id] });
@@ -260,8 +264,7 @@ export function ProposalDetails() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: () =>
-      proposalService.rejectProposal(id, reason.trim() || 'Rejected by reviewer'),
+    mutationFn: () => proposalService.rejectProposal(id, reason.trim() || 'Rejected by reviewer'),
     onSuccess: () => {
       setReason('');
       queryClient.invalidateQueries({ queryKey: ['proposal', id] });
@@ -275,8 +278,7 @@ export function ProposalDetails() {
   });
 
   const requestChangesMutation = useMutation({
-    mutationFn: () =>
-      proposalService.requestChanges(id, reason.trim() || 'Changes requested'),
+    mutationFn: () => proposalService.requestChanges(id, reason.trim() || 'Changes requested'),
     onSuccess: () => {
       setReason('');
       queryClient.invalidateQueries({ queryKey: ['proposal', id] });
@@ -294,7 +296,9 @@ export function ProposalDetails() {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['proposal-presentation', id] });
       queryClient.invalidateQueries({ queryKey: ['proposal', id] });
-      addToast(`Generated presentation v${res?.presentation?.version || 1} (${res?.presentation?.slide_count || 12} slides).`);
+      addToast(
+        `Generated presentation v${res?.presentation?.version || 1} (${res?.presentation?.slide_count || 12} slides).`
+      );
     },
     onError: (err) => {
       addToast(err.message || 'Presentation generation failed', 'error');
@@ -413,7 +417,12 @@ export function ProposalDetails() {
   if (error || !proposal) {
     return (
       <div className="space-y-4">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/proposals')} className="gap-1.5 text-xs">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/proposals')}
+          className="gap-1.5 text-xs"
+        >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Proposals
         </Button>
@@ -476,7 +485,12 @@ export function ProposalDetails() {
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           {!isEditing ? (
-            <Button size="sm" variant="outline" onClick={handleStartEdit} className="gap-1.5 text-xs">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleStartEdit}
+              className="gap-1.5 text-xs"
+            >
               <Pencil className="h-3.5 w-3.5" />
               Edit Info
             </Button>
@@ -587,7 +601,8 @@ export function ProposalDetails() {
               Send Approved Proposal by Email
             </CardTitle>
             <CardDescription className="text-xs">
-              Dispatches this approved proposal summary and optional PPTX deck via configured SMTP or mock mode.
+              Dispatches this approved proposal summary and optional PPTX deck via configured SMTP
+              or mock mode.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -737,7 +752,8 @@ export function ProposalDetails() {
             <span className="text-slate-700 dark:text-slate-200">
               Recipient: <strong>{lastEmailResult.recipient}</strong>
             </span>
-            {(lastEmailResult.attachment_filenames?.length > 0 || lastEmailResult.attachment_filename) && (
+            {(lastEmailResult.attachment_filenames?.length > 0 ||
+              lastEmailResult.attachment_filename) && (
               <span className="text-slate-500">
                 • Attachments:{' '}
                 {lastEmailResult.attachment_filenames?.length > 0
@@ -805,7 +821,11 @@ export function ProposalDetails() {
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
-                  disabled={approveMutation.isPending || rejectMutation.isPending || requestChangesMutation.isPending}
+                  disabled={
+                    approveMutation.isPending ||
+                    rejectMutation.isPending ||
+                    requestChangesMutation.isPending
+                  }
                   onClick={() => approveMutation.mutate()}
                   className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
                 >
@@ -815,7 +835,11 @@ export function ProposalDetails() {
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={approveMutation.isPending || rejectMutation.isPending || requestChangesMutation.isPending}
+                  disabled={
+                    approveMutation.isPending ||
+                    rejectMutation.isPending ||
+                    requestChangesMutation.isPending
+                  }
                   onClick={() => requestChangesMutation.mutate()}
                   className="gap-1.5 text-xs"
                 >
@@ -825,7 +849,11 @@ export function ProposalDetails() {
                 <Button
                   size="sm"
                   variant="destructive"
-                  disabled={approveMutation.isPending || rejectMutation.isPending || requestChangesMutation.isPending}
+                  disabled={
+                    approveMutation.isPending ||
+                    rejectMutation.isPending ||
+                    requestChangesMutation.isPending
+                  }
                   onClick={() => rejectMutation.mutate()}
                   className="gap-1.5 text-xs"
                 >
@@ -851,8 +879,8 @@ export function ProposalDetails() {
                         h.action === 'approved'
                           ? 'success'
                           : h.action === 'changes_requested'
-                          ? 'warning'
-                          : 'destructive'
+                            ? 'warning'
+                            : 'destructive'
                       }
                       className="text-[10px] capitalize"
                     >
@@ -883,23 +911,32 @@ export function ProposalDetails() {
                 Edit Client &amp; Contact Information
               </CardTitle>
               <CardDescription className="text-xs">
-                Changes save to the proposal record and recalculate totals and ROI deterministically.
+                Changes save to the proposal record and recalculate totals and ROI
+                deterministically.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
               <div className="space-y-1.5">
-                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-company-name">
+                <label
+                  className="font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="prop-company-name"
+                >
                   Company Name *
                 </label>
                 <Input
                   id="prop-company-name"
                   value={formState.company_name}
-                  onChange={(e) => setFormState((prev) => ({ ...prev, company_name: e.target.value }))}
+                  onChange={(e) =>
+                    setFormState((prev) => ({ ...prev, company_name: e.target.value }))
+                  }
                   required
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-industry">
+                <label
+                  className="font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="prop-industry"
+                >
                   Industry
                 </label>
                 <Input
@@ -909,44 +946,64 @@ export function ProposalDetails() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-company-size">
+                <label
+                  className="font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="prop-company-size"
+                >
                   Company Size
                 </label>
                 <Input
                   id="prop-company-size"
                   value={formState.company_size}
-                  onChange={(e) => setFormState((prev) => ({ ...prev, company_size: e.target.value }))}
+                  onChange={(e) =>
+                    setFormState((prev) => ({ ...prev, company_size: e.target.value }))
+                  }
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-contact-name">
+                <label
+                  className="font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="prop-contact-name"
+                >
                   Contact Name
                 </label>
                 <Input
                   id="prop-contact-name"
                   value={formState.contact_name}
-                  onChange={(e) => setFormState((prev) => ({ ...prev, contact_name: e.target.value }))}
+                  onChange={(e) =>
+                    setFormState((prev) => ({ ...prev, contact_name: e.target.value }))
+                  }
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-contact-title">
+                <label
+                  className="font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="prop-contact-title"
+                >
                   Contact Role / Title
                 </label>
                 <Input
                   id="prop-contact-title"
                   value={formState.contact_title}
-                  onChange={(e) => setFormState((prev) => ({ ...prev, contact_title: e.target.value }))}
+                  onChange={(e) =>
+                    setFormState((prev) => ({ ...prev, contact_title: e.target.value }))
+                  }
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-contact-email">
+                <label
+                  className="font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="prop-contact-email"
+                >
                   Contact Email
                 </label>
                 <Input
                   id="prop-contact-email"
                   type="email"
                   value={formState.contact_email}
-                  onChange={(e) => setFormState((prev) => ({ ...prev, contact_email: e.target.value }))}
+                  onChange={(e) =>
+                    setFormState((prev) => ({ ...prev, contact_email: e.target.value }))
+                  }
                 />
               </div>
             </CardContent>
@@ -958,52 +1015,72 @@ export function ProposalDetails() {
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
               <div className="space-y-1.5">
-                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-exec-summary">
+                <label
+                  className="font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="prop-exec-summary"
+                >
                   Executive Summary
                 </label>
                 <textarea
                   id="prop-exec-summary"
                   rows={3}
                   value={formState.executive_summary}
-                  onChange={(e) => setFormState((prev) => ({ ...prev, executive_summary: e.target.value }))}
+                  onChange={(e) =>
+                    setFormState((prev) => ({ ...prev, executive_summary: e.target.value }))
+                  }
                   className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
                 />
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-customer-problem">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="prop-customer-problem"
+                  >
                     Customer Problem
                   </label>
                   <textarea
                     id="prop-customer-problem"
                     rows={3}
                     value={formState.customer_problem}
-                    onChange={(e) => setFormState((prev) => ({ ...prev, customer_problem: e.target.value }))}
+                    onChange={(e) =>
+                      setFormState((prev) => ({ ...prev, customer_problem: e.target.value }))
+                    }
                     className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-proposed-solution">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="prop-proposed-solution"
+                  >
                     Proposed Solution
                   </label>
                   <textarea
                     id="prop-proposed-solution"
                     rows={3}
                     value={formState.proposed_solution}
-                    onChange={(e) => setFormState((prev) => ({ ...prev, proposed_solution: e.target.value }))}
+                    onChange={(e) =>
+                      setFormState((prev) => ({ ...prev, proposed_solution: e.target.value }))
+                    }
                     className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
                   />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-benefits">
+                <label
+                  className="font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="prop-benefits"
+                >
                   Expected Benefits (one per line)
                 </label>
                 <textarea
                   id="prop-benefits"
                   rows={3}
                   value={formState.expected_benefits_text}
-                  onChange={(e) => setFormState((prev) => ({ ...prev, expected_benefits_text: e.target.value }))}
+                  onChange={(e) =>
+                    setFormState((prev) => ({ ...prev, expected_benefits_text: e.target.value }))
+                  }
                   className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
                 />
               </div>
@@ -1028,7 +1105,10 @@ export function ProposalDetails() {
                 onClick={() =>
                   setFormState((prev) => ({
                     ...prev,
-                    pricing: [...prev.pricing, { product_id: null, product_name: '', quantity: 1, unit_price: 0 }],
+                    pricing: [
+                      ...prev.pricing,
+                      { product_id: null, product_name: '', quantity: 1, unit_price: 0 },
+                    ],
                   }))
                 }
                 className="gap-1 text-xs"
@@ -1102,7 +1182,10 @@ export function ProposalDetails() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-current-cost">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="prop-current-cost"
+                  >
                     ROI Baseline Current Cost ($)
                   </label>
                   <Input
@@ -1110,11 +1193,16 @@ export function ProposalDetails() {
                     type="number"
                     min={1}
                     value={formState.current_cost}
-                    onChange={(e) => setFormState((prev) => ({ ...prev, current_cost: e.target.value }))}
+                    onChange={(e) =>
+                      setFormState((prev) => ({ ...prev, current_cost: e.target.value }))
+                    }
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-savings-pct">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="prop-savings-pct"
+                  >
                     Expected Savings (%)
                   </label>
                   <Input
@@ -1124,11 +1212,16 @@ export function ProposalDetails() {
                     max={100}
                     step="0.1"
                     value={formState.expected_savings_pct}
-                    onChange={(e) => setFormState((prev) => ({ ...prev, expected_savings_pct: e.target.value }))}
+                    onChange={(e) =>
+                      setFormState((prev) => ({ ...prev, expected_savings_pct: e.target.value }))
+                    }
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="prop-ongoing-cost">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="prop-ongoing-cost"
+                  >
                     Ongoing Annual Cost ($)
                   </label>
                   <Input
@@ -1136,7 +1229,9 @@ export function ProposalDetails() {
                     type="number"
                     min={0}
                     value={formState.ongoing_cost}
-                    onChange={(e) => setFormState((prev) => ({ ...prev, ongoing_cost: e.target.value }))}
+                    onChange={(e) =>
+                      setFormState((prev) => ({ ...prev, ongoing_cost: e.target.value }))
+                    }
                   />
                 </div>
               </div>
@@ -1158,7 +1253,11 @@ export function ProposalDetails() {
                     ...prev,
                     implementation_plan: [
                       ...prev.implementation_plan,
-                      { phase: `Phase ${prev.implementation_plan.length + 1}`, duration: '2 weeks', description: '' },
+                      {
+                        phase: `Phase ${prev.implementation_plan.length + 1}`,
+                        duration: '2 weeks',
+                        description: '',
+                      },
                     ],
                   }))
                 }
@@ -1251,224 +1350,245 @@ export function ProposalDetails() {
           </Card>
         </form>
       ) : (
-      <>
-      {/* Executive Summary & Solution */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-semibold">Executive Summary</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed space-y-3">
-            <p>{proposal.executive_summary || 'Not available'}</p>
-            <div>
-              <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1">
-                Customer Problem
-              </span>
-              <p>{proposal.customer_problem || 'Not available'}</p>
-            </div>
-            <div>
-              <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1">
-                Proposed Solution
-              </span>
-              <p>{proposal.proposed_solution || 'Not available'}</p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* ROI Section */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-              <TrendingUp className="h-4 w-4 text-emerald-500" />
-              Deterministic ROI
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
-                <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">ROI %</span>
-                <span className="text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5 block">
-                  {roi?.roi_percentage != null ? `${roi.roi_percentage}%` : 'Not available'}
-                </span>
-              </div>
-              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
-                <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">Annual Savings</span>
-                <span className="text-lg font-bold tabular-nums text-slate-900 dark:text-white mt-0.5 block">
-                  {roi?.annual_savings != null
-                    ? `$${roi.annual_savings.toLocaleString()}`
-                    : 'Not available'}
-                </span>
-              </div>
-              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
-                <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">Payback</span>
-                <span className="text-lg font-bold tabular-nums text-slate-900 dark:text-white mt-0.5 block">
-                  {roi?.payback_period_years != null
-                    ? `${(roi.payback_period_years * 12).toFixed(1)} mo`
-                    : 'Not available'}
-                </span>
-              </div>
-            </div>
-
-            {proposal.expected_benefits?.length > 0 && (
-              <div>
-                <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1.5">
-                  Expected Benefits
-                </span>
-                <ul className="space-y-1 text-slate-600 dark:text-slate-300">
-                  {proposal.expected_benefits.map((b, i) => (
-                    <li key={i}>• {b}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Pricing Table */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-            <DollarSign className="h-4 w-4 text-indigo-500" />
-            Catalog Pricing
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {pricing.length === 0 ? (
-            <p className="text-xs text-slate-500">Not available</p>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
-                    <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Product</th>
-                    <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Qty</th>
-                    <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Unit Price</th>
-                    <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap text-right">Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                  {pricing.map((item, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40 transition-colors">
-                      <td className="px-3.5 py-2.5 font-medium text-slate-900 dark:text-slate-100">
-                        {item.product_name || item.name || 'Not available'}
-                      </td>
-                      <td className="px-3.5 py-2.5 tabular-nums">{item.quantity ?? 'Not available'}</td>
-                      <td className="px-3.5 py-2.5 font-mono tabular-nums whitespace-nowrap">
-                        {item.unit_price != null ? `$${item.unit_price.toLocaleString()}` : 'Not available'}
-                      </td>
-                      <td className="px-3.5 py-2.5 font-mono font-semibold tabular-nums whitespace-nowrap text-right">
-                        {item.total_price != null ? `$${item.total_price.toLocaleString()}` : 'Not available'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Implementation Timeline & Evidence */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-              <Clock className="h-4 w-4 text-indigo-500" />
-              Implementation Timeline
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs space-y-2">
-            {timeline.length === 0 ? (
-              <p className="text-slate-500">Not available</p>
-            ) : (
-              timeline.map((step, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-lg border border-slate-200 dark:border-slate-800 p-3"
-                >
-                  <div className="font-semibold text-slate-900 dark:text-slate-100">
-                    {typeof step === 'string' ? step : step.phase || step.title || `Phase ${idx + 1}`}
-                  </div>
-                  {typeof step === 'object' && (step.duration || step.description) && (
-                    <p className="text-slate-500 mt-1">
-                      {[step.duration, step.description].filter(Boolean).join(' — ')}
-                    </p>
-                  )}
+        <>
+          {/* Executive Summary & Solution */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold">Executive Summary</CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed space-y-3">
+                <p>{proposal.executive_summary || 'Not available'}</p>
+                <div>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1">
+                    Customer Problem
+                  </span>
+                  <p>{proposal.customer_problem || 'Not available'}</p>
                 </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+                <div>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1">
+                    Proposed Solution
+                  </span>
+                  <p>{proposal.proposed_solution || 'Not available'}</p>
+                </div>
+              </CardContent>
+            </Card>
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-              <FileText className="h-4 w-4 text-sky-500" />
-              Evidence Citations ({evidence.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs space-y-2">
-            {evidence.length === 0 ? (
-              <p className="text-slate-500">No evidence citations recorded.</p>
-            ) : (
-              evidence.map((ev, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-1"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-900 dark:text-slate-100">
-                      {ev.title || ev.source || 'Source'}
+            {/* ROI Section */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+                  <TrendingUp className="h-4 w-4 text-emerald-500" />
+                  Deterministic ROI
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">
+                      ROI %
                     </span>
-                    {ev.relevance_score != null && (
-                      <Badge variant="outline" className="text-[10px]">
-                        {Math.round(ev.relevance_score * 100)}%
-                      </Badge>
-                    )}
+                    <span className="text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+                      {roi?.roi_percentage != null ? `${roi.roi_percentage}%` : 'Not available'}
+                    </span>
                   </div>
-                  <p className="text-slate-600 dark:text-slate-400">{ev.content}</p>
+                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">
+                      Annual Savings
+                    </span>
+                    <span className="text-lg font-bold tabular-nums text-slate-900 dark:text-white mt-0.5 block">
+                      {roi?.annual_savings != null
+                        ? `$${roi.annual_savings.toLocaleString()}`
+                        : 'Not available'}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">
+                      Payback
+                    </span>
+                    <span className="text-lg font-bold tabular-nums text-slate-900 dark:text-white mt-0.5 block">
+                      {roi?.payback_period_years != null
+                        ? `${(roi.payback_period_years * 12).toFixed(1)} mo`
+                        : 'Not available'}
+                    </span>
+                  </div>
                 </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </div>
 
-      {/* Assumptions & Risks */}
-      {(proposal.assumptions?.length > 0 || proposal.risks?.length > 0) && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-semibold">Assumptions</CardTitle>
-            </CardHeader>
-            <CardContent className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              <ul className="space-y-1.5">
-                {(proposal.assumptions || []).map((a, i) => (
-                  <li key={i}>• {a}</li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
+                {proposal.expected_benefits?.length > 0 && (
+                  <div>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1.5">
+                      Expected Benefits
+                    </span>
+                    <ul className="space-y-1 text-slate-600 dark:text-slate-300">
+                      {proposal.expected_benefits.map((b, i) => (
+                        <li key={i}>• {b}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
 
+          {/* Pricing Table */}
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-                <AlertTriangle className="h-4 w-4 text-amber-500" />
-                Risks
+                <DollarSign className="h-4 w-4 text-indigo-500" />
+                Catalog Pricing
               </CardTitle>
             </CardHeader>
-            <CardContent className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              <ul className="space-y-1.5">
-                {(proposal.risks || []).map((r, i) => (
-                  <li key={i}>• {r}</li>
-                ))}
-              </ul>
+            <CardContent>
+              {pricing.length === 0 ? (
+                <p className="text-xs text-slate-500">Not available</p>
+              ) : (
+                <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+                        <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Product</th>
+                        <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Qty</th>
+                        <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">
+                          Unit Price
+                        </th>
+                        <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap text-right">
+                          Total
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                      {pricing.map((item, idx) => (
+                        <tr
+                          key={idx}
+                          className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40 transition-colors"
+                        >
+                          <td className="px-3.5 py-2.5 font-medium text-slate-900 dark:text-slate-100">
+                            {item.product_name || item.name || 'Not available'}
+                          </td>
+                          <td className="px-3.5 py-2.5 tabular-nums">
+                            {item.quantity ?? 'Not available'}
+                          </td>
+                          <td className="px-3.5 py-2.5 font-mono tabular-nums whitespace-nowrap">
+                            {item.unit_price != null
+                              ? `$${item.unit_price.toLocaleString()}`
+                              : 'Not available'}
+                          </td>
+                          <td className="px-3.5 py-2.5 font-mono font-semibold tabular-nums whitespace-nowrap text-right">
+                            {item.total_price != null
+                              ? `$${item.total_price.toLocaleString()}`
+                              : 'Not available'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </CardContent>
           </Card>
-        </div>
-      )}
-      </>
+
+          {/* Implementation Timeline & Evidence */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+                  <Clock className="h-4 w-4 text-indigo-500" />
+                  Implementation Timeline
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs space-y-2">
+                {timeline.length === 0 ? (
+                  <p className="text-slate-500">Not available</p>
+                ) : (
+                  timeline.map((step, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-lg border border-slate-200 dark:border-slate-800 p-3"
+                    >
+                      <div className="font-semibold text-slate-900 dark:text-slate-100">
+                        {typeof step === 'string'
+                          ? step
+                          : step.phase || step.title || `Phase ${idx + 1}`}
+                      </div>
+                      {typeof step === 'object' && (step.duration || step.description) && (
+                        <p className="text-slate-500 mt-1">
+                          {[step.duration, step.description].filter(Boolean).join(' — ')}
+                        </p>
+                      )}
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+                  <FileText className="h-4 w-4 text-sky-500" />
+                  Evidence Citations ({evidence.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs space-y-2">
+                {evidence.length === 0 ? (
+                  <p className="text-slate-500">No evidence citations recorded.</p>
+                ) : (
+                  evidence.map((ev, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-1"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">
+                          {ev.title || ev.source || 'Source'}
+                        </span>
+                        {ev.relevance_score != null && (
+                          <Badge variant="outline" className="text-[10px]">
+                            {Math.round(ev.relevance_score * 100)}%
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-400">{ev.content}</p>
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Assumptions & Risks */}
+          {(proposal.assumptions?.length > 0 || proposal.risks?.length > 0) && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-semibold">Assumptions</CardTitle>
+                </CardHeader>
+                <CardContent className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <ul className="space-y-1.5">
+                    {(proposal.assumptions || []).map((a, i) => (
+                      <li key={i}>• {a}</li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+                    <AlertTriangle className="h-4 w-4 text-amber-500" />
+                    Risks
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <ul className="space-y-1.5">
+                    {(proposal.risks || []).map((r, i) => (
+                      <li key={i}>• {r}</li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

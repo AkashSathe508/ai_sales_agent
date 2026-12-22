@@ -1,10 +1,11 @@
 """
 Unit tests for Presentation Tool, MCP Gateway, and MCP Allowlist Security.
 """
+
 import pytest
 
 from app.exceptions import MCPNotAllowedError, MCPValidationError
-from app.mcp.adapters.presentation_adapter import LocalPresentationAdapter, MockPresentationAdapter
+from app.mcp.adapters.presentation_adapter import MockPresentationAdapter
 from app.mcp.gateway import MCPGateway
 from app.mcp.security import MCPSecurityValidator
 from app.schemas import (

@@ -171,7 +171,9 @@ const AppBackgroundComponent = ({
       </div>
 
       <div className="app-bg-layer app-bg-noise" />
-      {effectiveGrid && <div data-testid="app-background-grid" className="app-bg-layer app-bg-grid" />}
+      {effectiveGrid && (
+        <div data-testid="app-background-grid" className="app-bg-layer app-bg-grid" />
+      )}
     </div>
   );
 };

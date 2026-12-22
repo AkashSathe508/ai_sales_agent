@@ -1,4 +1,5 @@
 """Observability package."""
+
 from app.observability.logging import get_logger, set_log_context, setup_logging
 from app.observability.correlation import (
     initialize_request_context,

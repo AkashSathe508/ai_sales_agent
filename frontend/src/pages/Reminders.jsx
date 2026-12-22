@@ -294,8 +294,8 @@ export function Reminders() {
                           r.priority === 'HIGH'
                             ? 'destructive'
                             : r.priority === 'LOW'
-                            ? 'secondary'
-                            : 'warning'
+                              ? 'secondary'
+                              : 'warning'
                         }
                         className="text-[10px]"
                       >
@@ -311,10 +311,10 @@ export function Reminders() {
                           r.status === 'DONE' || r.status === 'SENT'
                             ? 'success'
                             : r.status === 'FAILED'
-                            ? 'destructive'
-                            : r.status === 'SNOOZED'
-                            ? 'warning'
-                            : 'default'
+                              ? 'destructive'
+                              : r.status === 'SNOOZED'
+                                ? 'warning'
+                                : 'default'
                         }
                         className="text-[10px]"
                       >

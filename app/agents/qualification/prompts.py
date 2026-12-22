@@ -4,6 +4,7 @@ Qualification Agent prompts.
 Prompts enforce strict grounding: no hallucination, no invented CRM facts,
 and explicit missing information capture.
 """
+
 from __future__ import annotations
 
 QUALIFICATION_SYSTEM_PROMPT = """You are a senior B2B Sales Qualification Specialist AI Agent.

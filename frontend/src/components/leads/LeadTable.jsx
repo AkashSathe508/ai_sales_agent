@@ -1,9 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Sparkles,
-  ChevronRight,
-  Trash2,
-} from 'lucide-react';
+import { Sparkles, ChevronRight, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -81,9 +77,7 @@ export function LeadTable({
               <td className="p-3.5 font-semibold text-slate-900 dark:text-slate-100">
                 {lead.company}
               </td>
-              <td className="p-3.5 text-slate-600 dark:text-slate-400">
-                {lead.industry}
-              </td>
+              <td className="p-3.5 text-slate-600 dark:text-slate-400">{lead.industry}</td>
               <td className="p-3.5 font-medium tabular-nums whitespace-nowrap text-slate-800 dark:text-slate-200">
                 {lead.budget}
               </td>
@@ -100,8 +94,8 @@ export function LeadTable({
                       lead.score >= 70
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : lead.score >= 50
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : 'text-slate-500'
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : 'text-slate-500'
                     }
                   >
                     {lead.score}
@@ -123,7 +117,10 @@ export function LeadTable({
                 {lead.rep}
               </td>
               <td className="p-3.5 text-right">
-                <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+                <div
+                  className="flex items-center justify-end gap-1.5"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <Button
                     variant="ghost"
                     size="xs"
@@ -142,8 +139,9 @@ export function LeadTable({
                   >
                     Details <ChevronRight className="h-3 w-3" />
                   </Button>
-                  {canDelete && onDeleteLead && (
-                    confirmDeleteId === lead.id ? (
+                  {canDelete &&
+                    onDeleteLead &&
+                    (confirmDeleteId === lead.id ? (
                       <div className="flex items-center gap-1">
                         <Button
                           variant="destructive"
@@ -178,8 +176,7 @@ export function LeadTable({
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
-                    )
-                  )}
+                    ))}
                 </div>
               </td>
             </tr>

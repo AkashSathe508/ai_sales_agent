@@ -1,8 +1,8 @@
 """Deterministic 12-slide 16:9 PowerPoint deck builder routed through MCPGateway."""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any
 
 from app.config.settings import get_settings
 from app.mcp.gateway import MCPGateway
@@ -45,7 +45,9 @@ async def build_proposal_deck(
         },
         agent_name="proposal",
     )
-    await _add_notes(0, f"Open the executive briefing for {company}. Highlight {proposal.executive_summary}")
+    await _add_notes(
+        0, f"Open the executive briefing for {company}. Highlight {proposal.executive_summary}"
+    )
 
     # 2. Agenda
     agenda_items = [
@@ -62,7 +64,9 @@ async def build_proposal_deck(
         {"presentation_id": pres_id, "title": "Agenda", "content": agenda_items},
         agent_name="proposal",
     )
-    await _add_notes(res["slide_index"], "Walk through today's discussion agenda and decision milestones.")
+    await _add_notes(
+        res["slide_index"], "Walk through today's discussion agenda and decision milestones."
+    )
 
     # 3. Customer Snapshot & Challenges
     pain_points = proposal.customer_information.get("pain_points") or [proposal.customer_problem]
@@ -87,7 +91,10 @@ async def build_proposal_deck(
         },
         agent_name="proposal",
     )
-    await _add_notes(res["slide_index"], f"Confirm verified CRM pain points for {company} before presenting the solution.")
+    await _add_notes(
+        res["slide_index"],
+        f"Confirm verified CRM pain points for {company} before presenting the solution.",
+    )
 
     # 4. Why Now / Business Impact
     why_now = [proposal.customer_problem] + proposal.expected_benefits[:4]
@@ -101,7 +108,9 @@ async def build_proposal_deck(
         },
         agent_name="proposal",
     )
-    await _add_notes(res["slide_index"], "Connect operational reporting delays to executive pipeline visibility.")
+    await _add_notes(
+        res["slide_index"], "Connect operational reporting delays to executive pipeline visibility."
+    )
 
     # 5. Proposed Solution & Components
     comp_lines = [proposal.proposed_solution] + [
@@ -117,7 +126,9 @@ async def build_proposal_deck(
         },
         agent_name="proposal",
     )
-    await _add_notes(res["slide_index"], "Present the modular solution components mapped to catalog SKUs.")
+    await _add_notes(
+        res["slide_index"], "Present the modular solution components mapped to catalog SKUs."
+    )
 
     # 6. How It Works (Architecture Diagram)
     arch_steps = [
@@ -137,7 +148,10 @@ async def build_proposal_deck(
         },
         agent_name="proposal",
     )
-    await _add_notes(res["slide_index"], "Explain how deterministic tools isolate pricing and ROI from LLM prose.")
+    await _add_notes(
+        res["slide_index"],
+        "Explain how deterministic tools isolate pricing and ROI from LLM prose.",
+    )
 
     # 7. Pricing Table (Native Table)
     pricing_rows: list[list[str]] = []
@@ -229,7 +243,9 @@ async def build_proposal_deck(
         },
         agent_name="proposal",
     )
-    await _add_notes(res["slide_index"], "Review deterministic ROI metrics and cumulative cost vs. savings.")
+    await _add_notes(
+        res["slide_index"], "Review deterministic ROI metrics and cumulative cost vs. savings."
+    )
 
     # 9. Implementation Roadmap
     roadmap_lines = [
@@ -246,7 +262,10 @@ async def build_proposal_deck(
         },
         agent_name="proposal",
     )
-    await _add_notes(res["slide_index"], "Outline week-by-week implementation milestones and client prerequisites.")
+    await _add_notes(
+        res["slide_index"],
+        "Outline week-by-week implementation milestones and client prerequisites.",
+    )
 
     # 10. Case Study (from company folder / RAG evidence)
     if proposal.evidence:
@@ -282,7 +301,10 @@ async def build_proposal_deck(
         },
         agent_name="proposal",
     )
-    await _add_notes(res["slide_index"], "Align early on implementation assumptions and security review timelines.")
+    await _add_notes(
+        res["slide_index"],
+        "Align early on implementation assumptions and security review timelines.",
+    )
 
     # 12. Next Steps & Sources
     sources = [f"Source: {ev.source} ({ev.title})" for ev in proposal.evidence[:4]]
@@ -320,4 +342,3 @@ async def build_proposal_deck(
         slide_count=export_res.get("slide_count", len(slide_titles)),
     )
     return result, slide_titles
-

@@ -55,12 +55,16 @@ export function EvidenceSourcesViewer({ evidence = [] }) {
                   </div>
 
                   <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed line-clamp-3 bg-white dark:bg-slate-950/80 px-2.5 py-2 rounded border border-slate-100 border-l-2 border-l-indigo-400/70 dark:border-slate-800/80 dark:border-l-indigo-500/70">
-                    "{item.text || item.content || item.excerpt || 'Excerpt grounding output facts.'}"
+                    "
+                    {item.text || item.content || item.excerpt || 'Excerpt grounding output facts.'}
+                    "
                   </p>
                 </div>
 
                 <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 dark:border-slate-800/60 text-[10px] text-slate-400 font-mono">
-                  <span className="truncate">File: {item.file || item.source_file || 'knowledge_base.md'}</span>
+                  <span className="truncate">
+                    File: {item.file || item.source_file || 'knowledge_base.md'}
+                  </span>
                   {item.chunk_id && <span>ID: {item.chunk_id}</span>}
                 </div>
               </div>

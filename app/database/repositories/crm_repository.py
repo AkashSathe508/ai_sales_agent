@@ -5,12 +5,12 @@ Defines the contract for CRM data access. The PostgreSQL implementation
 and future Salesforce/HubSpot adapters both implement this interface.
 Agents NEVER see this interface directly — only CRMService does.
 """
+
 from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
 from app.schemas import (
-    CRMData,
     CustomerData,
     DealData,
     InteractionData,
@@ -26,9 +26,7 @@ class CRMRepositoryProtocol(Protocol):
         """Retrieve a lead by ID."""
         ...
 
-    async def get_customer(
-        self, customer_id: str, organization_id: str
-    ) -> CustomerData | None:
+    async def get_customer(self, customer_id: str, organization_id: str) -> CustomerData | None:
         """Retrieve a customer by ID."""
         ...
 

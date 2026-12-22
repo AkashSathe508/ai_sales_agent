@@ -27,8 +27,7 @@ export function ThemeProvider({
 }) {
   const [theme, setTheme] = useState(() => {
     try {
-      const stored =
-        localStorage.getItem(storageKey) || localStorage.getItem('nexus-theme');
+      const stored = localStorage.getItem(storageKey) || localStorage.getItem('nexus-theme');
       if (stored && ['light', 'dark', 'system'].includes(stored)) return stored;
     } catch {
       // Storage unavailable

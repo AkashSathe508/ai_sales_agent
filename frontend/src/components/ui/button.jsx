@@ -21,10 +21,8 @@ const buttonVariants = cva(
           'bg-[var(--color-danger)] text-[var(--text-inverse)] shadow-glass-sm hover:brightness-110 border border-[var(--glass-border)]',
         danger:
           'bg-[var(--color-danger)] text-[var(--text-inverse)] shadow-glass-sm hover:brightness-110 border border-[var(--glass-border)]',
-        outline:
-          'glass-2 text-[var(--text-primary)] hover:bg-[var(--glass-bg-3)]',
-        secondary:
-          'glass-1 text-[var(--text-primary)] hover:bg-[var(--glass-bg-2)]',
+        outline: 'glass-2 text-[var(--text-primary)] hover:bg-[var(--glass-bg-3)]',
+        secondary: 'glass-1 text-[var(--text-primary)] hover:bg-[var(--glass-bg-2)]',
         ghost:
           'text-[var(--text-secondary)] hover:bg-[var(--brand-soft)] hover:text-[var(--text-primary)]',
         link: 'text-[var(--brand-primary)] underline-offset-4 hover:underline',
@@ -48,7 +46,10 @@ const buttonVariants = cva(
 );
 
 const Button = React.forwardRef(
-  ({ className, variant, size, loading = false, disabled, children, type = 'button', ...props }, ref) => {
+  (
+    { className, variant, size, loading = false, disabled, children, type = 'button', ...props },
+    ref
+  ) => {
     return (
       <button
         ref={ref}

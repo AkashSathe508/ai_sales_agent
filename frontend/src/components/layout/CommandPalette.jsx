@@ -158,7 +158,9 @@ export function CommandPalette({ open, onClose }) {
                     <span className="flex items-center gap-2.5 min-w-0">
                       <FileCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
                       <span className="truncate font-medium">{prop.company_name}</span>
-                      <span className="text-[11px] font-mono text-slate-400">{prop.proposal_id}</span>
+                      <span className="text-[11px] font-mono text-slate-400">
+                        {prop.proposal_id}
+                      </span>
                     </span>
                     <span className="text-[10px] text-slate-400 shrink-0">{prop.status}</span>
                   </button>
@@ -194,9 +196,7 @@ export function CommandPalette({ open, onClose }) {
             </div>
           )}
 
-          {loading && (
-            <p className="px-2 py-2 text-xs text-slate-400">Searching workspace...</p>
-          )}
+          {loading && <p className="px-2 py-2 text-xs text-slate-400">Searching workspace...</p>}
           {!loading &&
             matchingPages.length === 0 &&
             results.leads.length === 0 &&

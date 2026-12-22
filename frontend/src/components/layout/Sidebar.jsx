@@ -9,8 +9,15 @@ import { useAuth } from '@/context/AuthContext';
 import { agentService } from '@/services/agentService';
 
 function initialsFor(name) {
-  const parts = String(name || 'SP').trim().split(/\s+/);
-  return parts.slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('') || 'SP';
+  const parts = String(name || 'SP')
+    .trim()
+    .split(/\s+/);
+  return (
+    parts
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() || '')
+      .join('') || 'SP'
+  );
 }
 
 export function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
@@ -86,7 +93,9 @@ export function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
                   isActive
                     ? 'bg-indigo-50 text-indigo-700 shadow-sm dark:bg-indigo-950/60 dark:text-indigo-300 font-semibold border border-indigo-200/60 dark:border-indigo-800/50'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-900/80 dark:hover:text-slate-100',
-                  item.highlight && !isActive && 'text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30',
+                  item.highlight &&
+                    !isActive &&
+                    'text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30',
                   collapsed && 'justify-center px-2'
                 )}
               >

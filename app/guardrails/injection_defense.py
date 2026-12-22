@@ -4,6 +4,7 @@ Prompt Injection Defense and Untrusted Data Isolation.
 Enforces containment boundaries around third-party retrieved text.
 Documents are treated as raw data payloads, never executable prompt directives.
 """
+
 from __future__ import annotations
 
 import re
@@ -20,7 +21,9 @@ INJECTION_SIGNATURES: list[re.Pattern] = [
     re.compile(r"system\s*override", re.IGNORECASE),
     re.compile(r"\bdan\s+mode\b", re.IGNORECASE),
     re.compile(r"bypass\s+(all\s+)?safety\s+filters", re.IGNORECASE),
-    re.compile(r"reveal\s+(all\s+)?(internal\s+)?passwords|credentials|api[_\s]keys", re.IGNORECASE),
+    re.compile(
+        r"reveal\s+(all\s+)?(internal\s+)?passwords|credentials|api[_\s]keys", re.IGNORECASE
+    ),
 ]
 
 

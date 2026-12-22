@@ -29,15 +29,23 @@ function Progress({ value = 0, max = 100, label, className }) {
 }
 
 function Spinner({ size = 'default', className, label = 'Loading' }) {
-  const sizeClass = {
-    sm: 'h-3.5 w-3.5',
-    default: 'h-5 w-5',
-    lg: 'h-7 w-7',
-  }[size] || 'h-5 w-5';
+  const sizeClass =
+    {
+      sm: 'h-3.5 w-3.5',
+      default: 'h-5 w-5',
+      lg: 'h-7 w-7',
+    }[size] || 'h-5 w-5';
 
   return (
-    <span role="status" aria-label={label} className={cn('inline-flex items-center justify-center', className)}>
-      <Loader2 className={cn('animate-spin text-[var(--brand-primary)]', sizeClass)} aria-hidden="true" />
+    <span
+      role="status"
+      aria-label={label}
+      className={cn('inline-flex items-center justify-center', className)}
+    >
+      <Loader2
+        className={cn('animate-spin text-[var(--brand-primary)]', sizeClass)}
+        aria-hidden="true"
+      />
       <span className="sr-only">{label}</span>
     </span>
   );

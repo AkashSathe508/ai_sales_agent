@@ -91,7 +91,10 @@ describe('Phase 1 Design System & Liquid Glass Primitives', () => {
   });
 
   it('defines centralized tokens, fallbacks, and meets WCAG AA contrast in light & dark modes', () => {
-    const tokensCss = fs.readFileSync(path.resolve(__dirname, '../../../styles/tokens.css'), 'utf8');
+    const tokensCss = fs.readFileSync(
+      path.resolve(__dirname, '../../../styles/tokens.css'),
+      'utf8'
+    );
     const glassCss = fs.readFileSync(path.resolve(__dirname, '../../../styles/glass.css'), 'utf8');
 
     expect(tokensCss).toContain('--glass-bg-1');

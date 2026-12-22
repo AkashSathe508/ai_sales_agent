@@ -1,6 +1,7 @@
 """
 Sales Agent Graph factory with singleton engine reuse.
 """
+
 from __future__ import annotations
 
 from langgraph.graph.state import CompiledStateGraph

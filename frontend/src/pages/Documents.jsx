@@ -69,12 +69,9 @@ export function Documents() {
     },
   });
 
-  const folders = data?.folders || [];
+  const folders = useMemo(() => data?.folders || [], [data?.folders]);
 
-  const allDocuments = useMemo(
-    () => folders.flatMap((f) => f.documents || []),
-    [folders]
-  );
+  const allDocuments = useMemo(() => folders.flatMap((f) => f.documents || []), [folders]);
 
   const visibleDocuments = useMemo(() => {
     const base =
@@ -94,7 +91,8 @@ export function Documents() {
       })
       .sort((a, b) => {
         if (sortBy === 'size') return (b.size_bytes || 0) - (a.size_bytes || 0);
-        if (sortBy === 'date') return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+        if (sortBy === 'date')
+          return String(b.created_at || '').localeCompare(String(a.created_at || ''));
         return a.filename.localeCompare(b.filename);
       });
   }, [allDocuments, folders, selectedFolderId, searchTerm, typeFilter, statusFilter, sortBy]);
@@ -224,10 +222,9 @@ export function Documents() {
     if (files.length === 0) return;
 
     const targetName = uploadNewFolderName.trim();
-    const targetId =
-      targetName
-        ? undefined
-        : uploadFolderTarget || (selectedFolderId !== 'all' ? selectedFolderId : undefined);
+    const targetId = targetName
+      ? undefined
+      : uploadFolderTarget || (selectedFolderId !== 'all' ? selectedFolderId : undefined);
 
     uploadMut.mutate({
       files,
@@ -237,9 +234,25 @@ export function Documents() {
   };
 
   const statusBadge = (status) => {
-    if (status === 'indexed') return <Badge variant="success" className="text-[10px] gap-1"><CheckCircle2 className="h-3 w-3" />Indexed</Badge>;
-    if (status === 'failed') return <Badge variant="destructive" className="text-[10px]">Failed</Badge>;
-    return <Badge variant="warning" className="text-[10px] gap-1"><Clock className="h-3 w-3 animate-spin" />{status}</Badge>;
+    if (status === 'indexed')
+      return (
+        <Badge variant="success" className="text-[10px] gap-1">
+          <CheckCircle2 className="h-3 w-3" />
+          Indexed
+        </Badge>
+      );
+    if (status === 'failed')
+      return (
+        <Badge variant="destructive" className="text-[10px]">
+          Failed
+        </Badge>
+      );
+    return (
+      <Badge variant="warning" className="text-[10px] gap-1">
+        <Clock className="h-3 w-3 animate-spin" />
+        {status}
+      </Badge>
+    );
   };
 
   return (
@@ -252,7 +265,8 @@ export function Documents() {
             Knowledge Base
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Organize company-specific case studies, pricing guides, and technical docs into folders for targeted RAG retrieval.
+            Organize company-specific case studies, pricing guides, and technical docs into folders
+            for targeted RAG retrieval.
           </p>
         </div>
 
@@ -322,7 +336,9 @@ export function Documents() {
           <div className="flex items-center gap-2.5 text-slate-600 dark:text-slate-300">
             <Upload className="h-4 w-4 text-indigo-500 shrink-0" />
             <span>
-              Drag &amp; drop <span className="font-medium">.md, .txt, .pdf, .docx, .csv, .json</span> files here (max 10 MB)
+              Drag &amp; drop{' '}
+              <span className="font-medium">.md, .txt, .pdf, .docx, .csv, .json</span> files here
+              (max 10 MB)
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -333,7 +349,9 @@ export function Documents() {
               onChange={(e) => setUploadFolderTarget(e.target.value)}
               className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 shadow-sm transition-colors focus-visible:outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/25 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:focus-visible:border-indigo-400"
             >
-              <option value="">{selectedFolderId !== 'all' ? 'Current folder' : 'General (default)'}</option>
+              <option value="">
+                {selectedFolderId !== 'all' ? 'Current folder' : 'General (default)'}
+              </option>
               {folders.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name}
@@ -446,8 +464,8 @@ export function Documents() {
                       isDragTarget
                         ? 'ring-2 ring-indigo-500 bg-indigo-50 dark:bg-indigo-950'
                         : active
-                        ? 'bg-indigo-50 text-indigo-700 font-semibold dark:bg-indigo-950/60 dark:text-indigo-300'
-                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900'
+                          ? 'bg-indigo-50 text-indigo-700 font-semibold dark:bg-indigo-950/60 dark:text-indigo-300'
+                          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900'
                     }`}
                   >
                     {renamingFolderId === folder.id ? (
@@ -654,7 +672,9 @@ export function Documents() {
                               <Button
                                 size="xs"
                                 variant="ghost"
-                                onClick={() => documentService.downloadDocument(doc.id, doc.filename)}
+                                onClick={() =>
+                                  documentService.downloadDocument(doc.id, doc.filename)
+                                }
                                 title="Download"
                               >
                                 <Download className="h-3.5 w-3.5" />

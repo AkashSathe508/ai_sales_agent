@@ -4,9 +4,9 @@ Output Guardrails.
 Validates that agent outputs conform strictly to Pydantic schemas,
 contain no empty critical fields, and contain no leaked prompt directives.
 """
+
 from __future__ import annotations
 
-from typing import Any
 
 from pydantic import BaseModel
 
@@ -20,7 +20,9 @@ class OutputGuardrails:
     """Enforces completeness and safety on agent output data models."""
 
     @staticmethod
-    def validate_schema(data_model: BaseModel, required_fields: list[str] | None = None) -> BaseModel:
+    def validate_schema(
+        data_model: BaseModel, required_fields: list[str] | None = None
+    ) -> BaseModel:
         """
         Verify that Pydantic object is valid and specified required fields are not empty.
 

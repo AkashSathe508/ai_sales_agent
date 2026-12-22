@@ -1,4 +1,5 @@
 """Password hashing, JWT access tokens, and refresh token utilities."""
+
 from __future__ import annotations
 
 import hashlib

@@ -1,4 +1,5 @@
 """Business service for proposal updates, presentations, DOCX/PDF generation, and email dispatch."""
+
 from __future__ import annotations
 
 import asyncio
@@ -82,7 +83,9 @@ def format_document_result(result: Any) -> dict[str, Any]:
     data = result.model_dump(mode="json")
     pid = result.proposal_id
     ver = result.version
-    data["docx_download_url"] = f"/api/v1/proposals/{pid}/document/download?format=docx&version={ver}"
+    data["docx_download_url"] = (
+        f"/api/v1/proposals/{pid}/document/download?format=docx&version={ver}"
+    )
     data["pdf_download_url"] = f"/api/v1/proposals/{pid}/document/download?format=pdf&version={ver}"
     return data
 
@@ -103,7 +106,9 @@ async def generate_and_record_presentation(
     existing_versions = store.list_presentations(proposal_id, current_user.organization_id)
     next_version = (existing_versions[0]["version"] + 1) if existing_versions else 1
     proposal = Proposal.model_validate(proposal_data)
-    result = await _presentation_tool(current_user.organization_id).create_presentation_from_proposal(
+    result = await _presentation_tool(
+        current_user.organization_id
+    ).create_presentation_from_proposal(
         proposal,
         prepared_by=current_user.full_name,
         version=next_version,
@@ -155,7 +160,9 @@ async def generate_proposal_documents_from_payload(
             },
         ) from exc
 
-    write_doc_tenant_meta(gen_result.docx_path, current_user.organization_id, gen_result.proposal_id)
+    write_doc_tenant_meta(
+        gen_result.docx_path, current_user.organization_id, gen_result.proposal_id
+    )
     return format_document_result(gen_result)
 
 
@@ -168,7 +175,10 @@ async def generate_stored_proposal_documents(
     proposal_data = store.get_proposal(proposal_id, current_user.organization_id)
     if not proposal_data:
         raise HTTPException(status_code=404, detail="Proposal not found")
-    if get_settings().app.approval_required and str(proposal_data.get("status", "")).lower() != "approved":
+    if (
+        get_settings().app.approval_required
+        and str(proposal_data.get("status", "")).lower() != "approved"
+    ):
         raise HTTPException(
             status_code=409,
             detail="Proposal must be approved before generating DOCX/PDF documents",
@@ -190,7 +200,10 @@ async def generate_stored_proposal_documents(
     except DocumentValidationError as exc:
         raise HTTPException(
             status_code=422,
-            detail={"message": "Stored proposal missing mandatory document fields", "errors": exc.errors},
+            detail={
+                "message": "Stored proposal missing mandatory document fields",
+                "errors": exc.errors,
+            },
         ) from exc
     except DocumentQAFailedError as exc:
         raise HTTPException(
@@ -202,7 +215,9 @@ async def generate_stored_proposal_documents(
             },
         ) from exc
 
-    write_doc_tenant_meta(gen_result.docx_path, current_user.organization_id, gen_result.proposal_id)
+    write_doc_tenant_meta(
+        gen_result.docx_path, current_user.organization_id, gen_result.proposal_id
+    )
     return format_document_result(gen_result)
 
 
@@ -226,7 +241,10 @@ def resolve_proposal_document_download(
         raise HTTPException(status_code=404, detail=f"Generated {fmt.upper()} document not found")
 
     if proposal is not None:
-        if get_settings().app.approval_required and str(proposal.get("status", "")).lower() != "approved":
+        if (
+            get_settings().app.approval_required
+            and str(proposal.get("status", "")).lower() != "approved"
+        ):
             raise HTTPException(status_code=404, detail="Approved proposal document not found")
     elif not verify_doc_tenant_meta(path, current_user.organization_id):
         raise HTTPException(status_code=404, detail="Proposal document not found")
@@ -273,7 +291,8 @@ async def dispatch_proposal_email(
 
     async with _EMAIL_INFLIGHT_LOCK:
         expired = [
-            k for k, ts in _EMAIL_RECENT_IDEMPOTENCY.items()
+            k
+            for k, ts in _EMAIL_RECENT_IDEMPOTENCY.items()
             if now_mono - ts > _EMAIL_IDEMPOTENCY_TTL_SECONDS
         ]
         for k in expired:
@@ -401,8 +420,10 @@ async def dispatch_proposal_email(
                 extra_attachments.append((docx_doc, outputs_root))
 
         subject_arg = subject
-        if isinstance(subject_arg, str) and not subject_arg.strip() and not any(
-            ch in subject_arg for ch in ("\r", "\n", "\x00")
+        if (
+            isinstance(subject_arg, str)
+            and not subject_arg.strip()
+            and not any(ch in subject_arg for ch in ("\r", "\n", "\x00"))
         ):
             subject_arg = None
 
@@ -426,7 +447,9 @@ async def dispatch_proposal_email(
 
         if idem_key:
             async with _EMAIL_INFLIGHT_LOCK:
-                _EMAIL_RECENT_IDEMPOTENCY[(organization_id, proposal_id, idem_key)] = time.monotonic()
+                _EMAIL_RECENT_IDEMPOTENCY[(organization_id, proposal_id, idem_key)] = (
+                    time.monotonic()
+                )
 
         audit_logged = True
         audit_warning: str | None = None
@@ -444,9 +467,7 @@ async def dispatch_proposal_email(
             )
         except Exception as audit_exc:
             audit_logged = False
-            audit_warning = (
-                "Email dispatch completed, but activity audit logging failed; do not resend automatically."
-            )
+            audit_warning = "Email dispatch completed, but activity audit logging failed; do not resend automatically."
             logger.exception(
                 "Email audit logging failed after dispatch",
                 proposal_id=proposal_id,

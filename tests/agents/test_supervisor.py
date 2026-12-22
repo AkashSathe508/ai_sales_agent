@@ -1,6 +1,7 @@
 """
 Unit tests for Supervisor Agent routing.
 """
+
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 

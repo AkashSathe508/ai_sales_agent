@@ -4,9 +4,9 @@ RAG Ingestion Pipeline.
 Coordinates:
 Document Loader → Chunker → Embeddings → Store
 """
+
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 from app.observability.logging import get_logger
@@ -33,6 +33,7 @@ class IngestionPipeline:
         self.organization_id = organization_id
         self._embeddings = embedding_service or create_embedding_service()
         from app.config.settings import get_settings
+
         cfg = get_settings().rag
         self._chunker = chunker or MarkdownSectionChunker(cfg.chunk_size, cfg.chunk_overlap)
 
@@ -67,7 +68,9 @@ class IngestionPipeline:
                 raise ValueError("Embedding service returned a mismatched batch size")
             for chunk, emb in zip(chunks, embeddings):
                 if len(emb) != self._embeddings.dimension:
-                    raise ValueError(f"Embedding dimension {len(emb)} does not match service dimension {self._embeddings.dimension}")
+                    raise ValueError(
+                        f"Embedding dimension {len(emb)} does not match service dimension {self._embeddings.dimension}"
+                    )
                 chunk.embedding = emb
 
             # Store chunks

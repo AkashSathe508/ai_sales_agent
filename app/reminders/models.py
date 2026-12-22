@@ -1,4 +1,5 @@
 """SQLAlchemy ORM models and enums for Reminders, Notifications, and Audit logs."""
+
 from __future__ import annotations
 
 import uuid
@@ -80,25 +81,39 @@ class Reminder(Base):
     type: Mapped[str] = mapped_column(String(32), nullable=False, default=ReminderType.MANUAL.value)
     due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="Asia/Kolkata")
-    status: Mapped[str] = mapped_column(String(32), nullable=False, default=ReminderStatus.PENDING.value)
-    priority: Mapped[str] = mapped_column(String(16), nullable=False, default=ReminderPriority.MEDIUM.value)
-    channel: Mapped[str] = mapped_column(String(16), nullable=False, default=ReminderChannel.IN_APP.value)
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default=ReminderStatus.PENDING.value
+    )
+    priority: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=ReminderPriority.MEDIUM.value
+    )
+    channel: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=ReminderChannel.IN_APP.value
+    )
     recurrence_rule: Mapped[Optional[str]] = mapped_column(String(256), nullable=True)
 
-    snoozed_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    snoozed_until: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     related_entity_type: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     related_entity_id: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
-    source: Mapped[str] = mapped_column(String(32), nullable=False, default=ReminderSource.USER.value)
+    source: Mapped[str] = mapped_column(
+        String(32), nullable=False, default=ReminderSource.USER.value
+    )
 
     dedupe_key: Mapped[Optional[str]] = mapped_column(String(256), nullable=True, unique=True)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    next_retry_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    next_retry_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     processing_token: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     last_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now
     )
@@ -126,7 +141,9 @@ class Notification(Base):
     related_entity_type: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     related_entity_id: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
     is_read: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
 
     __table_args__ = (
         Index("ix_notifications_tenant_user_read", "tenant_id", "user_id", "is_read"),

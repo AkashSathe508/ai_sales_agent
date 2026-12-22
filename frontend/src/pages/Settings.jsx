@@ -109,11 +109,15 @@ export function Settings() {
           <CardContent>
             <form onSubmit={handleSaveProfile} className="space-y-3 text-xs">
               <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Email</label>
+                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Email
+                </label>
                 <Input value={user?.email || ''} disabled className="text-xs h-9" />
               </div>
               <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
+                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Full Name
+                </label>
                 <Input
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -121,7 +125,12 @@ export function Settings() {
                   required
                 />
               </div>
-              <Button type="submit" size="sm" disabled={savingProfile} className="text-xs font-semibold">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={savingProfile}
+                className="text-xs font-semibold"
+              >
                 {savingProfile ? 'Saving...' : 'Save Profile'}
               </Button>
             </form>
@@ -134,14 +143,14 @@ export function Settings() {
               <Lock className="h-4 w-4 text-indigo-500" />
               Change Password
             </CardTitle>
-            <CardDescription className="text-xs">
-              Update your account credentials
-            </CardDescription>
+            <CardDescription className="text-xs">Update your account credentials</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleChangePassword} className="space-y-3 text-xs">
               <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Current Password</label>
+                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Current Password
+                </label>
                 <Input
                   type="password"
                   value={currentPassword}
@@ -151,7 +160,9 @@ export function Settings() {
                 />
               </div>
               <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">New Password (8+ chars)</label>
+                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  New Password (8+ chars)
+                </label>
                 <Input
                   type="password"
                   minLength={8}
@@ -161,7 +172,12 @@ export function Settings() {
                   required
                 />
               </div>
-              <Button type="submit" size="sm" disabled={savingPassword} className="text-xs font-semibold">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={savingPassword}
+                className="text-xs font-semibold"
+              >
                 {savingPassword ? 'Updating...' : 'Update Password'}
               </Button>
             </form>
@@ -176,7 +192,13 @@ export function Settings() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button type="button" variant="outline" size="sm" onClick={toggleTheme} className="gap-2 text-xs">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={toggleTheme}
+              className="gap-2 text-xs"
+            >
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               {isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             </Button>
@@ -232,7 +254,12 @@ export function Settings() {
                     <option value="admin">admin</option>
                   </select>
                 </div>
-                <Button type="submit" size="sm" disabled={inviting} className="text-xs font-semibold">
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={inviting}
+                  className="text-xs font-semibold"
+                >
                   {inviting ? 'Adding...' : 'Add User'}
                 </Button>
               </form>

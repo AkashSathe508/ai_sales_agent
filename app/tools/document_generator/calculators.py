@@ -1,4 +1,5 @@
 """Deterministic financial, currency (including INR lakh/crore), pricing, GST, and ROI calculators."""
+
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -186,9 +187,13 @@ def calculate_roi(
     total_period_cost = investment + (ongoing * period_years)
     total_period_savings = annual_savings * period_years
     net_period_benefit = total_period_savings - total_period_cost
-    roi_pct = round((net_period_benefit / total_period_cost) * 100.0, 1) if total_period_cost > 0 else 0.0
+    roi_pct = (
+        round((net_period_benefit / total_period_cost) * 100.0, 1) if total_period_cost > 0 else 0.0
+    )
 
-    payback_display = f"{payback_months:.1f} months" if payback_months is not None else "Beyond analysis horizon"
+    payback_display = (
+        f"{payback_months:.1f} months" if payback_months is not None else "Beyond analysis horizon"
+    )
     formula_note = (
         "Payback (months) = Initial Investment / ((Expected Annual Savings - Ongoing Annual Cost) / 12); "
         f"Net Benefit over {period_months} months = (Annual Savings x {period_years:.1f} yrs) - "

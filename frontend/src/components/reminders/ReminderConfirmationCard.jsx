@@ -89,8 +89,8 @@ export function ReminderConfirmationCard({ reminderResult, entityLabel }) {
                 reminder.priority === 'HIGH'
                   ? 'destructive'
                   : reminder.priority === 'LOW'
-                  ? 'secondary'
-                  : 'warning'
+                    ? 'secondary'
+                    : 'warning'
               }
               className="text-[10px]"
             >
@@ -154,7 +154,9 @@ export function ReminderConfirmationCard({ reminderResult, entityLabel }) {
           </div>
         )}
         {isDone && feedback && (
-          <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">{feedback}</p>
+          <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+            {feedback}
+          </p>
         )}
       </CardContent>
     </Card>

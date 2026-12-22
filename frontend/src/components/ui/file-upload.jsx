@@ -70,9 +70,7 @@ export function FileUpload({
         />
         <UploadCloud className="h-7 w-7 text-[var(--brand-primary)] mb-2" aria-hidden="true" />
         <p className="text-xs font-medium text-[var(--text-primary)]">{helperText}</p>
-        {accept && (
-          <p className="text-[11px] text-[var(--text-muted)] mt-1">Accepted: {accept}</p>
-        )}
+        {accept && <p className="text-[11px] text-[var(--text-muted)] mt-1">Accepted: {accept}</p>}
       </GlassSurface>
 
       {error && (

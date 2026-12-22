@@ -4,6 +4,7 @@ LangGraph strongly typed AgentState.
 Contains complete workflow execution memory across all specialized agents.
 Uses references and structured DTOs; never embeds raw large documents directly.
 """
+
 from __future__ import annotations
 
 from typing import Any, TypedDict

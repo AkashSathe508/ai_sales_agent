@@ -1,10 +1,10 @@
 """Pydantic v2 validation schemas and sanitization helpers for the Reminder subsystem."""
+
 from __future__ import annotations
 
 import html
 import re
 from datetime import datetime, timedelta, timezone
-from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from dateutil.rrule import rrulestr
@@ -62,7 +62,9 @@ def validate_recurrence_rule(rule: str | None) -> str | None:
     try:
         rrulestr(cleaned, dtstart=datetime.now(timezone.utc))
     except Exception as exc:
-        raise ValueError("recurrence_rule must be DAILY, WEEKLY, MONTHLY, or a valid RRULE") from exc
+        raise ValueError(
+            "recurrence_rule must be DAILY, WEEKLY, MONTHLY, or a valid RRULE"
+        ) from exc
     return cleaned
 
 

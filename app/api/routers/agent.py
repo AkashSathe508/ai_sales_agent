@@ -1,4 +1,5 @@
 """Agent workflow run and streaming API endpoints."""
+
 from __future__ import annotations
 
 import json
@@ -64,7 +65,9 @@ async def run_agent(
         raise
     except Exception as exc:
         logger.exception("Agent workflow invocation failed", error=str(exc))
-        raise HTTPException(status_code=503, detail="Agent workflow is temporarily unavailable") from exc
+        raise HTTPException(
+            status_code=503, detail="Agent workflow is temporarily unavailable"
+        ) from exc
 
 
 async def _stream_agent_impl(req: AgentRunRequest, current_user: AuthUser):
@@ -109,7 +112,9 @@ async def _stream_agent_impl(req: AgentRunRequest, current_user: AuthUser):
                             },
                         )
                     else:
-                        yield _sse("result", {"run_id": run_id, "status": "completed", "result": result})
+                        yield _sse(
+                            "result", {"run_id": run_id, "status": "completed", "result": result}
+                        )
         except Exception as exc:
             logger.exception("Agent workflow stream invocation failed", error=str(exc))
             yield _sse("error", {"detail": "Agent workflow is temporarily unavailable"})

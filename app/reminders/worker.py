@@ -1,4 +1,5 @@
 """Standalone reminder worker entrypoint (python -m app.reminders.worker)."""
+
 from __future__ import annotations
 
 import asyncio

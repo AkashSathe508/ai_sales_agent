@@ -180,7 +180,12 @@ export function LeadDetails() {
   if (error || !lead) {
     return (
       <div className="space-y-4">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/leads')} className="gap-1.5 text-xs">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/leads')}
+          className="gap-1.5 text-xs"
+        >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Leads
         </Button>
@@ -229,28 +234,40 @@ export function LeadDetails() {
                 statusLabel.toLowerCase() === 'qualified'
                   ? 'success'
                   : statusLabel.toLowerCase() === 'evaluating'
-                  ? 'warning'
-                  : 'default'
+                    ? 'warning'
+                    : 'default'
               }
               className="text-xs"
             >
               {statusLabel}
             </Badge>
             <Badge
-              variant={priority === 'High' ? 'destructive' : priority === 'Medium' ? 'warning' : 'secondary'}
+              variant={
+                priority === 'High'
+                  ? 'destructive'
+                  : priority === 'Medium'
+                    ? 'warning'
+                    : 'secondary'
+              }
               className="text-xs"
             >
               {priority} Priority ({score}/100)
             </Badge>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {lead.industry || 'Industry not specified'} • Assigned Rep: {lead.metadata?.assigned_rep || 'Unassigned'}
+            {lead.industry || 'Industry not specified'} • Assigned Rep:{' '}
+            {lead.metadata?.assigned_rep || 'Unassigned'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           {!isEditing ? (
-            <Button size="sm" variant="outline" onClick={handleStartEdit} className="gap-1.5 text-xs">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleStartEdit}
+              className="gap-1.5 text-xs"
+            >
               <Pencil className="h-3.5 w-3.5" />
               Edit Info
             </Button>
@@ -337,13 +354,17 @@ export function LeadDetails() {
                 Edit Company &amp; Lead Details
               </CardTitle>
               <CardDescription className="text-xs">
-                Update company profile, contact details, BANT attributes, and documented pain points.
+                Update company profile, contact details, BANT attributes, and documented pain
+                points.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5 text-xs">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-company-name">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-company-name"
+                  >
                     Company Name *
                   </label>
                   <Input
@@ -354,7 +375,10 @@ export function LeadDetails() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-industry">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-industry"
+                  >
                     Industry
                   </label>
                   <Input
@@ -365,7 +389,10 @@ export function LeadDetails() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-company-size">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-company-size"
+                  >
                     Company Size
                   </label>
                   <Input
@@ -376,7 +403,10 @@ export function LeadDetails() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-revenue">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-revenue"
+                  >
                     Annual Revenue
                   </label>
                   <Input
@@ -387,7 +417,10 @@ export function LeadDetails() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-current-solution">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-current-solution"
+                  >
                     Current Solution
                   </label>
                   <Input
@@ -398,7 +431,10 @@ export function LeadDetails() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-source">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-source"
+                  >
                     Lead Source
                   </label>
                   <Input
@@ -409,7 +445,10 @@ export function LeadDetails() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-contact-name">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-contact-name"
+                  >
                     Primary Contact Name
                   </label>
                   <Input
@@ -419,7 +458,10 @@ export function LeadDetails() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-contact-title">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-contact-title"
+                  >
                     Contact Role / Authority
                   </label>
                   <Input
@@ -429,7 +471,10 @@ export function LeadDetails() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-contact-email">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-contact-email"
+                  >
                     Contact Email
                   </label>
                   <Input
@@ -440,7 +485,10 @@ export function LeadDetails() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-budget">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-budget"
+                  >
                     Budget Range
                   </label>
                   <Input
@@ -451,7 +499,10 @@ export function LeadDetails() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-timeline">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-timeline"
+                  >
                     Timeline
                   </label>
                   <Input
@@ -462,7 +513,10 @@ export function LeadDetails() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-rep">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-rep"
+                  >
                     Assigned Rep
                   </label>
                   <Input
@@ -473,7 +527,10 @@ export function LeadDetails() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-status">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-status"
+                  >
                     Status
                   </label>
                   <select
@@ -490,7 +547,10 @@ export function LeadDetails() {
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-score">
+                  <label
+                    className="font-medium text-slate-700 dark:text-slate-300"
+                    htmlFor="lead-score"
+                  >
                     BANT Score (0–100)
                   </label>
                   <Input
@@ -505,7 +565,10 @@ export function LeadDetails() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-medium text-slate-700 dark:text-slate-300" htmlFor="lead-pain-points">
+                <label
+                  className="font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="lead-pain-points"
+                >
                   Documented Pain Points (one per line)
                 </label>
                 <textarea
@@ -519,7 +582,13 @@ export function LeadDetails() {
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                <Button type="button" variant="outline" size="sm" onClick={handleCancelEdit} disabled={updateMutation.isPending}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCancelEdit}
+                  disabled={updateMutation.isPending}
+                >
                   Cancel
                 </Button>
                 <Button
@@ -552,26 +621,36 @@ export function LeadDetails() {
               </CardHeader>
               <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-1">
-                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">Primary Contact</span>
+                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                    Primary Contact
+                  </span>
                   <span className="font-semibold text-slate-900 dark:text-slate-100 block">
                     {lead.contact_name || 'Not available'}
                   </span>
-                  <span className="text-slate-500 block">{lead.contact_title || 'Title not available'}</span>
+                  <span className="text-slate-500 block">
+                    {lead.contact_title || 'Title not available'}
+                  </span>
                 </div>
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-1">
-                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">Contact Email</span>
+                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                    Contact Email
+                  </span>
                   <span className="font-medium break-all text-slate-900 dark:text-slate-100 block">
                     {lead.contact_email || 'Not available'}
                   </span>
                 </div>
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-1">
-                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">Company Profile</span>
+                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                    Company Profile
+                  </span>
                   <span className="text-slate-800 dark:text-slate-200 block">
                     Size: {lead.company_size || 'Not available'}
                   </span>
                   <span className="text-slate-500 block">
                     Annual Revenue:{' '}
-                    {lead.annual_revenue !== null && lead.annual_revenue !== undefined && lead.annual_revenue !== ''
+                    {lead.annual_revenue !== null &&
+                    lead.annual_revenue !== undefined &&
+                    lead.annual_revenue !== ''
                       ? typeof lead.annual_revenue === 'number'
                         ? `$${lead.annual_revenue.toLocaleString()}`
                         : lead.annual_revenue
@@ -579,11 +658,15 @@ export function LeadDetails() {
                   </span>
                 </div>
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-1">
-                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">Current Solution &amp; Source</span>
+                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                    Current Solution &amp; Source
+                  </span>
                   <span className="text-slate-800 dark:text-slate-200 block">
                     {lead.current_solution || 'Not available'}
                   </span>
-                  <span className="text-slate-500 block">Source: {lead.metadata?.source || 'CRM'}</span>
+                  <span className="text-slate-500 block">
+                    Source: {lead.metadata?.source || 'CRM'}
+                  </span>
                 </div>
               </CardContent>
             </Card>
@@ -597,19 +680,25 @@ export function LeadDetails() {
               </CardHeader>
               <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3.5">
-                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">Budget</span>
+                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                    Budget
+                  </span>
                   <span className="font-semibold text-slate-900 dark:text-slate-100 mt-1 block">
                     {lead.budget_range || 'Not available'}
                   </span>
                 </div>
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3.5">
-                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">Authority</span>
+                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                    Authority
+                  </span>
                   <span className="font-semibold text-slate-900 dark:text-slate-100 mt-1 block">
                     {lead.contact_title || 'Not available'}
                   </span>
                 </div>
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3.5">
-                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">Need</span>
+                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                    Need
+                  </span>
                   <span className="font-semibold text-slate-900 dark:text-slate-100 mt-1 block">
                     {lead.pain_points?.length
                       ? `${lead.pain_points.length} documented pain points`
@@ -617,7 +706,9 @@ export function LeadDetails() {
                   </span>
                 </div>
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3.5">
-                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">Timeline</span>
+                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                    Timeline
+                  </span>
                   <span className="font-semibold text-slate-900 dark:text-slate-100 mt-1 block">
                     {lead.timeline || 'Not available'}
                   </span>
@@ -631,7 +722,9 @@ export function LeadDetails() {
               </CardHeader>
               <CardContent className="text-xs">
                 {!lead.pain_points || lead.pain_points.length === 0 ? (
-                  <p className="text-slate-500">No pain points recorded yet. Click Edit Info to add details.</p>
+                  <p className="text-slate-500">
+                    No pain points recorded yet. Click Edit Info to add details.
+                  </p>
                 ) : (
                   <ul className="space-y-2">
                     {lead.pain_points.map((pt, idx) => (

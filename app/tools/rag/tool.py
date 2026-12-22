@@ -7,16 +7,15 @@ Architecture:
 Agents call methods on this tool.
 No agent accesses raw vector stores or database tables directly.
 """
+
 from __future__ import annotations
 
 import time
-from typing import Any
 
 from app.observability.correlation import new_tool_call_id
 from app.observability.logging import get_logger
 from app.observability.metrics import tool_calls_total, tool_latency_seconds
 from app.rag.retrieval.hybrid_search import HybridSearchService
-from app.rag.schemas import RetrievedChunk
 from app.rag.self_rag.evaluator import SelfRAGEvaluator
 from app.schemas import Evidence, EvidenceAction, EvidenceEvaluation, ToolResult
 
@@ -107,8 +106,7 @@ class RAGTool:
 
                 # 3. Convert accepted chunks to Evidence schemas
                 evidence_list = [
-                    c.to_evidence() for c in chunks
-                    if evaluation is None or evaluation.sufficient
+                    c.to_evidence() for c in chunks if evaluation is None or evaluation.sufficient
                 ]
 
             latency_ms = (time.time() - start) * 1000

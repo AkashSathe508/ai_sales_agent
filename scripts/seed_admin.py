@@ -4,6 +4,7 @@ Usage:
     SEED_ADMIN_EMAIL=admin@example.com SEED_ADMIN_PASSWORD=StrongPassword123 \
     SEED_ADMIN_NAME="Admin User" SEED_ORG_NAME="Acme Corp" python -m scripts.seed_admin
 """
+
 from __future__ import annotations
 
 import os

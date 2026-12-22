@@ -5,6 +5,7 @@ Every request gets a unique request_id and agent_run_id so
 every log line, tool call, and LLM call can be traced back
 to the originating user request.
 """
+
 from __future__ import annotations
 
 import uuid

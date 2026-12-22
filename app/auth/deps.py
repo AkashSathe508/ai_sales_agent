@@ -1,4 +1,5 @@
 """FastAPI dependencies for authenticated user and role-based access control."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

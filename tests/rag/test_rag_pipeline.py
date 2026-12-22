@@ -1,13 +1,14 @@
 """
 Tests for RAG Ingestion, Hybrid Search, Reranker, and Self-RAG.
 """
+
 import pytest
 
 from app.rag import get_initialized_rag_tool
 from app.rag.ingestion.chunker import MarkdownSectionChunker
 from app.rag.retrieval.reranker import SimpleReranker
 from app.rag.schemas import RetrievedChunk
-from app.schemas import EvidenceAction, RetrievalMethod
+from app.schemas import RetrievalMethod
 
 
 def test_chunker_preserves_metadata_and_sections():

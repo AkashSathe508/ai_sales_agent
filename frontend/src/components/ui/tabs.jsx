@@ -34,7 +34,10 @@ TabsTrigger.displayName = 'TabsTrigger';
 const TabsContent = React.forwardRef(({ className, ...props }, ref) => (
   <TabsPrimitive.Content
     ref={ref}
-    className={cn('mt-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm', className)}
+    className={cn(
+      'mt-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm',
+      className
+    )}
     {...props}
   />
 ));

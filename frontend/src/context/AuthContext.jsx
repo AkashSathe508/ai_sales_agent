@@ -1,9 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  registerAuthFailureHandler,
-  setInMemoryAccessToken,
-} from '@/services/api';
+import { registerAuthFailureHandler, setInMemoryAccessToken } from '@/services/api';
 import { authService } from '@/services/authService';
 
 const AuthContext = createContext({

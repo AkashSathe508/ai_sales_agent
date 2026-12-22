@@ -8,7 +8,12 @@ const Select = React.forwardRef(({ className, children, error, ...props }, ref) 
     <select
       ref={ref}
       aria-invalid={Boolean(error) || undefined}
-      className={cn(baseInputClasses, 'appearance-none pr-8 cursor-pointer', error && errorInputClasses, className)}
+      className={cn(
+        baseInputClasses,
+        'appearance-none pr-8 cursor-pointer',
+        error && errorInputClasses,
+        className
+      )}
       {...props}
     >
       {children}

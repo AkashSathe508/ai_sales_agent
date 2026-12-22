@@ -1,10 +1,10 @@
 """Natural-language reminder parser: LLM/rule extraction + deterministic dateparser UTC & CRM matching."""
+
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any
 from zoneinfo import ZoneInfo
 
 import dateparser
@@ -124,9 +124,27 @@ def _rule_extract_reminder(query: str) -> ParsedReminderExtraction:
         if hm:
             cand = hm.group(1).strip()
             if cand.lower() not in {
-                "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
-                "tomorrow", "today", "january", "february", "march", "april", "may", "june",
-                "july", "august", "september", "october", "november", "december",
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday",
+                "tomorrow",
+                "today",
+                "january",
+                "february",
+                "march",
+                "april",
+                "may",
+                "june",
+                "july",
+                "august",
+                "september",
+                "october",
+                "november",
+                "december",
             }:
                 entity_hint = cand
 
@@ -214,11 +232,19 @@ async def resolve_crm_entity(
 
     for lead in leads:
         if lead.lead_id.lower() == hint_lower or hint_lower in lead.company_name.lower():
-            matches.append((ReminderEntityType.DEAL, lead.lead_id, f"{lead.company_name} ({lead.lead_id})"))
+            matches.append(
+                (ReminderEntityType.DEAL, lead.lead_id, f"{lead.company_name} ({lead.lead_id})")
+            )
 
     for cust in customers:
         if cust.customer_id.lower() == hint_lower or hint_lower in cust.company_name.lower():
-            matches.append((ReminderEntityType.CLIENT, cust.customer_id, f"{cust.company_name} ({cust.customer_id})"))
+            matches.append(
+                (
+                    ReminderEntityType.CLIENT,
+                    cust.customer_id,
+                    f"{cust.company_name} ({cust.customer_id})",
+                )
+            )
 
     if len(matches) == 1:
         etype, eid, label = matches[0]
@@ -249,7 +275,7 @@ async def parse_and_resolve_reminder(
         return ReminderNLPOutcome(
             needs_clarification=True,
             clarification_question=(
-                f"When should I remind you to \"{extracted.title}\"? "
+                f'When should I remind you to "{extracted.title}"? '
                 "(For example: 'in 3 days', 'tomorrow at 10am', or 'next Monday 9am'.)"
             ),
         )
@@ -259,7 +285,7 @@ async def parse_and_resolve_reminder(
         return ReminderNLPOutcome(
             needs_clarification=True,
             clarification_question=(
-                f"I couldn't resolve a future date/time from \"{extracted.time_text}\". "
+                f'I couldn\'t resolve a future date/time from "{extracted.time_text}". '
                 "Please specify a clear future date or time (e.g., 'in 2 days at 11am')."
             ),
         )
@@ -272,7 +298,7 @@ async def parse_and_resolve_reminder(
         return ReminderNLPOutcome(
             needs_clarification=True,
             clarification_question=(
-                f"Multiple CRM records matched \"{extracted.entity_hint}\": {choices}. "
+                f'Multiple CRM records matched "{extracted.entity_hint}": {choices}. '
                 "Which one should I link this reminder to (reply with its ID)?"
             ),
             clarification_options=ambiguous,

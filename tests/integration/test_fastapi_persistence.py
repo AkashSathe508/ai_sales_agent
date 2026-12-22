@@ -1,4 +1,5 @@
 """API persistence, approval, download, and tenant-scope checks."""
+
 from __future__ import annotations
 
 from unittest.mock import AsyncMock
@@ -78,7 +79,9 @@ def _workflow_result():
 
 def test_run_proposal_approval_and_presentation_download(monkeypatch, tmp_path):
     monkeypatch.setenv("API_DATABASE_URL", f"sqlite:///{(tmp_path / 'sales.db').as_posix()}")
-    monkeypatch.setattr(main_module, "run_agent_workflow", AsyncMock(return_value=_workflow_result()))
+    monkeypatch.setattr(
+        main_module, "run_agent_workflow", AsyncMock(return_value=_workflow_result())
+    )
     client = TestClient(api_app)
     headers, user_id = _register_headers(client, "admin1@sales.test", "Sales Org 1")
 
@@ -102,7 +105,9 @@ def test_run_proposal_approval_and_presentation_download(monkeypatch, tmp_path):
     summary = client.get("/api/v1/dashboard/summary", headers=headers).json()
     assert summary["proposals"] == 1
     assert summary["pending_approvals"] == 1
-    assert any(row["status"] == "Pending" and row["count"] == 1 for row in summary["proposals_by_status"])
+    assert any(
+        row["status"] == "Pending" and row["count"] == 1 for row in summary["proposals_by_status"]
+    )
     assert len(summary["leads_by_industry"]) >= 1
     assert len(summary["recent_activities"]) >= 1
     assert client.get("/ready").status_code == 200
@@ -151,7 +156,9 @@ def test_validation_422_and_workflow_failure_503(monkeypatch, tmp_path):
 
 def test_rejection_persists_reviewer_reason_and_status(monkeypatch, tmp_path):
     monkeypatch.setenv("API_DATABASE_URL", f"sqlite:///{(tmp_path / 'reject.db').as_posix()}")
-    monkeypatch.setattr(main_module, "run_agent_workflow", AsyncMock(return_value=_workflow_result()))
+    monkeypatch.setattr(
+        main_module, "run_agent_workflow", AsyncMock(return_value=_workflow_result())
+    )
     client = TestClient(api_app)
     headers, user_id = _register_headers(client, "admin3@sales.test", "Sales Org 3")
     created = client.post(
@@ -175,7 +182,9 @@ def test_rejection_persists_reviewer_reason_and_status(monkeypatch, tmp_path):
 
 def test_jwt_identity_scopes_runs_and_proposals(monkeypatch, tmp_path):
     monkeypatch.setenv("API_DATABASE_URL", f"sqlite:///{(tmp_path / 'tenants.db').as_posix()}")
-    monkeypatch.setattr(main_module, "run_agent_workflow", AsyncMock(return_value=_workflow_result()))
+    monkeypatch.setattr(
+        main_module, "run_agent_workflow", AsyncMock(return_value=_workflow_result())
+    )
     client = TestClient(api_app)
 
     assert client.get("/api/v1/proposals").status_code == 401
@@ -195,8 +204,12 @@ def test_jwt_identity_scopes_runs_and_proposals(monkeypatch, tmp_path):
 
 
 def test_update_proposal_recomputes_totals_roi_and_enforces_tenant_isolation(monkeypatch, tmp_path):
-    monkeypatch.setenv("API_DATABASE_URL", f"sqlite:///{(tmp_path / 'proposal_edit.db').as_posix()}")
-    monkeypatch.setattr(main_module, "run_agent_workflow", AsyncMock(return_value=_workflow_result()))
+    monkeypatch.setenv(
+        "API_DATABASE_URL", f"sqlite:///{(tmp_path / 'proposal_edit.db').as_posix()}"
+    )
+    monkeypatch.setattr(
+        main_module, "run_agent_workflow", AsyncMock(return_value=_workflow_result())
+    )
     client = TestClient(api_app)
 
     headers_a, _ = _register_headers(client, "edit_a@tenant.test", "Edit Org A")
@@ -237,7 +250,11 @@ def test_update_proposal_recomputes_totals_roi_and_enforces_tenant_isolation(mon
                 "ongoing_cost": 10000,
             },
             "implementation_plan": [
-                {"phase": "Phase 1: Setup", "duration": "2 weeks", "description": "Tenant & CRM config"},
+                {
+                    "phase": "Phase 1: Setup",
+                    "duration": "2 weeks",
+                    "description": "Tenant & CRM config",
+                },
             ],
         },
     )

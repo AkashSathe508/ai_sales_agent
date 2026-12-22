@@ -10,6 +10,7 @@ This service:
 - Logs all access for audit purposes
 - Never invents data — if data is missing, it says so
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -64,9 +65,7 @@ class CRMService:
             raise CRMNotFoundError("Lead", lead_id)
         return lead
 
-    async def get_customer(
-        self, customer_id: str, organization_id: str
-    ) -> CustomerData:
+    async def get_customer(self, customer_id: str, organization_id: str) -> CustomerData:
         """Retrieve a customer."""
         logger.info("CRM: get_customer", customer_id=customer_id)
         customer = await self._repo.get_customer(customer_id, organization_id)
@@ -102,18 +101,14 @@ class CRMService:
             limit=limit,
         )
 
-    async def get_full_lead_context(
-        self, lead_id: str, organization_id: str
-    ) -> CRMData:
+    async def get_full_lead_context(self, lead_id: str, organization_id: str) -> CRMData:
         """
         Retrieve a lead and all its associated data in one call.
         Returns partial data if sub-entities are missing — never raises
         unless the lead itself does not exist.
         """
         lead = await self.get_lead(lead_id, organization_id)
-        interactions = await self.get_interactions(
-            organization_id=organization_id, lead_id=lead_id
-        )
+        interactions = await self.get_interactions(organization_id=organization_id, lead_id=lead_id)
 
         # Try to find associated deal
         deal: DealData | None = None
@@ -141,9 +136,7 @@ class CRMService:
             return await self._repo.create_lead(organization_id, payload)
         raise RuntimeError("CRM repository does not support creating leads")
 
-    async def update_lead(
-        self, lead_id: str, organization_id: str, updates: dict
-    ) -> LeadData:
+    async def update_lead(self, lead_id: str, organization_id: str, updates: dict) -> LeadData:
         """Update lead fields."""
         logger.info("CRM: update_lead", lead_id=lead_id, fields=list(updates.keys()))
         result = await self._repo.update_lead(lead_id, organization_id, updates)

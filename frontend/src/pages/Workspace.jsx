@@ -1,16 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Sparkles,
-  Bot,
-  AlertCircle,
-  History,
-  X,
-  Clock,
-  Copy,
-  FileDown,
-} from 'lucide-react';
+import { Sparkles, Bot, AlertCircle, History, X, Clock, Copy, FileDown } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -223,7 +214,8 @@ export function Workspace() {
             AI Workspace
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-            Dispatch prompts to the LangGraph Supervisor. Real-time SSE stage trace, routing decision, evidence citations, and inline proposal approval.
+            Dispatch prompts to the LangGraph Supervisor. Real-time SSE stage trace, routing
+            decision, evidence citations, and inline proposal approval.
           </p>
         </div>
 
@@ -387,12 +379,8 @@ export function Workspace() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-              {runsLoading && (
-                <p className="text-xs text-slate-500">Loading past runs...</p>
-              )}
-              {runsError && (
-                <p className="text-xs text-rose-600">Unable to load run history.</p>
-              )}
+              {runsLoading && <p className="text-xs text-slate-500">Loading past runs...</p>}
+              {runsError && <p className="text-xs text-rose-600">Unable to load run history.</p>}
               {!runsLoading && !runsError && runs.length === 0 && (
                 <p className="text-xs text-slate-500">No persisted runs yet.</p>
               )}
@@ -412,8 +400,8 @@ export function Workspace() {
                         run.status === 'completed'
                           ? 'success'
                           : run.status === 'failed' || run.status === 'error'
-                          ? 'destructive'
-                          : 'secondary'
+                            ? 'destructive'
+                            : 'secondary'
                       }
                       className="text-[10px] shrink-0"
                     >

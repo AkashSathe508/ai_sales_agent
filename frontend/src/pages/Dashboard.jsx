@@ -58,12 +58,19 @@ export function Dashboard() {
   const { user } = useAuth();
   const reduceMotion = useReducedMotion();
 
-  const { data: summary, isLoading, error, refetch } = useQuery({
+  const {
+    data: summary,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['dashboard-summary'],
     queryFn: () => agentService.getDashboardSummary(),
   });
 
-  const firstName = String(user?.full_name || 'there').trim().split(/\s+/)[0];
+  const firstName = String(user?.full_name || 'there')
+    .trim()
+    .split(/\s+/)[0];
   const greeting = `${getGreetingPrefix()}, ${firstName}`;
 
   const pendingCount = summary?.pending_approvals ?? 0;
@@ -108,10 +115,7 @@ export function Dashboard() {
     {
       label: 'Open Leads',
       value: summary?.open_leads ?? 'Not available',
-      sub:
-        summary?.qualified_leads != null
-          ? `${summary.qualified_leads} qualified`
-          : undefined,
+      sub: summary?.qualified_leads != null ? `${summary.qualified_leads} qualified` : undefined,
       icon: Target,
       color: 'text-indigo-600 dark:text-indigo-400',
       bg: 'bg-indigo-50 dark:bg-indigo-950/50',
@@ -131,9 +135,7 @@ export function Dashboard() {
       label: 'Pending Approvals',
       value: summary?.pending_approvals ?? 'Not available',
       sub:
-        summary?.approved_proposals != null
-          ? `${summary.approved_proposals} approved`
-          : undefined,
+        summary?.approved_proposals != null ? `${summary.approved_proposals} approved` : undefined,
       icon: Clock,
       color: 'text-amber-600 dark:text-amber-400',
       bg: 'bg-amber-50 dark:bg-amber-950/50',
@@ -224,7 +226,9 @@ export function Dashboard() {
         >
           <div className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
-            <span>Unable to load Command Center summary. Check that the API server is running.</span>
+            <span>
+              Unable to load Command Center summary. Check that the API server is running.
+            </span>
           </div>
           <Button size="xs" variant="outline" onClick={() => refetch()}>
             Retry
@@ -251,7 +255,9 @@ export function Dashboard() {
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       {kpi.label}
                     </span>
-                    <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${kpi.bg}`}>
+                    <div
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg ${kpi.bg}`}
+                    >
                       <Icon className={`h-4 w-4 ${kpi.color}`} />
                     </div>
                   </div>
@@ -487,8 +493,8 @@ export function Dashboard() {
                       run.status === 'completed'
                         ? 'success'
                         : run.status === 'failed' || run.status === 'error'
-                        ? 'destructive'
-                        : 'secondary'
+                          ? 'destructive'
+                          : 'secondary'
                     }
                     className="text-[10px] shrink-0"
                   >
@@ -542,9 +548,7 @@ export function Dashboard() {
                     <span className="text-slate-500 dark:text-slate-400 truncate">
                       {act.action}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400">
-                      {act.entity}
-                    </span>
+                    <span className="font-mono text-[10px] text-slate-400">{act.entity}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="text-[11px] tabular-nums text-slate-400">{act.duration}</span>

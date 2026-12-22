@@ -5,7 +5,10 @@ function Skeleton({ className, ...props }) {
   return (
     <div
       aria-hidden="true"
-      className={cn('animate-pulse rounded-sm bg-[var(--glass-bg-1)] border border-[var(--glass-border-subtle)]', className)}
+      className={cn(
+        'animate-pulse rounded-sm bg-[var(--glass-bg-1)] border border-[var(--glass-border-subtle)]',
+        className
+      )}
       {...props}
     />
   );

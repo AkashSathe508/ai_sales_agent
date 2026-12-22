@@ -2,6 +2,7 @@
 Unit tests for Proposal Agent.
 Verifies integration with CRM, RAG, Pricing, and ROI tools, and Pydantic validation.
 """
+
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 

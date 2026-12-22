@@ -6,6 +6,7 @@ Provides:
 - LocalPresentationAdapter (uses python-pptx to generate themed 16:9 decks)
 - MockPresentationAdapter (in-memory adapter for testing without disk/external deps)
 """
+
 from __future__ import annotations
 
 import uuid
@@ -164,7 +165,9 @@ class LocalPresentationAdapter:
             return 14
         return 16
 
-    def _add_bullets(self, slide, left: float, top: float, width: float, height: float, items: list[str]) -> None:
+    def _add_bullets(
+        self, slide, left: float, top: float, width: float, height: float, items: list[str]
+    ) -> None:
         from pptx.util import Inches, Pt
 
         c = self._colors()
@@ -187,7 +190,6 @@ class LocalPresentationAdapter:
         from pptx.chart.data import CategoryChartData
         from pptx.enum.chart import XL_CHART_TYPE
         from pptx.enum.shapes import MSO_SHAPE
-        from pptx.enum.text import PP_ALIGN
         from pptx.util import Inches, Pt
 
         c = self._colors()
@@ -204,7 +206,11 @@ class LocalPresentationAdapter:
 
                 # Dark navy hero background on Title Slide
                 bg = slide.shapes.add_shape(
-                    MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(self.SLIDE_WIDTH_IN), Inches(self.SLIDE_HEIGHT_IN)
+                    MSO_SHAPE.RECTANGLE,
+                    Inches(0),
+                    Inches(0),
+                    Inches(self.SLIDE_WIDTH_IN),
+                    Inches(self.SLIDE_HEIGHT_IN),
                 )
                 bg.fill.solid()
                 bg.fill.fore_color.rgb = c["navy"]
@@ -244,7 +250,9 @@ class LocalPresentationAdapter:
 
                 prepared_by = arguments.get("prepared_by") or brand
                 date_str = arguments.get("date") or datetime.now(timezone.utc).strftime("%Y-%m-%d")
-                meta_box = slide.shapes.add_textbox(Inches(1.2), Inches(5.3), Inches(11.2), Inches(0.8))
+                meta_box = slide.shapes.add_textbox(
+                    Inches(1.2), Inches(5.3), Inches(11.2), Inches(0.8)
+                )
                 mp = meta_box.text_frame.paragraphs[0]
                 mp.text = f"Prepared by: {prepared_by}   |   Date: {date_str}   |   Confidential"
                 mp.font.name = "Calibri"
@@ -280,13 +288,19 @@ class LocalPresentationAdapter:
                         [(0.6, left_title, left_items), (6.8, right_title, right_items)]
                     ):
                         card = slide.shapes.add_shape(
-                            MSO_SHAPE.ROUNDED_RECTANGLE, Inches(lx), Inches(1.35), Inches(5.9), Inches(5.4)
+                            MSO_SHAPE.ROUNDED_RECTANGLE,
+                            Inches(lx),
+                            Inches(1.35),
+                            Inches(5.9),
+                            Inches(5.4),
                         )
                         card.fill.solid()
                         card.fill.fore_color.rgb = c["surface"]
                         card.line.color.rgb = c["border"]
 
-                        ht = slide.shapes.add_textbox(Inches(lx + 0.2), Inches(1.5), Inches(5.5), Inches(0.45))
+                        ht = slide.shapes.add_textbox(
+                            Inches(lx + 0.2), Inches(1.5), Inches(5.5), Inches(0.45)
+                        )
                         hp = ht.text_frame.paragraphs[0]
                         hp.text = heading
                         hp.font.name = "Calibri"
@@ -303,13 +317,19 @@ class LocalPresentationAdapter:
                     for i, step in enumerate(steps):
                         x = start_x + i * (box_w + gap)
                         box = slide.shapes.add_shape(
-                            MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(2.2), Inches(box_w), Inches(3.2)
+                            MSO_SHAPE.ROUNDED_RECTANGLE,
+                            Inches(x),
+                            Inches(2.2),
+                            Inches(box_w),
+                            Inches(3.2),
                         )
                         box.fill.solid()
                         box.fill.fore_color.rgb = c["surface"]
                         box.line.color.rgb = c["indigo"]
 
-                        tb = slide.shapes.add_textbox(Inches(x + 0.15), Inches(2.4), Inches(box_w - 0.3), Inches(2.8))
+                        tb = slide.shapes.add_textbox(
+                            Inches(x + 0.15), Inches(2.4), Inches(box_w - 0.3), Inches(2.8)
+                        )
                         tf = tb.text_frame
                         tf.word_wrap = True
                         p = tf.paragraphs[0]
@@ -328,7 +348,11 @@ class LocalPresentationAdapter:
 
                         if i < len(steps) - 1:
                             arrow = slide.shapes.add_shape(
-                                MSO_SHAPE.RIGHT_ARROW, Inches(x + box_w + 0.08), Inches(3.6), Inches(0.28), Inches(0.35)
+                                MSO_SHAPE.RIGHT_ARROW,
+                                Inches(x + box_w + 0.08),
+                                Inches(3.6),
+                                Inches(0.28),
+                                Inches(0.35),
                             )
                             arrow.fill.solid()
                             arrow.fill.fore_color.rgb = c["indigo"]
@@ -352,7 +376,12 @@ class LocalPresentationAdapter:
                 n_rows = len(rows) + 1
                 n_cols = len(headers)
                 table_shape = slide.shapes.add_table(
-                    n_rows, n_cols, Inches(0.6), Inches(1.4), Inches(12.1), Inches(min(5.2, 0.55 * n_rows + 0.4))
+                    n_rows,
+                    n_cols,
+                    Inches(0.6),
+                    Inches(1.4),
+                    Inches(12.1),
+                    Inches(min(5.2, 0.55 * n_rows + 0.4)),
                 )
                 table = table_shape.table
 
@@ -372,7 +401,9 @@ class LocalPresentationAdapter:
                     for c_idx, val in enumerate(row_vals):
                         cell = table.cell(r_idx, c_idx)
                         cell.fill.solid()
-                        cell.fill.fore_color.rgb = c["surface"] if (r_idx % 2 == 1 or is_total) else c["white"]
+                        cell.fill.fore_color.rgb = (
+                            c["surface"] if (r_idx % 2 == 1 or is_total) else c["white"]
+                        )
                         p = cell.text_frame.paragraphs[0]
                         p.text = str(val)
                         p.font.name = "Calibri"
@@ -381,7 +412,9 @@ class LocalPresentationAdapter:
                         p.font.color.rgb = c["navy"]
 
                 if arguments.get("footnote"):
-                    fn = slide.shapes.add_textbox(Inches(0.6), Inches(6.55), Inches(12.1), Inches(0.4))
+                    fn = slide.shapes.add_textbox(
+                        Inches(0.6), Inches(6.55), Inches(12.1), Inches(0.4)
+                    )
                     fp = fn.text_frame.paragraphs[0]
                     fp.text = str(arguments["footnote"])[:220]
                     fp.font.name = "Calibri"
@@ -407,13 +440,19 @@ class LocalPresentationAdapter:
                     for idx, kpi in enumerate(kpis):
                         x = 0.6 + idx * (card_w + gap)
                         card = slide.shapes.add_shape(
-                            MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(1.3), Inches(card_w), Inches(1.2)
+                            MSO_SHAPE.ROUNDED_RECTANGLE,
+                            Inches(x),
+                            Inches(1.3),
+                            Inches(card_w),
+                            Inches(1.2),
                         )
                         card.fill.solid()
                         card.fill.fore_color.rgb = c["surface"]
                         card.line.color.rgb = c["border"]
 
-                        tb = slide.shapes.add_textbox(Inches(x + 0.15), Inches(1.4), Inches(card_w - 0.3), Inches(1.0))
+                        tb = slide.shapes.add_textbox(
+                            Inches(x + 0.15), Inches(1.4), Inches(card_w - 0.3), Inches(1.0)
+                        )
                         tf = tb.text_frame
                         p0 = tf.paragraphs[0]
                         p0.text = kpi.get("label", "")

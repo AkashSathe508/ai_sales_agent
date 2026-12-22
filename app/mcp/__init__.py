@@ -1,4 +1,5 @@
 """MCP package."""
+
 from app.mcp.adapters.presentation_adapter import (
     LocalPresentationAdapter,
     MockPresentationAdapter,

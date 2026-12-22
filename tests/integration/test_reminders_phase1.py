@@ -1,9 +1,9 @@
 """Phase 1 tests for Reminders, Notifications, Scheduler, RBAC/Tenant isolation, and Chat NLP."""
+
 from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timedelta, timezone
-from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -68,7 +68,10 @@ def test_reminder_crud_validation_snooze_complete_cancel_and_audit(tmp_path, mon
         bad_title = client.post(
             "/api/v1/reminders",
             headers=headers,
-            json={"title": "x" * 201, "due_at": (datetime.now(timezone.utc) + timedelta(hours=3)).isoformat()},
+            json={
+                "title": "x" * 201,
+                "due_at": (datetime.now(timezone.utc) + timedelta(hours=3)).isoformat(),
+            },
         )
         assert bad_title.status_code == 422
 
@@ -106,16 +109,22 @@ def test_reminder_crud_validation_snooze_complete_cancel_and_audit(tmp_path, mon
 
         # Snooze > 30d fails
         assert (
-            client.post(f"/api/v1/reminders/{rid}/snooze", headers=headers, json={"minutes": 45000}).status_code
+            client.post(
+                f"/api/v1/reminders/{rid}/snooze", headers=headers, json={"minutes": 45000}
+            ).status_code
             == 422
         )
         # Snooze 90m succeeds
-        snoozed = client.post(f"/api/v1/reminders/{rid}/snooze", headers=headers, json={"minutes": 90})
+        snoozed = client.post(
+            f"/api/v1/reminders/{rid}/snooze", headers=headers, json={"minutes": 90}
+        )
         assert snoozed.status_code == 200
         assert snoozed.json()["status"] == "SNOOZED"
 
         # Patch title
-        patched = client.patch(f"/api/v1/reminders/{rid}", headers=headers, json={"title": "Updated title"})
+        patched = client.patch(
+            f"/api/v1/reminders/{rid}", headers=headers, json={"title": "Updated title"}
+        )
         assert patched.status_code == 200
         assert patched.json()["title"] == "Updated title"
 
@@ -139,7 +148,9 @@ def test_reminder_crud_validation_snooze_complete_cancel_and_audit(tmp_path, mon
         with get_session_factory()() as session:
             actions = [
                 a.action
-                for a in session.scalars(select(ReminderAudit).where(ReminderAudit.reminder_id == rid)).all()
+                for a in session.scalars(
+                    select(ReminderAudit).where(ReminderAudit.reminder_id == rid)
+                ).all()
             ]
         assert actions == ["CREATED", "SNOOZED", "UPDATED", "COMPLETED"]
 
@@ -155,7 +166,12 @@ def test_rbac_rep_isolation_tenant_isolation_and_rate_limit(tmp_path, monkeypatc
             inv = client.post(
                 "/api/v1/auth/users",
                 headers=admin_a_headers,
-                json={"email": email, "password": "StrongPassword123!", "full_name": email, "role": "rep"},
+                json={
+                    "email": email,
+                    "password": "StrongPassword123!",
+                    "full_name": email,
+                    "role": "rep",
+                },
             )
             assert inv.status_code == 201
 
@@ -177,28 +193,54 @@ def test_rbac_rep_isolation_tenant_isolation_and_rate_limit(tmp_path, monkeypatc
 
         # Rep 2 cannot see or complete Rep 1's reminder
         assert client.get(f"/api/v1/reminders/{rep1_rem['id']}", headers=h_rep2).status_code == 404
-        assert client.post(f"/api/v1/reminders/{rep1_rem['id']}/complete", headers=h_rep2).status_code == 404
+        assert (
+            client.post(f"/api/v1/reminders/{rep1_rem['id']}/complete", headers=h_rep2).status_code
+            == 404
+        )
 
         # Tenant B admin cannot see Tenant A's reminder
-        assert client.get(f"/api/v1/reminders/{rep1_rem['id']}", headers=admin_b_headers).status_code == 404
+        assert (
+            client.get(f"/api/v1/reminders/{rep1_rem['id']}", headers=admin_b_headers).status_code
+            == 404
+        )
 
         # Tenant A manager/admin CAN see Rep 1's reminder
-        assert client.get(f"/api/v1/reminders/{rep1_rem['id']}", headers=admin_a_headers).status_code == 200
+        assert (
+            client.get(f"/api/v1/reminders/{rep1_rem['id']}", headers=admin_a_headers).status_code
+            == 200
+        )
 
         # Rate limit enforcement on create endpoint
         _reminder_create_limiter.max_attempts = 2
         _reminder_create_limiter.reset()
         try:
-            assert client.post("/api/v1/reminders", headers=h_rep2, json={"title": "R1", "due_at": due}).status_code == 201
-            assert client.post("/api/v1/reminders", headers=h_rep2, json={"title": "R2", "due_at": due}).status_code == 201
-            assert client.post("/api/v1/reminders", headers=h_rep2, json={"title": "R3", "due_at": due}).status_code == 429
+            assert (
+                client.post(
+                    "/api/v1/reminders", headers=h_rep2, json={"title": "R1", "due_at": due}
+                ).status_code
+                == 201
+            )
+            assert (
+                client.post(
+                    "/api/v1/reminders", headers=h_rep2, json={"title": "R2", "due_at": due}
+                ).status_code
+                == 201
+            )
+            assert (
+                client.post(
+                    "/api/v1/reminders", headers=h_rep2, json={"title": "R3", "due_at": due}
+                ).status_code
+                == 429
+            )
         finally:
             _reminder_create_limiter.max_attempts = 20
             _reminder_create_limiter.reset()
 
 
 @pytest.mark.asyncio
-async def test_scheduler_fires_recurrence_retries_and_two_workers_no_double_fire(tmp_path, monkeypatch):
+async def test_scheduler_fires_recurrence_retries_and_two_workers_no_double_fire(
+    tmp_path, monkeypatch
+):
     _reset_db(tmp_path, monkeypatch, "worker.db")
     with TestClient(fastapi_app.app) as client:
         headers, user_id = _register_and_headers(client, "worker@org.test", "Worker Org")
@@ -234,7 +276,9 @@ async def test_scheduler_fires_recurrence_retries_and_two_workers_no_double_fire
 
     # Notification created (exactly 1), status SENT, next daily recurrence spawned
     with get_session_factory()() as session:
-        notifs = session.scalars(select(Notification).where(Notification.reminder_id == created.id)).all()
+        notifs = session.scalars(
+            select(Notification).where(Notification.reminder_id == created.id)
+        ).all()
         all_rems = session.scalars(select(Reminder).where(Reminder.tenant_id == org_id)).all()
     assert len(notifs) == 1
     assert len(all_rems) == 2
@@ -273,7 +317,8 @@ async def test_scheduler_fires_recurrence_retries_and_two_workers_no_double_fire
     # Notification read & read-all endpoints + scheduler health endpoint
     with TestClient(fastapi_app.app) as client:
         tok = client.post(
-            "/api/v1/auth/login", json={"email": "worker@org.test", "password": "StrongPassword123!"}
+            "/api/v1/auth/login",
+            json={"email": "worker@org.test", "password": "StrongPassword123!"},
         ).json()["access_token"]
         h = {"Authorization": f"Bearer {tok}"}
         notif_resp = client.get("/api/v1/notifications?unread_only=true", headers=h)
@@ -282,7 +327,10 @@ async def test_scheduler_fires_recurrence_retries_and_two_workers_no_double_fire
         nid = notif_resp.json()["items"][0]["id"]
 
         assert client.post(f"/api/v1/notifications/{nid}/read", headers=h).status_code == 200
-        assert client.get("/api/v1/notifications?unread_only=true", headers=h).json()["unread_count"] == 0
+        assert (
+            client.get("/api/v1/notifications?unread_only=true", headers=h).json()["unread_count"]
+            == 0
+        )
 
         health = client.get("/health/scheduler")
         assert health.status_code == 200

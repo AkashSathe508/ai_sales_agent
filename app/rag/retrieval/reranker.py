@@ -4,6 +4,7 @@ Reranker interface and implementations.
 Reranking refines candidates returned by RRF by scoring query-chunk relevance.
 Allows adding a Cross-Encoder or external model later without modifying agents.
 """
+
 from __future__ import annotations
 
 import re
@@ -29,9 +30,7 @@ class Reranker(Protocol):
 class BaseReranker:
     """Base class providing default sorting and truncation helpers."""
 
-    def _truncate(
-        self, documents: list[RetrievedChunk], top_k: int | None
-    ) -> list[RetrievedChunk]:
+    def _truncate(self, documents: list[RetrievedChunk], top_k: int | None) -> list[RetrievedChunk]:
         if top_k is not None and top_k > 0:
             return documents[:top_k]
         return documents
@@ -75,7 +74,9 @@ class SimpleReranker(BaseReranker):
             phrase_bonus = 0.5 if query_lower in content_lower else 0.0
 
             # Title / section alignment bonus
-            header_bonus = 0.3 if any(t in title_lower or t in section_lower for t in query_terms) else 0.0
+            header_bonus = (
+                0.3 if any(t in title_lower or t in section_lower for t in query_terms) else 0.0
+            )
 
             # Combined reranking score
             new_score = base_score * (1.0 + term_coverage + phrase_bonus + header_bonus)

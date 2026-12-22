@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  Clock,
-  Cpu,
-  Bot,
-  FileText,
-  ShieldCheck,
-  CheckSquare,
-} from 'lucide-react';
+import { Clock, Cpu, Bot, FileText, ShieldCheck, CheckSquare } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 const PIPELINE_STAGES = [
@@ -52,8 +45,7 @@ export function ExecutionTimeline({ currentStage, status = 'idle' }) {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
         {PIPELINE_STAGES.map((stage, idx) => {
           const Icon = stage.icon;
-          const isDone =
-            status === 'completed' || (currentIndex >= 0 && idx < currentIndex);
+          const isDone = status === 'completed' || (currentIndex >= 0 && idx < currentIndex);
           const isCurrent = status === 'running' && idx === currentIndex;
           const isPending = !isDone && !isCurrent;
 
@@ -103,9 +95,7 @@ export function ExecutionTimeline({ currentStage, status = 'idle' }) {
                 >
                   {stage.label}
                 </div>
-                <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                  {stage.desc}
-                </div>
+                <div className="text-[10px] text-slate-400 truncate mt-0.5">{stage.desc}</div>
               </div>
             </div>
           );

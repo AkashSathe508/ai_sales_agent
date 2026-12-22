@@ -1,13 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  AlarmClock,
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-} from 'lucide-react';
+import { AlarmClock, ArrowRight, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -36,7 +30,11 @@ export function FollowUpsWidget() {
     queryFn: () => reminderService.getSummary('Asia/Kolkata'),
   });
 
-  const { data: allActiveData, isLoading, error } = useQuery({
+  const {
+    data: allActiveData,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ['reminders-widget-list'],
     queryFn: () => reminderService.listReminders({ page_size: 100 }),
   });
@@ -172,8 +170,8 @@ export function FollowUpsWidget() {
                         r.priority === 'HIGH'
                           ? 'destructive'
                           : r.priority === 'LOW'
-                          ? 'secondary'
-                          : 'warning'
+                            ? 'secondary'
+                            : 'warning'
                       }
                       className="text-[10px]"
                     >

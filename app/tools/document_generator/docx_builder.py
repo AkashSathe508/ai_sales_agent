@@ -1,4 +1,5 @@
 """python-docx builder for editable A4 enterprise sales proposals with styles, headers/footers, TOC, repeating tables, and 200 DPI figures."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -25,7 +26,9 @@ def _set_cell_shading(cell, fill_hex: str) -> None:
     cell._tc.get_or_add_tcPr().append(shading)
 
 
-def _set_cell_margins(cell, top: int = 90, bottom: int = 90, left: int = 120, right: int = 120) -> None:
+def _set_cell_margins(
+    cell, top: int = 90, bottom: int = 90, left: int = 120, right: int = 120
+) -> None:
     tc_pr = cell._tc.get_or_add_tcPr()
     tc_mar = OxmlElement("w:tcMar")
     for edge, val in (("top", top), ("bottom", bottom), ("left", left), ("right", right)):
@@ -39,7 +42,7 @@ def _set_cell_margins(cell, top: int = 90, bottom: int = 90, left: int = 120, ri
 def _set_table_borders(table, border_color: str = "CBD5E1") -> None:
     tbl_pr = table._tbl.tblPr
     borders = parse_xml(
-        f'<w:tblBorders {nsdecls("w")}>'
+        f"<w:tblBorders {nsdecls('w')}>"
         f'  <w:top w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
         f'  <w:bottom w:val="single" w:sz="6" w:space="0" w:color="{border_color}"/>'
         f'  <w:insideH w:val="single" w:sz="4" w:space="0" w:color="E2E8F0"/>'
@@ -62,7 +65,9 @@ def _mark_row_cant_split(row) -> None:
     tr_pr.append(OxmlElement("w:cantSplit"))
 
 
-def _append_field(paragraph, field_name: str, font_size: int = 9, color_hex: str = "64748B") -> None:
+def _append_field(
+    paragraph, field_name: str, font_size: int = 9, color_hex: str = "64748B"
+) -> None:
     run_begin = paragraph.add_run()
     run_begin.font.name = "Calibri"
     run_begin.font.size = Pt(font_size)
@@ -105,7 +110,7 @@ def _enable_auto_update_fields(doc: Document) -> None:
 def _add_paragraph_bottom_border(paragraph, color_hex: str = "312E81", sz: int = 8) -> None:
     p_pr = paragraph._p.get_or_add_pPr()
     pbdr = parse_xml(
-        f'<w:pBdr {nsdecls("w")}>'
+        f"<w:pBdr {nsdecls('w')}>"
         f'  <w:bottom w:val="single" w:sz="{sz}" w:space="4" w:color="{color_hex.lstrip("#")}"/>'
         f"</w:pBdr>"
     )
@@ -321,7 +326,9 @@ class DocxProposalBuilder:
                 p.paragraph_format.space_before = Pt(0)
                 p.paragraph_format.space_after = Pt(0)
                 p.paragraph_format.line_spacing = 1.12
-                p.alignment = WD_ALIGN_PARAGRAPH.RIGHT if col_idx in right_cols else WD_ALIGN_PARAGRAPH.LEFT
+                p.alignment = (
+                    WD_ALIGN_PARAGRAPH.RIGHT if col_idx in right_cols else WD_ALIGN_PARAGRAPH.LEFT
+                )
                 run = p.add_run(str(val))
                 run.font.name = "Calibri"
                 run.font.size = Pt(10)
@@ -334,7 +341,14 @@ class DocxProposalBuilder:
         spacer.paragraph_format.space_after = Pt(4)
         return table
 
-    def _add_figure(self, image_path_str: str, caption_text: str, alt_title: str, alt_desc: str, width_in: float = 6.25) -> None:
+    def _add_figure(
+        self,
+        image_path_str: str,
+        caption_text: str,
+        alt_title: str,
+        alt_desc: str,
+        width_in: float = 6.25,
+    ) -> None:
         img_path = Path(image_path_str)
         if not img_path.exists():
             return
@@ -387,7 +401,9 @@ class DocxProposalBuilder:
 
         # Optional uploaded logos when valid files are provided
         logo_paths = [
-            lp for lp in (p_prop.company_logo_path, p_prop.client_logo_path) if lp and Path(lp).exists()
+            lp
+            for lp in (p_prop.company_logo_path, p_prop.client_logo_path)
+            if lp and Path(lp).exists()
         ]
         if logo_paths:
             lp_para = self.doc.add_paragraph()
@@ -422,8 +438,14 @@ class DocxProposalBuilder:
 
         # Metadata card table
         meta_rows = [
-            ["Prepared For", f"{p_prop.client.contact_name}, {p_prop.client.contact_role} ({p_prop.client.name})"],
-            ["Prepared By", f"{p_prop.prepared_by} — {p_prop.prepared_by_title}, {p_prop.company_name}"],
+            [
+                "Prepared For",
+                f"{p_prop.client.contact_name}, {p_prop.client.contact_role} ({p_prop.client.name})",
+            ],
+            [
+                "Prepared By",
+                f"{p_prop.prepared_by} — {p_prop.prepared_by_title}, {p_prop.company_name}",
+            ],
             ["Primary Contact", f"{p_prop.prepared_by_email}  |  {p_prop.prepared_by_phone}"],
             ["Proposal ID & Version", f"{p_prop.proposal_id}  |  Version {p_prop.version}.0"],
             ["Proposal Date", p_prop.proposal_date.isoformat()],
@@ -470,7 +492,9 @@ class DocxProposalBuilder:
         _append_field(p_toc, 'TOC \\o "1-2" \\h \\z \\u', font_size=10, color_hex="312E81")
 
         # Scannable static reference map alongside native TOC
-        toc_rows = [[f"{idx}", title] for idx, title in enumerate(self.bundle.section_titles, start=1)]
+        toc_rows = [
+            [f"{idx}", title] for idx, title in enumerate(self.bundle.section_titles, start=1)
+        ]
         self._add_styled_table(["Section", "Topic"], toc_rows, [0.95, 5.3])
         self.doc.add_page_break()
 
@@ -580,8 +604,7 @@ class DocxProposalBuilder:
         )
 
         step_rows = [
-            [step["step"], step["owner"], step["detail"]]
-            for step in narr.user_journey_steps
+            [step["step"], step["owner"], step["detail"]] for step in narr.user_journey_steps
         ]
         self._add_styled_table(
             ["Workflow Stage", "Primary Owner", "Operational Step & Governance"],
@@ -658,7 +681,10 @@ class DocxProposalBuilder:
 
         summary_rows = [
             ["Subtotal (Before Discount)", pr.subtotal_formatted],
-            [f"Commercial Discount ({pr.discount_percent:.1f}%)", f"- {pr.discount_amount_formatted}"],
+            [
+                f"Commercial Discount ({pr.discount_percent:.1f}%)",
+                f"- {pr.discount_amount_formatted}",
+            ],
             ["Net Taxable Value", pr.taxable_amount_formatted],
             [f"GST ({pr.gst_percent:.0f}%)", pr.gst_amount_formatted],
             ["Grand Total (Inclusive of GST)", pr.grand_total_formatted],
@@ -706,13 +732,37 @@ class DocxProposalBuilder:
 
         roi_rows = [
             ["Current Annual Operating Cost", roi.current_cost_formatted, "Client baseline input"],
-            ["Expected Annual Savings", roi.expected_annual_savings_formatted, "Verified productivity & margin impact"],
-            ["Initial Investment (Year 1)", roi.investment_formatted, f"Includes Year 1 rollout ({p_prop.selected_solution.timeline_weeks} weeks)"],
-            ["Ongoing Annual Cost (Years 2-3)", format_currency(roi.ongoing_annual_cost, roi.currency), "Subscription & enterprise support"],
+            [
+                "Expected Annual Savings",
+                roi.expected_annual_savings_formatted,
+                "Verified productivity & margin impact",
+            ],
+            [
+                "Initial Investment (Year 1)",
+                roi.investment_formatted,
+                f"Includes Year 1 rollout ({p_prop.selected_solution.timeline_weeks} weeks)",
+            ],
+            [
+                "Ongoing Annual Cost (Years 2-3)",
+                format_currency(roi.ongoing_annual_cost, roi.currency),
+                "Subscription & enterprise support",
+            ],
             ["Estimated Payback Period", roi.payback_display, "Investment / monthly savings"],
-            ["12-Month Net Cumulative Benefit", roi.benefit_12m_net_formatted, "After Year 1 investment"],
-            ["24-Month Net Cumulative Benefit", roi.benefit_24m_net_formatted, "After ongoing Year 2 cost"],
-            ["36-Month Net Cumulative Benefit", roi.benefit_36m_net_formatted, "3-year cumulative net value"],
+            [
+                "12-Month Net Cumulative Benefit",
+                roi.benefit_12m_net_formatted,
+                "After Year 1 investment",
+            ],
+            [
+                "24-Month Net Cumulative Benefit",
+                roi.benefit_24m_net_formatted,
+                "After ongoing Year 2 cost",
+            ],
+            [
+                "36-Month Net Cumulative Benefit",
+                roi.benefit_36m_net_formatted,
+                "3-year cumulative net value",
+            ],
         ]
         self._add_styled_table(
             ["Business Case Parameter", "Value", "Basis"],
@@ -833,7 +883,11 @@ class DocxProposalBuilder:
                 req.id,
                 req.title,
                 next(
-                    (m.name for m in p_prop.selected_solution.modules if req.id in m.requirements_covered),
+                    (
+                        m.name
+                        for m in p_prop.selected_solution.modules
+                        if req.id in m.requirements_covered
+                    ),
                     p_prop.selected_solution.modules[0].name,
                 ),
                 req.mapped_goal or p_prop.client.goals[0],

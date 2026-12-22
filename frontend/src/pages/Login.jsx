@@ -59,7 +59,8 @@ export function Login() {
             Deterministic proposals &amp; grounded sales intelligence.
           </h1>
           <p className="text-sm text-indigo-100 leading-relaxed">
-            Qualify leads against CRM truth, retrieve company-scoped RAG evidence, compute verified ROI, and export executive PowerPoint decks with human-in-the-loop approval.
+            Qualify leads against CRM truth, retrieve company-scoped RAG evidence, compute verified
+            ROI, and export executive PowerPoint decks with human-in-the-loop approval.
           </p>
         </div>
 
@@ -97,7 +98,10 @@ export function Login() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="login-email" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="login-email"
+                className="text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
                 Work Email
               </label>
               <Input
@@ -107,13 +111,14 @@ export function Login() {
                 placeholder="you@company.com"
                 {...register('email')}
               />
-              {errors.email && (
-                <p className="text-[11px] text-rose-600">{errors.email.message}</p>
-              )}
+              {errors.email && <p className="text-[11px] text-rose-600">{errors.email.message}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="login-password" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="login-password"
+                className="text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
                 Password
               </label>
               <div className="relative">
@@ -157,7 +162,10 @@ export function Login() {
 
           <div className="text-center text-xs text-slate-500 dark:text-slate-400">
             New organization?{' '}
-            <Link to="/register" className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+            <Link
+              to="/register"
+              className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+            >
               Create workspace
             </Link>
           </div>

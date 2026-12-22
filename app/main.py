@@ -8,21 +8,19 @@ Usage:
 This is the ONLY public interface at this layer. A FastAPI backend or other
 consumer can later call run_agent_workflow() directly as a Python API.
 """
+
 from __future__ import annotations
 
 import asyncio
-import sys
 from typing import Any
 
 import click
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
-from rich import print as rprint
 
 from app.observability.logging import setup_logging, get_logger
 from app.observability.correlation import initialize_request_context
-from app.config.settings import get_settings
 
 console = Console()
 logger = get_logger(__name__)
@@ -48,9 +46,7 @@ def _print_result(result: dict[str, Any]) -> None:
 
     if decision := result.get("supervisor_decision"):
         console.print(f"[bold]Routing Reason:[/bold] {decision.get('reason', 'N/A')}")
-        console.print(
-            f"[bold]Confidence:[/bold] {decision.get('confidence', 0):.0%}"
-        )
+        console.print(f"[bold]Confidence:[/bold] {decision.get('confidence', 0):.0%}")
 
     console.print()
 
@@ -69,9 +65,7 @@ def _print_result(result: dict[str, Any]) -> None:
 
     # Evidence summary
     if evidence := result.get("retrieved_evidence"):
-        console.print(
-            f"[bold]Evidence Retrieved:[/bold] {len(evidence)} document chunks"
-        )
+        console.print(f"[bold]Evidence Retrieved:[/bold] {len(evidence)} document chunks")
         for ev in evidence[:3]:
             console.print(
                 f"  • [dim]{ev.get('title', 'Untitled')} "
@@ -86,9 +80,7 @@ def _print_result(result: dict[str, Any]) -> None:
         console.print("[bold]ROI Calculation (Deterministic):[/bold]")
         console.print(f"  Annual Savings:     ${roi.get('annual_savings', 0):,.0f}")
         console.print(f"  ROI:               {roi.get('roi_percentage', 0):.1f}%")
-        console.print(
-            f"  Payback Period:    {roi.get('payback_period_years', '?')} years"
-        )
+        console.print(f"  Payback Period:    {roi.get('payback_period_years', '?')} years")
         console.print()
 
     # Pricing
@@ -132,8 +124,7 @@ def _print_result(result: dict[str, Any]) -> None:
         console.print("[bold]Sales Intelligence:[/bold]")
         for insight in (intel.get("insights") or [])[:5]:
             console.print(
-                f"  [{insight.get('source_type', '?')}] "
-                f"{insight.get('insight', '')[:120]}"
+                f"  [{insight.get('source_type', '?')}] {insight.get('insight', '')[:120]}"
             )
         console.print()
 
@@ -145,9 +136,7 @@ def _print_result(result: dict[str, Any]) -> None:
             "rejected": "red",
             "pending": "yellow",
         }.get(status, "white")
-        console.print(
-            f"[bold]Approval Status:[/bold] [{color}]{status.upper()}[/{color}]"
-        )
+        console.print(f"[bold]Approval Status:[/bold] [{color}]{status.upper()}[/{color}]")
         if approval.get("reason"):
             console.print(f"[bold]Reason:[/bold] {approval['reason']}")
 
@@ -282,7 +271,15 @@ async def stream_agent_workflow(
         organization_id=organization_id,
         user_id=user_id,
     )
-    yield ("stage", {"stage": "request", "label": "Request accepted", "request_id": request_id, "agent_run_id": agent_run_id})
+    yield (
+        "stage",
+        {
+            "stage": "request",
+            "label": "Request accepted",
+            "request_id": request_id,
+            "agent_run_id": agent_run_id,
+        },
+    )
 
     try:
         from app.graph.graph import create_sales_agent_graph
@@ -323,13 +320,19 @@ async def stream_agent_workflow(
             for node_name, update in chunk.items():
                 if isinstance(update, dict):
                     accumulated.update(update)
-                yield ("stage", {"stage": node_name, "label": f"Completed {node_name.replace('_', ' ')}"})
+                yield (
+                    "stage",
+                    {"stage": node_name, "label": f"Completed {node_name.replace('_', ' ')}"},
+                )
 
-        yield ("complete", {
-            **accumulated,
-            "request_id": request_id,
-            "agent_run_id": agent_run_id,
-        })
+        yield (
+            "complete",
+            {
+                **accumulated,
+                "request_id": request_id,
+                "agent_run_id": agent_run_id,
+            },
+        )
     except Exception as exc:
         logger.error(
             "Agent workflow stream failed",
@@ -337,16 +340,21 @@ async def stream_agent_workflow(
             error_type=type(exc).__name__,
             request_id=request_id,
         )
-        yield ("complete", {
-            "request_id": request_id,
-            "agent_run_id": agent_run_id,
-            "errors": [f"{type(exc).__name__}: {str(exc)}"],
-            "warnings": [],
-        })
+        yield (
+            "complete",
+            {
+                "request_id": request_id,
+                "agent_run_id": agent_run_id,
+                "errors": [f"{type(exc).__name__}: {str(exc)}"],
+                "warnings": [],
+            },
+        )
 
 
 @click.command()
-@click.argument("query", default="Analyze LEAD-001 and prepare a proposal for improving their sales reporting.")
+@click.argument(
+    "query", default="Analyze LEAD-001 and prepare a proposal for improving their sales reporting."
+)
 @click.option("--org-id", default="org_demo", help="Organization ID")
 @click.option("--user-id", default="user_demo", help="User ID")
 @click.option(
@@ -371,6 +379,7 @@ def cli(
         python -m app.main "Analyze LEAD-001 and prepare a proposal for improving their sales reporting."
     """
     import os
+
     os.environ.setdefault("LOG_LEVEL", log_level)
     setup_logging()
 

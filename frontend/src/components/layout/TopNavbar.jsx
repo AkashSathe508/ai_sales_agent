@@ -16,9 +16,7 @@ export function TopNavbar({ setMobileOpen, onOpenSearch }) {
 
   const currentItem =
     NAVIGATION_ITEMS.find((item) =>
-      item.path === '/'
-        ? location.pathname === '/'
-        : location.pathname.startsWith(item.path)
+      item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path)
     ) || NAVIGATION_ITEMS[0];
 
   const handleLogout = async () => {

@@ -5,10 +5,7 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import { ToastProvider } from '@/context/ToastContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { AppRoutes } from '@/routes';
-import {
-  AppBackground,
-  resolveBackgroundVariant,
-} from '@/components/AppBackground/AppBackground';
+import { AppBackground, resolveBackgroundVariant } from '@/components/AppBackground/AppBackground';
 
 const queryClient = new QueryClient({
   defaultOptions: {

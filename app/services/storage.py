@@ -1,4 +1,5 @@
 """File storage abstraction supporting local disk and S3."""
+
 from __future__ import annotations
 
 import re
@@ -36,7 +37,9 @@ class LocalStorageBackend:
     def __init__(self, root_dir: Path | None = None) -> None:
         settings = get_settings()
         configured = Path(settings.app.upload_dir)
-        self._root = (root_dir or (configured if configured.is_absolute() else BASE_DIR / configured)).resolve()
+        self._root = (
+            root_dir or (configured if configured.is_absolute() else BASE_DIR / configured)
+        ).resolve()
         self._root.mkdir(parents=True, exist_ok=True)
 
     def _resolve_safe(self, relative_key: str) -> Path:

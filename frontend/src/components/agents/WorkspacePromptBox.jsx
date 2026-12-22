@@ -1,12 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Sparkles,
-  Send,
-  Loader2,
-  SlidersHorizontal,
-  Bot,
-  Building2,
-} from 'lucide-react';
+import { Sparkles, Send, Loader2, SlidersHorizontal, Bot, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export function WorkspacePromptBox({

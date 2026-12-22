@@ -1,6 +1,7 @@
 """
 Presentation Tool — controlled interface for PPTX generation via MCP Gateway.
 """
+
 from __future__ import annotations
 
 import time

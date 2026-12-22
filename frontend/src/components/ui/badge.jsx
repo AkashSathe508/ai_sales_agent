@@ -12,8 +12,7 @@ const badgeVariants = cva(
           'border-[var(--glass-border-subtle)] bg-[var(--glass-bg-2)] text-[var(--text-secondary)]',
         destructive:
           'border-[var(--color-danger-border)] bg-[var(--color-danger-soft)] text-[var(--color-danger)]',
-        outline:
-          'border-[var(--glass-border-subtle)] bg-transparent text-[var(--text-secondary)]',
+        outline: 'border-[var(--glass-border-subtle)] bg-transparent text-[var(--text-secondary)]',
         success:
           'border-[var(--color-success-border)] bg-[var(--color-success-soft)] text-[var(--color-success)]',
         warning:

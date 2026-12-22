@@ -112,7 +112,10 @@ export function ReminderModal({
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
           {validationError && (
-            <div role="alert" className="rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 p-2.5 text-rose-700 dark:text-rose-300">
+            <div
+              role="alert"
+              className="rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 p-2.5 text-rose-700 dark:text-rose-300"
+            >
               {validationError}
             </div>
           )}
@@ -166,7 +169,10 @@ export function ReminderModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <label htmlFor="rem-priority" className="font-medium text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="rem-priority"
+                className="font-medium text-slate-700 dark:text-slate-300"
+              >
                 Priority
               </label>
               <select
@@ -182,7 +188,10 @@ export function ReminderModal({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="rem-channel" className="font-medium text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="rem-channel"
+                className="font-medium text-slate-700 dark:text-slate-300"
+              >
                 Channel
               </label>
               <select
@@ -198,7 +207,10 @@ export function ReminderModal({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="rem-recurrence" className="font-medium text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="rem-recurrence"
+                className="font-medium text-slate-700 dark:text-slate-300"
+              >
                 Recurrence
               </label>
               <select
@@ -217,7 +229,10 @@ export function ReminderModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label htmlFor="rem-entity-type" className="font-medium text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="rem-entity-type"
+                className="font-medium text-slate-700 dark:text-slate-300"
+              >
                 Linked Entity Type
               </label>
               <select
@@ -235,7 +250,10 @@ export function ReminderModal({
               </select>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="rem-entity-id" className="font-medium text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="rem-entity-id"
+                className="font-medium text-slate-700 dark:text-slate-300"
+              >
                 Entity ID (optional)
               </label>
               <Input

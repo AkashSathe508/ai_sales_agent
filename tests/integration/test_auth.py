@@ -1,4 +1,5 @@
 """Phase 1 authentication, refresh-token rotation, role-based access, and tenant isolation tests."""
+
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
@@ -98,8 +99,18 @@ def test_cross_tenant_isolation_and_role_enforcement(monkeypatch, tmp_path):
     token_b = reg_b.json()["access_token"]
 
     # Org B cannot see Org A's LEAD-001
-    assert client_b.get("/api/v1/leads/LEAD-001", headers={"Authorization": f"Bearer {token_b}"}).status_code == 404
-    assert client_b.get("/api/v1/leads", headers={"Authorization": f"Bearer {token_b}"}).json()["total"] == 0
+    assert (
+        client_b.get(
+            "/api/v1/leads/LEAD-001", headers={"Authorization": f"Bearer {token_b}"}
+        ).status_code
+        == 404
+    )
+    assert (
+        client_b.get("/api/v1/leads", headers={"Authorization": f"Bearer {token_b}"}).json()[
+            "total"
+        ]
+        == 0
+    )
 
     # Admin of Org A invites a rep; rep cannot approve proposals (403)
     invited = client_a.post(
@@ -190,7 +201,12 @@ def test_cross_tenant_isolation_and_role_enforcement(monkeypatch, tmp_path):
     )
     assert del_resp.status_code == 200
     assert del_resp.json()["status"] == "deleted"
-    assert client_a.get("/api/v1/leads/LEAD-001", headers={"Authorization": f"Bearer {token_a}"}).status_code == 404
+    assert (
+        client_a.get(
+            "/api/v1/leads/LEAD-001", headers={"Authorization": f"Bearer {token_a}"}
+        ).status_code
+        == 404
+    )
 
 
 def test_login_rate_limiting_and_lockout(monkeypatch, tmp_path):

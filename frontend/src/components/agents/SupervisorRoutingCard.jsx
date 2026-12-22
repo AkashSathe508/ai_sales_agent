@@ -15,15 +15,21 @@ import { Badge } from '@/components/ui/badge';
 export function SupervisorRoutingCard({ decision, intent, leadId, customerId, dealId, requestId }) {
   if (!decision && !intent) return null;
 
-  const intentKey = ({ qualification: 'lead_qualification', proposal: 'proposal_generation', intelligence: 'sales_intelligence' })[intent] || intent;
+  const intentKey =
+    {
+      qualification: 'lead_qualification',
+      proposal: 'proposal_generation',
+      intelligence: 'sales_intelligence',
+    }[intent] || intent;
   const confidence = decision?.confidence != null ? Math.round(decision.confidence * 100) : null;
   const selectedAgent =
-    decision?.selected_agent || decision?.agent ||
+    decision?.selected_agent ||
+    decision?.agent ||
     (intentKey === 'lead_qualification'
       ? 'QualificationAgent'
       : intentKey === 'proposal_generation'
-      ? 'ProposalAgent'
-      : 'SalesIntelligenceAgent');
+        ? 'ProposalAgent'
+        : 'SalesIntelligenceAgent');
 
   const intentLabels = {
     qualification: 'Lead Qualification Audit',
@@ -92,9 +98,7 @@ export function SupervisorRoutingCard({ decision, intent, leadId, customerId, de
               <Bot className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{selectedAgent}</span>
             </span>
-            <span className="text-[10px] text-slate-400">
-              Autonomous execution node
-            </span>
+            <span className="text-[10px] text-slate-400">Autonomous execution node</span>
           </div>
 
           <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">

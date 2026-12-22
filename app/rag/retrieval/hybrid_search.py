@@ -4,6 +4,7 @@ Hybrid retrieval coordinator.
 Executes semantic search and keyword search in parallel, fuses them via RRF,
 and refines candidate ranking with a pluggable Reranker.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -13,7 +14,11 @@ from app.observability.logging import get_logger
 from app.rag.embeddings import EmbeddingServiceProtocol, create_embedding_service
 from app.rag.retrieval.reranker import Reranker, SimpleReranker
 from app.rag.retrieval.rrf import fuse_results
-from app.rag.retrieval.vector_store import DocumentStoreProtocol, InMemoryDocumentStore, PostgreSQLDocumentStore
+from app.rag.retrieval.vector_store import (
+    DocumentStoreProtocol,
+    InMemoryDocumentStore,
+    PostgreSQLDocumentStore,
+)
 from app.rag.schemas import RetrievedChunk
 
 logger = get_logger(__name__)

@@ -1,4 +1,5 @@
 """Phase 3 tests for pipeline fixes B1-B18: routing matrix, deal params, payback, guardrails, MCP flag, error contract."""
+
 from __future__ import annotations
 
 import pytest
@@ -18,7 +19,10 @@ from fastapi_app import app as api_app
 @pytest.mark.parametrize(
     ("query", "expected_intent"),
     [
-        ("What competitive advantages do we have for financial sector clients?", IntentType.INTELLIGENCE),
+        (
+            "What competitive advantages do we have for financial sector clients?",
+            IntentType.INTELLIGENCE,
+        ),
         ("Analyze Meridian Financial Group competitive positioning", IntentType.INTELLIGENCE),
         ("Give me an objection playbook for pricing pushback", IntentType.INTELLIGENCE),
         ("What discovery questions should I ask the CTO?", IntentType.INTELLIGENCE),
@@ -68,7 +72,11 @@ async def test_payback_months_and_none_handling(monkeypatch, tmp_path):
         query="Prepare proposal for LEAD-001",
         lead_id="LEAD-001",
         requested_seats=1,
-        roi_assumptions={"hourly_rate": 5.0, "hours_saved_per_month": 1.0, "expected_savings_pct": 0.1},
+        roi_assumptions={
+            "hourly_rate": 5.0,
+            "hours_saved_per_month": 1.0,
+            "expected_savings_pct": 0.1,
+        },
     )
     assert prop.roi is not None
     assert prop.roi.payback_period_years is None

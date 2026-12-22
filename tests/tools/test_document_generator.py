@@ -1,4 +1,5 @@
 """Unit and integration tests for the Proposal Document & PDF Generator."""
+
 from __future__ import annotations
 
 import asyncio
@@ -11,7 +12,6 @@ from docx import Document
 from fastapi.testclient import TestClient
 
 from app.tools.document_generator import (
-    DocumentQAFailedError,
     DocumentValidationError,
     ProposalDocumentGenerator,
     calculate_pricing,
@@ -112,7 +112,17 @@ def test_prose_sanitizer_removes_internal_leaks_and_competitors():
         "We offer the best in market with 100% accuracy and {{placeholder}} or TBD or None."
     )
     cleaned = sanitize_prose(raw, max_words=60)
-    for forbidden in ("LangGraph", "ChromaDB", "LiteLLM", "FastAPI", "**", "{{placeholder}}", "TBD", "None", "100% accuracy"):
+    for forbidden in (
+        "LangGraph",
+        "ChromaDB",
+        "LiteLLM",
+        "FastAPI",
+        "**",
+        "{{placeholder}}",
+        "TBD",
+        "None",
+        "100% accuracy",
+    ):
         assert forbidden.lower() not in cleaned.lower()
 
     prop = validate_proposal_input(_load_sample_payload())
@@ -167,8 +177,19 @@ def test_qa_fails_loudly_on_placeholder_or_broken_grand_total(tmp_path: Path):
     charts_dir = tmp_path / "charts"
     chart_paths = {
         "architecture": str(generate_architecture_diagram(prop, charts_dir / "arch.png")),
-        "journey": str(generate_user_journey_diagram(narr.user_journey_steps, prop.client.name, charts_dir / "j.png")),
-        "gantt": str(generate_gantt_chart(phases, prop.selected_solution.timeline_weeks, prop.client.name, charts_dir / "g.png")),
+        "journey": str(
+            generate_user_journey_diagram(
+                narr.user_journey_steps, prop.client.name, charts_dir / "j.png"
+            )
+        ),
+        "gantt": str(
+            generate_gantt_chart(
+                phases,
+                prop.selected_solution.timeline_weeks,
+                prop.client.name,
+                charts_dir / "g.png",
+            )
+        ),
         "roi": str(generate_roi_chart(roi, prop.client.name, charts_dir / "r.png")),
     }
     bundle = build_document_bundle(prop, pricing, roi, narr, phases, chart_paths)
@@ -200,7 +221,11 @@ def test_stored_proposal_adapter():
             {"item": "Enterprise License", "quantity": 1, "unit_price": 900000, "unit": "Annual"},
             {"item": "Onboarding", "quantity": 1, "unit_price": 250000, "unit": "One-time"},
         ],
-        "roi": {"current_annual_cost": 4500000, "expected_annual_savings": 1800000, "year_1_cost": 1150000},
+        "roi": {
+            "current_annual_cost": 4500000,
+            "expected_annual_savings": 1800000,
+            "year_1_cost": 1150000,
+        },
         "implementation_plan": [{"phase": "Kickoff"}, {"phase": "Go-Live"}],
     }
     adapted = proposal_input_from_stored_proposal(stored, prepared_by="Raviraj Kulkarni")

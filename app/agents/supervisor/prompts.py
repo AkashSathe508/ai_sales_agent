@@ -4,6 +4,7 @@ Supervisor Agent prompts.
 Prompts are separated from code for maintainability.
 Rules are explicit — no business logic lives inside prompts.
 """
+
 from __future__ import annotations
 
 SUPERVISOR_SYSTEM_PROMPT = """You are the Supervisor Agent for an AI Sales Intelligence & Proposal Automation Platform.

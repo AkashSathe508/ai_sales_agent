@@ -1,4 +1,5 @@
 """Proposal, approval, presentation, document generation, and email API endpoints."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -103,7 +104,10 @@ async def generate_proposal_documents(
     if not isinstance(payload, dict):
         raise HTTPException(
             status_code=422,
-            detail={"message": "Request body must be a JSON object", "errors": ["body: expected JSON object"]},
+            detail={
+                "message": "Request body must be a JSON object",
+                "errors": ["body: expected JSON object"],
+            },
         )
 
     return await generate_proposal_documents_from_payload(
@@ -187,7 +191,9 @@ async def approve_proposal(
     except HTTPException:
         raise
     except Exception as exc:
-        logger.exception("Proposal approval or presentation failed", proposal_id=proposal_id, error=str(exc))
+        logger.exception(
+            "Proposal approval or presentation failed", proposal_id=proposal_id, error=str(exc)
+        )
         raise HTTPException(
             status_code=503,
             detail="Approval is recorded, but presentation generation failed; retry after resolving the presentation error",

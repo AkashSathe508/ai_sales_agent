@@ -1,11 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import {
-  FileSpreadsheet,
-  Sparkles,
-  AlertCircle,
-} from 'lucide-react';
+import { FileSpreadsheet, Sparkles, AlertCircle } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -89,7 +85,9 @@ export function Proposals() {
   };
 
   const pendingCount = proposals.filter((p) => p.approvalStatus.toLowerCase() === 'pending').length;
-  const approvedCount = proposals.filter((p) => p.approvalStatus.toLowerCase() === 'approved').length;
+  const approvedCount = proposals.filter(
+    (p) => p.approvalStatus.toLowerCase() === 'approved'
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -100,7 +98,8 @@ export function Proposals() {
             Proposals
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Review generated proposals, approve or reject pending drafts, and download PowerPoint decks.
+            Review generated proposals, approve or reject pending drafts, and download PowerPoint
+            decks.
           </p>
         </div>
 
@@ -122,10 +121,10 @@ export function Proposals() {
               tab.id === 'all'
                 ? proposals.length
                 : tab.id === 'Pending'
-                ? pendingCount
-                : tab.id === 'Approved'
-                ? approvedCount
-                : proposals.length - pendingCount - approvedCount;
+                  ? pendingCount
+                  : tab.id === 'Approved'
+                    ? approvedCount
+                    : proposals.length - pendingCount - approvedCount;
             const active = statusTab === tab.id;
             return (
               <button
@@ -178,13 +177,16 @@ export function Proposals() {
         ) : proposals.length === 0 ? (
           <div className="p-10 text-center space-y-3">
             <FileSpreadsheet className="h-8 w-8 text-indigo-500 mx-auto" />
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">
-              No proposals yet
-            </p>
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">No proposals yet</p>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-              Generate your first enterprise proposal in the AI Workspace to review ROI, pricing, and approval status.
+              Generate your first enterprise proposal in the AI Workspace to review ROI, pricing,
+              and approval status.
             </p>
-            <Button size="sm" onClick={handleGenerateProposal} className="gap-1.5 text-xs font-semibold">
+            <Button
+              size="sm"
+              onClick={handleGenerateProposal}
+              className="gap-1.5 text-xs font-semibold"
+            >
               <Sparkles className="h-3.5 w-3.5" />
               Draft Proposal
             </Button>

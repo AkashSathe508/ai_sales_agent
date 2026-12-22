@@ -4,34 +4,50 @@ import { cn } from '@/utils/cn';
 
 const VARIANT_MAP = {
   info: {
-    container: 'border-[var(--color-info-border)] bg-[var(--color-info-soft)] text-[var(--text-primary)]',
+    container:
+      'border-[var(--color-info-border)] bg-[var(--color-info-soft)] text-[var(--text-primary)]',
     iconClass: 'text-[var(--color-info)]',
     Icon: Info,
   },
   success: {
-    container: 'border-[var(--color-success-border)] bg-[var(--color-success-soft)] text-[var(--text-primary)]',
+    container:
+      'border-[var(--color-success-border)] bg-[var(--color-success-soft)] text-[var(--text-primary)]',
     iconClass: 'text-[var(--color-success)]',
     Icon: CheckCircle2,
   },
   warning: {
-    container: 'border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] text-[var(--text-primary)]',
+    container:
+      'border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] text-[var(--text-primary)]',
     iconClass: 'text-[var(--color-warning)]',
     Icon: AlertTriangle,
   },
   danger: {
-    container: 'border-[var(--color-danger-border)] bg-[var(--color-danger-soft)] text-[var(--text-primary)]',
+    container:
+      'border-[var(--color-danger-border)] bg-[var(--color-danger-soft)] text-[var(--text-primary)]',
     iconClass: 'text-[var(--color-danger)]',
     Icon: AlertCircle,
   },
 };
 
-function Alert({ variant = 'info', title, children, action, className, role = 'status', ...props }) {
+function Alert({
+  variant = 'info',
+  title,
+  children,
+  action,
+  className,
+  role = 'status',
+  ...props
+}) {
   const cfg = VARIANT_MAP[variant] || VARIANT_MAP.info;
   const Icon = cfg.Icon;
   return (
     <div
       role={variant === 'danger' ? 'alert' : role}
-      className={cn('glass-2 flex items-start justify-between gap-3 rounded-md border p-4 text-xs', cfg.container, className)}
+      className={cn(
+        'glass-2 flex items-start justify-between gap-3 rounded-md border p-4 text-xs',
+        cfg.container,
+        className
+      )}
       {...props}
     >
       <div className="flex items-start gap-2.5 min-w-0">

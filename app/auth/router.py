@@ -1,4 +1,5 @@
 """Authentication & user management API router."""
+
 from __future__ import annotations
 
 import uuid
@@ -128,7 +129,9 @@ def register(payload: RegisterRequest, response: Response):
         )
         session.add(user)
         session.flush()
-        token_resp = _issue_session_tokens(session=session, response=response, user=user, org_name=org.name)
+        token_resp = _issue_session_tokens(
+            session=session, response=response, user=user, org_name=org.name
+        )
     seed_demo_crm_for_org(org.id)
     return token_resp
 
@@ -159,7 +162,11 @@ def login(payload: LoginRequest, request: Request, response: Response):
                     detail="Account temporarily locked due to repeated failed login attempts",
                 )
 
-        if not user or not verify_password(payload.password, user.password_hash) or not user.is_active:
+        if (
+            not user
+            or not verify_password(payload.password, user.password_hash)
+            or not user.is_active
+        ):
             if user:
                 user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
                 if user.failed_login_attempts >= MAX_FAILED_ATTEMPTS:
@@ -224,7 +231,9 @@ def logout(
         token_hash = hash_refresh_token(refresh_token)
         factory = get_session_factory()
         with factory.begin() as session:
-            record = session.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
+            record = session.scalar(
+                select(RefreshToken).where(RefreshToken.token_hash == token_hash)
+            )
             if record and record.revoked_at is None:
                 record.revoked_at = datetime.now(timezone.utc)
 

@@ -149,7 +149,8 @@ export function Leads() {
             Leads
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-            CRM-backed lead registry. Select a lead to inspect its BANT scorecard and launch qualification or proposal workflows.
+            CRM-backed lead registry. Select a lead to inspect its BANT scorecard and launch
+            qualification or proposal workflows.
           </p>
         </div>
 
@@ -166,21 +167,27 @@ export function Leads() {
       {/* Real Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-subtle dark:border-slate-800/80 dark:bg-slate-900/90">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">Total Leads</span>
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+            Total Leads
+          </span>
           <span className="text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100 mt-1 block">
             {isLoading ? '—' : leads.length}
           </span>
         </div>
 
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-subtle dark:border-slate-800/80 dark:bg-slate-900/90">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">Qualified Leads</span>
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+            Qualified Leads
+          </span>
           <span className="text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-1 block">
             {isLoading ? '—' : leads.filter((l) => l.status.toLowerCase() === 'qualified').length}
           </span>
         </div>
 
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-subtle dark:border-slate-800/80 dark:bg-slate-900/90">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">Average CRM Score</span>
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+            Average CRM Score
+          </span>
           <span className="text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100 mt-1 block">
             {avgScore == null ? 'Not available' : `${avgScore} / 100`}
           </span>
@@ -293,8 +300,8 @@ export function Leads() {
                       <FileSpreadsheet className="h-3.5 w-3.5" />
                       Draft proposal
                     </Button>
-                    {canDelete && (
-                      confirmDrawerDelete ? (
+                    {canDelete &&
+                      (confirmDrawerDelete ? (
                         <div className="flex items-center gap-1.5">
                           <Button
                             size="sm"
@@ -326,8 +333,7 @@ export function Leads() {
                           <Trash2 className="h-3.5 w-3.5" />
                           Delete
                         </Button>
-                      )
-                    )}
+                      ))}
                   </div>
 
                   {/* Contact & Company */}
@@ -361,9 +367,7 @@ export function Leads() {
 
                   {/* BANT Scorecard */}
                   <div className="space-y-2">
-                    <h4 className="font-semibold text-slate-900 dark:text-white">
-                      BANT Scorecard
-                    </h4>
+                    <h4 className="font-semibold text-slate-900 dark:text-white">BANT Scorecard</h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
                         <span className="text-[10px] font-semibold uppercase text-slate-400 block">
@@ -405,9 +409,7 @@ export function Leads() {
                   {/* Pain Points */}
                   {selectedLead.pain_points?.length > 0 && (
                     <div className="space-y-2">
-                      <h4 className="font-semibold text-slate-900 dark:text-white">
-                        Pain Points
-                      </h4>
+                      <h4 className="font-semibold text-slate-900 dark:text-white">Pain Points</h4>
                       <ul className="space-y-1.5">
                         {selectedLead.pain_points.map((pt, idx) => (
                           <li

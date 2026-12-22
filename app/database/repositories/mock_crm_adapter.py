@@ -10,15 +10,14 @@ Seed entities:
 - CUSTOMER-001 (customer)
 - DEAL-001 (deal)
 """
+
 from __future__ import annotations
 
 import uuid
 from copy import deepcopy
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 
-from app.database.repositories.crm_repository import CRMRepositoryProtocol
-from app.exceptions import CRMNotFoundError
 from app.observability.logging import get_logger
 from app.schemas import (
     CustomerData,
@@ -189,9 +188,7 @@ class MockCRMAdapter:
             return None
         return LeadData(**data)
 
-    async def get_customer(
-        self, customer_id: str, organization_id: str
-    ) -> CustomerData | None:
+    async def get_customer(self, customer_id: str, organization_id: str) -> CustomerData | None:
         data = self._customers.get(customer_id)
         if not data:
             return None

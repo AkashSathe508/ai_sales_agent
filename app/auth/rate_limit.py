@@ -1,4 +1,5 @@
 """In-memory sliding-window rate limiter for authentication endpoints."""
+
 from __future__ import annotations
 
 import threading
