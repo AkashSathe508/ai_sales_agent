@@ -9,19 +9,24 @@ LLM agents handle reasoning and synthesis while deterministic Python engines com
 ## Architecture Overview
 
 ```
-React 18 UI (Vite + Tailwind + TanStack Query)
+React 18 UI (Vite + Tailwind + TanStack Query + React.lazy)
    │  JWT Access Token (in-memory) + HTTP-only Refresh Cookie
    │  SSE Stage Streaming + Global Search (Ctrl/Cmd+K)
    ▼
-FastAPI Adapter (fastapi_app.py)
+FastAPI Adapter (fastapi_app.py + domain routers under app/api/routers/)
    ├── /api/v1/auth/*        ──► Register, Login, Refresh Rotation, Logout, Users (RBAC)
    ├── /api/v1/knowledge/*   ──► Org-Scoped Folders, Multi-Format Uploads, ZIP Import
-   ├── /api/v1/agent/run*    ──► LangGraph Supervisor -> Qualification / Intelligence / Proposal
-   ├── /api/v1/proposals/*   ──► Approval Workflow + 12-Slide PPTX Versioning & Download
+   ├── /api/v1/agent/run*    ──► LangGraph Supervisor -> Qualification / Intelligence / Proposal / Reminder
+   ├── /api/v1/proposals/*   ──► Approval Workflow + 12-Slide PPTX + DOCX/PDF Docs + Email Dispatch
    ├── /api/v1/leads/*       ──► DB-Backed CRMService (SQLCRMRepository)
+   ├── /api/v1/reminders*    ──► Follow-up Reminders & Notifications
    ├── /api/v1/dashboard/*   ──► Live Aggregates, Pipeline Charts, Recent Activities
    └── /health & /ready      ──► Liveness & DB/Storage/LLM Readiness Probes
 ```
+
+### Design Principles & Pipeline
+- **Tool-First, No Hallucinated Numbers**: Pricing (`app/tools/pricing`), ROI/payback (`app/tools/roi`), CRM records (`CRMService`), and slide/document math are computed deterministically in Python; every RAG claim carries a traceable source chunk evaluated by the Self-RAG quality gate.
+- **UI Screens (`/`, `/workspace`, `/leads`, `/leads/:id`, `/proposals`, `/proposals/:id`, `/reminders`, `/knowledge`, `/settings`)**: Command Center KPIs & charts, AI Workspace (SSE live stages, lead picker, `Summary | Evidence | Tool Telemetry | Raw JSON` tabs), Leads CRM + BANT drawer, Proposals approval + PPTX/DOCX/PDF export + email dispatch, Reminders, org-scoped Knowledge Base, and Settings.
 
 ---
 
@@ -122,10 +127,10 @@ docker compose --profile redis up --build
 ```text
 Chat ("remind me...") ──► Supervisor (REMINDER) ──► nlp_parser (LLM/Rule + dateparser IST->UTC + CRM match)
                                                               │
-UI / POST /api/reminders ─────────────────────────────────────┴──► ReminderService (PostgreSQL/SQLite UTC + Audit)
+UI / POST /api/v1/reminders ──────────────────────────────────┴──► ReminderService (PostgreSQL/SQLite UTC + Audit)
                                                                            │
 Worker Tick (60s, Redis NX lock + DB SKIP LOCKED / CAS claim) ◄────────────┘
-         ├──► In-App Notification Bell (/api/notifications, 30s poll)
+         ├──► In-App Notification Bell (/api/v1/notifications, 30s poll)
          ├──► Email Delivery (EmailService SMTP / Mock)
          └──► Recurrence (DAILY/WEEKLY/MONTHLY/RRULE) or Backoff Retry -> FAILED
 ```
@@ -137,13 +142,13 @@ The repository runs locally on SQLite or in Docker with PostgreSQL and an option
 - Run standalone worker: `python -m app.reminders.worker` (set `REMINDER_SCHEDULER_ENABLED=false` on the API container if running workers out-of-process).
 - Env vars (see `.env.example`): `REDIS_URL`, `REMINDER_SCHEDULER_ENABLED`, `REMINDER_TICK_SECONDS`, `REMINDER_BATCH_SIZE`, `REMINDER_DEFAULT_TIMEZONE` (`Asia/Kolkata`), `REMINDER_MAX_RETRIES` (`3`), `REMINDER_RATE_LIMIT_PER_MINUTE`.
 
-### Reminder & Notification API (`/api/v1` and `/api`)
-- `POST /api/reminders` — Create reminder (validates future `due_at`, rate-limited, audit-logged)
-- `GET /api/reminders` — Paginated, sorted list (`status`, `type`, `priority`, `entity_id`, `due_from`, `due_to`, `search`)
-- `GET /api/reminders/summary` — Counts (`overdue`, `due_today`, `upcoming_7d`, `total_pending`)
-- `GET /api/reminders/{id}` / `PATCH /api/reminders/{id}` / `DELETE /api/reminders/{id}` (soft cancel)
-- `POST /api/reminders/{id}/snooze` (`{minutes}` or `{until}`, max 30 days) & `POST /api/reminders/{id}/complete`
-- `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`
+### Reminder & Notification API (`/api/v1`)
+- `POST /api/v1/reminders` — Create reminder (validates future `due_at`, rate-limited, audit-logged)
+- `GET /api/v1/reminders` — Paginated, sorted list (`status`, `type`, `priority`, `entity_id`, `due_from`, `due_to`, `search`)
+- `GET /api/v1/reminders/summary` — Counts (`overdue`, `due_today`, `upcoming_7d`, `total_pending`)
+- `GET /api/v1/reminders/{id}` / `PATCH /api/v1/reminders/{id}` / `DELETE /api/v1/reminders/{id}` (soft cancel)
+- `POST /api/v1/reminders/{id}/snooze` (`{minutes}` or `{until}`, max 30 days) & `POST /api/v1/reminders/{id}/complete`
+- `GET /api/v1/notifications`, `POST /api/v1/notifications/{id}/read`, `POST /api/v1/notifications/read-all`
 - `GET /health/scheduler` — Scheduler state and last tick metrics
 
 ---
