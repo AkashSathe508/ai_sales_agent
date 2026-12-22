@@ -159,9 +159,10 @@ def test_golden_path_real_server_restart_reject_and_tenant_isolation(tmp_path):
             assert summary["approved_proposals"] == 1
             runs_list = client.get("/api/v1/agent/runs", headers=headers_demo).json()["runs"]
             assert any(r["run_id"] == run_id for r in runs_list)
-            docs = client.get("/api/v1/documents", headers=headers_demo).json()["documents"]
+            tree = client.get("/api/v1/knowledge/tree", headers=headers_demo).json()
+            docs = [d for folder in tree.get("folders", []) for d in folder.get("documents", [])]
             assert len(docs) > 0
-            chunks = client.get(f"/api/v1/documents/{docs[0]['name']}/chunks", headers=headers_demo).json()
+            chunks = client.get(f"/api/v1/knowledge/documents/{docs[0]['id']}/chunks", headers=headers_demo).json()
             assert chunks["total"] > 0
 
             # 6a. Tenant isolation: second org cannot see first org's data

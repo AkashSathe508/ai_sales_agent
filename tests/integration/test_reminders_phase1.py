@@ -58,7 +58,7 @@ def test_reminder_crud_validation_snooze_complete_cancel_and_audit(tmp_path, mon
         # Reject past due_at for user source
         past_due = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
         bad_past = client.post(
-            "/api/reminders",
+            "/api/v1/reminders",
             headers=headers,
             json={"title": "Past task", "due_at": past_due},
         )
@@ -66,7 +66,7 @@ def test_reminder_crud_validation_snooze_complete_cancel_and_audit(tmp_path, mon
 
         # Reject snooze > 30 days & title > 200
         bad_title = client.post(
-            "/api/reminders",
+            "/api/v1/reminders",
             headers=headers,
             json={"title": "x" * 201, "due_at": (datetime.now(timezone.utc) + timedelta(hours=3)).isoformat()},
         )
@@ -75,7 +75,7 @@ def test_reminder_crud_validation_snooze_complete_cancel_and_audit(tmp_path, mon
         # Create valid reminder
         due_future = (datetime.now(timezone.utc) + timedelta(hours=3)).isoformat()
         created = client.post(
-            "/api/reminders",
+            "/api/v1/reminders",
             headers=headers,
             json={
                 "title": "Follow up with <b>Acme</b>",
@@ -96,42 +96,42 @@ def test_reminder_crud_validation_snooze_complete_cancel_and_audit(tmp_path, mon
         rid = rem["id"]
 
         # Summary & filtering
-        summary = client.get("/api/reminders/summary", headers=headers)
+        summary = client.get("/api/v1/reminders/summary", headers=headers)
         assert summary.status_code == 200
         assert summary.json()["total_pending"] == 1
 
-        listed = client.get("/api/reminders?priority=HIGH&entity_id=LEAD-001", headers=headers)
+        listed = client.get("/api/v1/reminders?priority=HIGH&entity_id=LEAD-001", headers=headers)
         assert listed.status_code == 200
         assert listed.json()["total"] == 1
 
         # Snooze > 30d fails
         assert (
-            client.post(f"/api/reminders/{rid}/snooze", headers=headers, json={"minutes": 45000}).status_code
+            client.post(f"/api/v1/reminders/{rid}/snooze", headers=headers, json={"minutes": 45000}).status_code
             == 422
         )
         # Snooze 90m succeeds
-        snoozed = client.post(f"/api/reminders/{rid}/snooze", headers=headers, json={"minutes": 90})
+        snoozed = client.post(f"/api/v1/reminders/{rid}/snooze", headers=headers, json={"minutes": 90})
         assert snoozed.status_code == 200
         assert snoozed.json()["status"] == "SNOOZED"
 
         # Patch title
-        patched = client.patch(f"/api/reminders/{rid}", headers=headers, json={"title": "Updated title"})
+        patched = client.patch(f"/api/v1/reminders/{rid}", headers=headers, json={"title": "Updated title"})
         assert patched.status_code == 200
         assert patched.json()["title"] == "Updated title"
 
         # Complete
-        done = client.post(f"/api/reminders/{rid}/complete", headers=headers)
+        done = client.post(f"/api/v1/reminders/{rid}/complete", headers=headers)
         assert done.status_code == 200
         assert done.json()["status"] == "DONE"
         assert done.json()["completed_at"] is not None
 
         # Soft cancel on second reminder
         r2 = client.post(
-            "/api/reminders",
+            "/api/v1/reminders",
             headers=headers,
             json={"title": "Second task", "due_at": due_future},
         ).json()["id"]
-        cancelled = client.delete(f"/api/reminders/{r2}", headers=headers)
+        cancelled = client.delete(f"/api/v1/reminders/{r2}", headers=headers)
         assert cancelled.status_code == 200
         assert cancelled.json()["status"] == "CANCELLED"
 
@@ -189,9 +189,9 @@ def test_rbac_rep_isolation_tenant_isolation_and_rate_limit(tmp_path, monkeypatc
         _reminder_create_limiter.max_attempts = 2
         _reminder_create_limiter.reset()
         try:
-            assert client.post("/api/reminders", headers=h_rep2, json={"title": "R1", "due_at": due}).status_code == 201
-            assert client.post("/api/reminders", headers=h_rep2, json={"title": "R2", "due_at": due}).status_code == 201
-            assert client.post("/api/reminders", headers=h_rep2, json={"title": "R3", "due_at": due}).status_code == 429
+            assert client.post("/api/v1/reminders", headers=h_rep2, json={"title": "R1", "due_at": due}).status_code == 201
+            assert client.post("/api/v1/reminders", headers=h_rep2, json={"title": "R2", "due_at": due}).status_code == 201
+            assert client.post("/api/v1/reminders", headers=h_rep2, json={"title": "R3", "due_at": due}).status_code == 429
         finally:
             _reminder_create_limiter.max_attempts = 20
             _reminder_create_limiter.reset()
@@ -276,13 +276,13 @@ async def test_scheduler_fires_recurrence_retries_and_two_workers_no_double_fire
             "/api/v1/auth/login", json={"email": "worker@org.test", "password": "StrongPassword123!"}
         ).json()["access_token"]
         h = {"Authorization": f"Bearer {tok}"}
-        notif_resp = client.get("/api/notifications?unread_only=true", headers=h)
+        notif_resp = client.get("/api/v1/notifications?unread_only=true", headers=h)
         assert notif_resp.status_code == 200
         assert notif_resp.json()["unread_count"] == 1
         nid = notif_resp.json()["items"][0]["id"]
 
-        assert client.post(f"/api/notifications/{nid}/read", headers=h).status_code == 200
-        assert client.get("/api/notifications?unread_only=true", headers=h).json()["unread_count"] == 0
+        assert client.post(f"/api/v1/notifications/{nid}/read", headers=h).status_code == 200
+        assert client.get("/api/v1/notifications?unread_only=true", headers=h).json()["unread_count"] == 0
 
         health = client.get("/health/scheduler")
         assert health.status_code == 200

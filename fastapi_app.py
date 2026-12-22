@@ -110,7 +110,6 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(knowledge_router)
 app.include_router(reminders_router, prefix="/api/v1")
-app.include_router(reminders_router, prefix="/api", include_in_schema=False)
 app.include_router(reminders_health_router)
 
 
@@ -686,21 +685,6 @@ async def generate_proposal_documents(
     )
 
 
-@app.post("/proposals/generate", status_code=201, include_in_schema=False)
-async def generate_proposal_documents_alias(
-    request: Request,
-    use_llm: bool = Query(default=False),
-    strict_qa: bool = Query(default=True),
-    current_user: AuthUser = Depends(get_current_user),
-):
-    return await _handle_generate_proposal_documents(
-        request,
-        current_user,
-        use_llm=use_llm,
-        strict_qa=strict_qa,
-    )
-
-
 @app.get("/api/v1/proposals/{proposal_id}")
 async def get_proposal(proposal_id: str, current_user: AuthUser = Depends(get_current_user)):
     proposal = store.get_proposal(proposal_id, current_user.organization_id)
@@ -999,16 +983,6 @@ def _serve_proposal_document_download(
 
 @app.get("/api/v1/proposals/{proposal_id}/document/download")
 async def download_proposal_document(
-    proposal_id: str,
-    format: str = Query(default="pdf"),
-    version: int | None = Query(default=None, ge=1),
-    current_user: AuthUser = Depends(get_current_user),
-):
-    return _serve_proposal_document_download(proposal_id, format, version, current_user)
-
-
-@app.get("/proposals/{proposal_id}/document/download", include_in_schema=False)
-async def download_proposal_document_alias(
     proposal_id: str,
     format: str = Query(default="pdf"),
     version: int | None = Query(default=None, ge=1),
@@ -1330,63 +1304,6 @@ async def global_search(
 async def get_activities(current_user: AuthUser = Depends(get_current_user)):
     activities = store.activities(current_user.organization_id)
     return {"activities": activities, "total": len(activities)}
-
-
-def _chunk_markdown_file(path: Path) -> list[dict[str, Any]]:
-    from app.rag.ingestion.chunker import MarkdownSectionChunker
-
-    text = path.read_text(encoding="utf-8")
-    chunker = MarkdownSectionChunker()
-    chunks = chunker.chunk_document(
-        document_id=path.stem,
-        document_version_id="v1",
-        source=path.name,
-        title=path.stem.replace("_", " ").title(),
-        text=text,
-    )
-    return [
-        {
-            "chunk_id": chunk.chunk_id,
-            "section": chunk.section,
-            "content": chunk.content,
-            "char_count": len(chunk.content),
-        }
-        for chunk in chunks
-    ]
-
-
-@app.get("/api/v1/documents")
-async def get_documents(current_user: AuthUser = Depends(get_current_user)):
-    _ = current_user
-    documents_path = BASE_DIR / "data" / "sample_documents"
-    docs = []
-    if documents_path.exists():
-        for path in sorted(documents_path.glob("*.md")):
-            docs.append(
-                {
-                    "name": path.name,
-                    "type": "Markdown (.md)",
-                    "size_bytes": path.stat().st_size,
-                    "chunks": len(_chunk_markdown_file(path)),
-                    "indexed": True,
-                    "store": "InMemoryDocumentStore + BM25",
-                }
-            )
-    return {"documents": docs, "total": len(docs)}
-
-
-@app.get("/api/v1/documents/{doc_name}/chunks")
-async def get_document_chunks(
-    doc_name: str,
-    current_user: AuthUser = Depends(get_current_user),
-):
-    _ = current_user
-    documents_path = (BASE_DIR / "data" / "sample_documents").resolve()
-    target = (documents_path / doc_name).resolve()
-    if target.parent != documents_path or target.suffix != ".md" or not target.is_file():
-        raise HTTPException(status_code=404, detail="Document not found")
-    chunks = _chunk_markdown_file(target)
-    return {"name": target.name, "chunks": chunks, "total": len(chunks)}
 
 
 if __name__ == "__main__":
