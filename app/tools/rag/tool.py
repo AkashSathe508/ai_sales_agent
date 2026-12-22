@@ -93,6 +93,7 @@ class RAGTool:
                 chunks = await self._search_service.search(
                     query=query,
                     limit=limit,
+                    organization_id=organization_id,
                 )
 
                 # Filter by relevance threshold if needed

@@ -36,6 +36,7 @@ class DocumentStoreProtocol(Protocol):
         query_vector: list[float],
         limit: int = 10,
         min_similarity: float = 0.0,
+        organization_id: str | None = None,
     ) -> list[RetrievedChunk]:
         """Perform vector cosine similarity search."""
         ...
@@ -44,6 +45,7 @@ class DocumentStoreProtocol(Protocol):
         self,
         query_text: str,
         limit: int = 10,
+        organization_id: str | None = None,
     ) -> list[RetrievedChunk]:
         """Perform lexical keyword/FTS search."""
         ...
@@ -78,9 +80,13 @@ class InMemoryDocumentStore:
         query_vector: list[float],
         limit: int = 10,
         min_similarity: float = 0.0,
+        organization_id: str | None = None,
     ) -> list[RetrievedChunk]:
         results: list[tuple[float, DocumentChunk]] = []
         for chunk in self._chunks.values():
+            chunk_org = (chunk.metadata or {}).get("organization_id")
+            if organization_id and chunk_org and chunk_org != organization_id:
+                continue
             if not chunk.embedding:
                 continue
             sim = self._cosine_similarity(query_vector, chunk.embedding)
@@ -109,10 +115,18 @@ class InMemoryDocumentStore:
             )
         return retrieved
 
-    async def search_keyword(self, query_text: str, limit: int = 10) -> list[RetrievedChunk]:
+    async def search_keyword(
+        self,
+        query_text: str,
+        limit: int = 10,
+        organization_id: str | None = None,
+    ) -> list[RetrievedChunk]:
         tokens = [t.lower() for t in re.findall(r"\w+", query_text) if len(t) >= 2]
         results: list[tuple[float, DocumentChunk]] = []
         for chunk in self._chunks.values():
+            chunk_org = (chunk.metadata or {}).get("organization_id")
+            if organization_id and chunk_org and chunk_org != organization_id:
+                continue
             text_lower = f"{chunk.title} {chunk.section or ''} {chunk.content}".lower()
             matched = [t for t in tokens if t in text_lower]
             if matched:
@@ -262,7 +276,11 @@ class PostgreSQLDocumentStore:
         )
 
     async def search_semantic(
-        self, query_vector: list[float], limit: int = 10, min_similarity: float = 0.0
+        self,
+        query_vector: list[float],
+        limit: int = 10,
+        min_similarity: float = 0.0,
+        organization_id: str | None = None,
     ) -> list[RetrievedChunk]:
         from sqlalchemy import select
         from app.database.models.orm_models import RagDocument, RagDocumentChunk
@@ -272,11 +290,12 @@ class PostgreSQLDocumentStore:
             raise ValueError(
                 f"Query embedding dimension {len(query_vector)} does not match configured dimension {self.dimension}"
             )
+        target_org = organization_id or self.organization_id
         distance = RagDocumentChunk.embedding.cosine_distance(query_vector)
         stmt = (
             select(RagDocumentChunk, RagDocument, distance.label("distance"))
             .join(RagDocument, RagDocument.id == RagDocumentChunk.document_id)
-            .where(RagDocumentChunk.organization_id == self.organization_id)
+            .where(RagDocumentChunk.organization_id == target_org)
             .order_by(distance)
             .limit(limit)
         )
@@ -290,18 +309,24 @@ class PostgreSQLDocumentStore:
             if (2.0 - float(row[2])) / 2.0 >= min_similarity
         ]
 
-    async def search_keyword(self, query_text: str, limit: int = 10) -> list[RetrievedChunk]:
+    async def search_keyword(
+        self,
+        query_text: str,
+        limit: int = 10,
+        organization_id: str | None = None,
+    ) -> list[RetrievedChunk]:
         from sqlalchemy import func, select
         from app.database.models.orm_models import RagDocument, RagDocumentChunk
         from app.database.session import get_session_factory
 
+        target_org = organization_id or self.organization_id
         tsquery = func.plainto_tsquery("simple", query_text)
         rank = func.ts_rank_cd(RagDocumentChunk.search_vector, tsquery)
         stmt = (
             select(RagDocumentChunk, RagDocument, rank.label("rank"))
             .join(RagDocument, RagDocument.id == RagDocumentChunk.document_id)
             .where(
-                RagDocumentChunk.organization_id == self.organization_id,
+                RagDocumentChunk.organization_id == target_org,
                 RagDocumentChunk.search_vector.op("@@")(tsquery),
             )
             .order_by(rank.desc())

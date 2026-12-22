@@ -50,7 +50,11 @@ class IngestionPipeline:
                 source=doc.source,
                 title=doc.title,
                 text=doc.content,
-                base_metadata={"doc_type": doc.doc_type, **doc.metadata},
+                base_metadata={
+                    "doc_type": doc.doc_type,
+                    "organization_id": self.organization_id,
+                    **doc.metadata,
+                },
             )
 
             if not chunks:

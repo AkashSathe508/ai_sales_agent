@@ -16,6 +16,7 @@ from sqlalchemy import text
 
 from app.api.routers import agent, dashboard, leads, proposals
 from app.auth.router import router as auth_router
+from app.auth.security import _secret_key
 from app.config.settings import get_settings
 from app.database.api_store import get_session_factory
 from app.knowledge.router import router as knowledge_router
@@ -35,9 +36,12 @@ BASE_DIR = Path(__file__).resolve().parent
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings = get_settings()
-    if settings.is_production and settings.app.secret_key in {
+    if settings.is_production and _secret_key() in {
         "change_this_in_production",
         "change_this_secret_key_in_production",
+        "replace_me",
+        "dev-secret",
+        "secret",
         "",
     }:
         raise RuntimeError("SECRET_KEY must be set to a strong non-default value in production")
