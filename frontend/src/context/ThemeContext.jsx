@@ -1,11 +1,17 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
-export const ACCENT_PRESETS = ['indigo', 'blue', 'emerald', 'violet', 'rose'];
+export const ACCENT_PRESETS = ["indigo", "blue", "emerald", "violet", "rose"];
 
 const ThemeContext = createContext({
-  theme: 'dark',
-  resolvedTheme: 'dark',
-  accent: 'indigo',
+  theme: "dark",
+  resolvedTheme: "dark",
+  accent: "indigo",
   setTheme: () => null,
   setAccent: () => null,
   toggleTheme: () => null,
@@ -13,23 +19,25 @@ const ThemeContext = createContext({
 });
 
 function resolveMode(mode) {
-  if (mode === 'system' && typeof window !== 'undefined' && window.matchMedia) {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  if (mode === "system" && typeof window !== "undefined" && window.matchMedia) {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
   }
-  return mode === 'light' ? 'light' : 'dark';
+  return mode === "light" ? "light" : "dark";
 }
 
 export function ThemeProvider({
   children,
-  defaultTheme = 'dark',
-  storageKey = 'salespilot-theme',
-  accentStorageKey = 'salespilot-accent',
+  defaultTheme = "dark",
+  storageKey = "salespilot-theme",
+  accentStorageKey = "salespilot-accent",
 }) {
   const [theme, setTheme] = useState(() => {
     try {
       const stored =
-        localStorage.getItem(storageKey) || localStorage.getItem('nexus-theme');
-      if (stored && ['light', 'dark', 'system'].includes(stored)) return stored;
+        localStorage.getItem(storageKey) || localStorage.getItem("nexus-theme");
+      if (stored && ["light", "dark", "system"].includes(stored)) return stored;
     } catch {
       // Storage unavailable
     }
@@ -39,11 +47,12 @@ export function ThemeProvider({
   const [accent, setAccent] = useState(() => {
     try {
       const storedAccent = localStorage.getItem(accentStorageKey);
-      if (storedAccent && ACCENT_PRESETS.includes(storedAccent)) return storedAccent;
+      if (storedAccent && ACCENT_PRESETS.includes(storedAccent))
+        return storedAccent;
     } catch {
       // Storage unavailable
     }
-    return 'indigo';
+    return "indigo";
   });
 
   const [resolvedTheme, setResolvedTheme] = useState(() => resolveMode(theme));
@@ -53,9 +62,9 @@ export function ThemeProvider({
     const apply = (mode) => {
       const actual = resolveMode(mode);
       setResolvedTheme(actual);
-      root.classList.remove('light', 'dark');
+      root.classList.remove("light", "dark");
       root.classList.add(actual);
-      root.setAttribute('data-theme', actual);
+      root.setAttribute("data-theme", actual);
     };
 
     apply(theme);
@@ -65,18 +74,18 @@ export function ThemeProvider({
       // Storage unavailable
     }
 
-    if (theme === 'system' && window.matchMedia) {
-      const mql = window.matchMedia('(prefers-color-scheme: dark)');
-      const onChange = () => apply('system');
-      mql.addEventListener?.('change', onChange);
-      return () => mql.removeEventListener?.('change', onChange);
+    if (theme === "system" && window.matchMedia) {
+      const mql = window.matchMedia("(prefers-color-scheme: dark)");
+      const onChange = () => apply("system");
+      mql.addEventListener?.("change", onChange);
+      return () => mql.removeEventListener?.("change", onChange);
     }
     return undefined;
   }, [theme, storageKey]);
 
   useEffect(() => {
-    const safeAccent = ACCENT_PRESETS.includes(accent) ? accent : 'indigo';
-    window.document.documentElement.setAttribute('data-accent', safeAccent);
+    const safeAccent = ACCENT_PRESETS.includes(accent) ? accent : "indigo";
+    window.document.documentElement.setAttribute("data-accent", safeAccent);
     try {
       localStorage.setItem(accentStorageKey, safeAccent);
     } catch {
@@ -87,11 +96,11 @@ export function ThemeProvider({
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
       const currentActual = resolveMode(prev);
-      return currentActual === 'dark' ? 'light' : 'dark';
+      return currentActual === "dark" ? "light" : "dark";
     });
   }, []);
 
-  const isDark = resolvedTheme === 'dark';
+  const isDark = resolvedTheme === "dark";
 
   return (
     <ThemeContext.Provider
@@ -113,7 +122,7 @@ export function ThemeProvider({
 export function useTheme() {
   const context = useContext(ThemeContext);
   if (!context) {
-    throw new Error('useTheme must be used within a ThemeProvider');
+    throw new Error("useTheme must be used within a ThemeProvider");
   }
   return context;
 }

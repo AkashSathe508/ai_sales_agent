@@ -10,11 +10,14 @@ This service:
 - Logs all access for audit purposes
 - Never invents data — if data is missing, it says so
 """
+
 from __future__ import annotations
+
+from typing import Any
 
 from app.database.repositories.crm_repository import CRMRepositoryProtocol
 from app.database.repositories.sql_crm_repository import SQLCRMRepository
-from app.exceptions import CRMNotFoundError, CRMAccessError
+from app.exceptions import CRMNotFoundError
 from app.observability.logging import get_logger
 from app.schemas import (
     CRMData,
@@ -62,9 +65,7 @@ class CRMService:
             raise CRMNotFoundError("Lead", lead_id)
         return lead
 
-    async def get_customer(
-        self, customer_id: str, organization_id: str
-    ) -> CustomerData:
+    async def get_customer(self, customer_id: str, organization_id: str) -> CustomerData:
         """Retrieve a customer."""
         logger.info("CRM: get_customer", customer_id=customer_id)
         customer = await self._repo.get_customer(customer_id, organization_id)
@@ -100,18 +101,14 @@ class CRMService:
             limit=limit,
         )
 
-    async def get_full_lead_context(
-        self, lead_id: str, organization_id: str
-    ) -> CRMData:
+    async def get_full_lead_context(self, lead_id: str, organization_id: str) -> CRMData:
         """
         Retrieve a lead and all its associated data in one call.
         Returns partial data if sub-entities are missing — never raises
         unless the lead itself does not exist.
         """
         lead = await self.get_lead(lead_id, organization_id)
-        interactions = await self.get_interactions(
-            organization_id=organization_id, lead_id=lead_id
-        )
+        interactions = await self.get_interactions(organization_id=organization_id, lead_id=lead_id)
 
         # Try to find associated deal
         deal: DealData | None = None
@@ -139,9 +136,7 @@ class CRMService:
             return await self._repo.create_lead(organization_id, payload)
         raise RuntimeError("CRM repository does not support creating leads")
 
-    async def update_lead(
-        self, lead_id: str, organization_id: str, updates: dict
-    ) -> LeadData:
+    async def update_lead(self, lead_id: str, organization_id: str, updates: dict) -> LeadData:
         """Update lead fields."""
         logger.info("CRM: update_lead", lead_id=lead_id, fields=list(updates.keys()))
         result = await self._repo.update_lead(lead_id, organization_id, updates)
@@ -174,3 +169,39 @@ class CRMService:
             lead_id=lead_id,
             customer_id=customer_id,
         )
+
+    @staticmethod
+    def normalize_update_payload(raw_updates: dict[str, Any]) -> dict[str, Any]:
+        """Validate and normalize partial lead update payloads before repository persistence."""
+        raw = dict(raw_updates)
+        metadata_updates: dict[str, Any] = {}
+        for meta_key in ("assigned_rep", "source"):
+            if meta_key in raw:
+                val = raw.pop(meta_key)
+                if val is not None:
+                    metadata_updates[meta_key] = val.strip()
+        if metadata_updates:
+            raw["metadata"] = metadata_updates
+        if "pain_points" in raw and raw["pain_points"] is not None:
+            raw["pain_points"] = [str(p).strip() for p in raw["pain_points"] if str(p).strip()]
+        if "status" in raw and raw["status"]:
+            raw["status"] = raw["status"].strip().lower()
+        if "annual_revenue" in raw:
+            rev_val = raw["annual_revenue"]
+            if rev_val is None or (isinstance(rev_val, str) and not rev_val.strip()):
+                raw["annual_revenue"] = None
+            elif isinstance(rev_val, (int, float)):
+                raw["annual_revenue"] = float(rev_val)
+            else:
+                from app.knowledge.lead_extractor import _parse_revenue
+
+                parsed_rev = _parse_revenue(str(rev_val))
+                if parsed_rev is None:
+                    try:
+                        parsed_rev = float(str(rev_val).replace(",", "").replace("$", "").strip())
+                    except ValueError as exc:
+                        raise ValueError(
+                            "annual_revenue must be a valid number or formatted amount (e.g. $25M)"
+                        ) from exc
+                raw["annual_revenue"] = parsed_rev
+        return raw

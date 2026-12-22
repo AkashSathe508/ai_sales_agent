@@ -4,6 +4,7 @@ MCP Gateway.
 Acts as the secure, audited boundary between agent tools and external MCP servers/adapters.
 Enforces allowlist, schema validation, timeouts, and metrics.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -11,7 +12,7 @@ import time
 from typing import Any
 
 from app.config.settings import get_settings
-from app.exceptions import MCPConnectionError, MCPError, MCPTimeoutError
+from app.exceptions import MCPError, MCPTimeoutError
 from app.mcp.adapters.presentation_adapter import (
     LocalPresentationAdapter,
     MockPresentationAdapter,
@@ -84,9 +85,7 @@ class MCPGateway:
             tool_calls_total.labels(
                 tool_name=f"mcp.{tool_name}", agent=agent_name, status="success"
             ).inc()
-            tool_latency_seconds.labels(tool_name=f"mcp.{tool_name}").observe(
-                latency_ms / 1000
-            )
+            tool_latency_seconds.labels(tool_name=f"mcp.{tool_name}").observe(latency_ms / 1000)
 
             logger.info(
                 "MCP Gateway call succeeded",
@@ -100,7 +99,9 @@ class MCPGateway:
                 tool_name=f"mcp.{tool_name}", agent=agent_name, status="timeout"
             ).inc()
             logger.error("MCP tool call timed out", tool_name=tool_name, timeout=self._timeout)
-            raise MCPTimeoutError(f"MCP tool call '{tool_name}' timed out after {self._timeout}s") from exc
+            raise MCPTimeoutError(
+                f"MCP tool call '{tool_name}' timed out after {self._timeout}s"
+            ) from exc
 
         except Exception as exc:
             tool_calls_total.labels(

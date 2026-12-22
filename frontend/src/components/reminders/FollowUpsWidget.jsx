@@ -1,19 +1,25 @@
-import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import React, { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlarmClock,
   ArrowRight,
   CheckCircle2,
   Clock,
   AlertCircle,
-} from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { reminderService } from '@/services/reminderService';
-import { useToast } from '@/context/ToastContext';
+} from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { reminderService } from "@/services/reminderService";
+import { useToast } from "@/context/ToastContext";
 
 function computeTomorrowMorningMinutes() {
   const now = new Date();
@@ -27,48 +33,57 @@ export function FollowUpsWidget() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { addToast } = useToast();
-  const [activeTab, setActiveTab] = useState('overdue');
+  const [activeTab, setActiveTab] = useState("overdue");
   const [customSnoozeId, setCustomSnoozeId] = useState(null);
-  const [customMinutes, setCustomMinutes] = useState('120');
+  const [customMinutes, setCustomMinutes] = useState("120");
 
   const { data: summary } = useQuery({
-    queryKey: ['reminders-summary'],
-    queryFn: () => reminderService.getSummary('Asia/Kolkata'),
+    queryKey: ["reminders-summary"],
+    queryFn: () => reminderService.getSummary("Asia/Kolkata"),
   });
 
-  const { data: allActiveData, isLoading, error } = useQuery({
-    queryKey: ['reminders-widget-list'],
+  const {
+    data: allActiveData,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["reminders-widget-list"],
     queryFn: () => reminderService.listReminders({ page_size: 100 }),
   });
 
   const refreshReminders = () => {
-    queryClient.invalidateQueries({ queryKey: ['reminders-summary'] });
-    queryClient.invalidateQueries({ queryKey: ['reminders-widget-list'] });
-    queryClient.invalidateQueries({ queryKey: ['reminders'] });
+    queryClient.invalidateQueries({ queryKey: ["reminders-summary"] });
+    queryClient.invalidateQueries({ queryKey: ["reminders-widget-list"] });
+    queryClient.invalidateQueries({ queryKey: ["reminders"] });
   };
 
   const completeMutation = useMutation({
     mutationFn: (id) => reminderService.completeReminder(id),
     onSuccess: () => {
       refreshReminders();
-      addToast('Follow-up marked done.');
+      addToast("Follow-up marked done.");
     },
-    onError: (err) => addToast(err.message || 'Failed to complete follow-up', 'error'),
+    onError: (err) =>
+      addToast(err.message || "Failed to complete follow-up", "error"),
   });
 
   const snoozeMutation = useMutation({
-    mutationFn: ({ id, minutes }) => reminderService.snoozeReminder(id, { minutes }),
+    mutationFn: ({ id, minutes }) =>
+      reminderService.snoozeReminder(id, { minutes }),
     onSuccess: () => {
       setCustomSnoozeId(null);
       refreshReminders();
-      addToast('Follow-up snoozed.');
+      addToast("Follow-up snoozed.");
     },
-    onError: (err) => addToast(err.message || 'Failed to snooze follow-up', 'error'),
+    onError: (err) =>
+      addToast(err.message || "Failed to snooze follow-up", "error"),
   });
 
   const buckets = useMemo(() => {
-    const activeStatuses = new Set(['PENDING', 'SNOOZED']);
-    const combined = (allActiveData?.items || []).filter((r) => activeStatuses.has(r.status));
+    const activeStatuses = new Set(["PENDING", "SNOOZED"]);
+    const combined = (allActiveData?.items || []).filter((r) =>
+      activeStatuses.has(r.status),
+    );
     const now = new Date();
     const endOfToday = new Date(now);
     endOfToday.setHours(23, 59, 59, 999);
@@ -79,7 +94,9 @@ export function FollowUpsWidget() {
     const upcoming = [];
 
     for (const r of combined) {
-      const due = new Date(r.status === 'SNOOZED' && r.snoozed_until ? r.snoozed_until : r.due_at);
+      const due = new Date(
+        r.status === "SNOOZED" && r.snoozed_until ? r.snoozed_until : r.due_at,
+      );
       if (due < now) {
         overdue.push(r);
       } else if (due <= endOfToday) {
@@ -94,9 +111,21 @@ export function FollowUpsWidget() {
   const displayed = buckets[activeTab] || [];
 
   const tabs = [
-    { key: 'overdue', label: 'Overdue', count: summary?.overdue ?? buckets.overdue.length },
-    { key: 'today', label: 'Today', count: summary?.due_today ?? buckets.today.length },
-    { key: 'upcoming', label: 'Upcoming', count: summary?.upcoming_7d ?? buckets.upcoming.length },
+    {
+      key: "overdue",
+      label: "Overdue",
+      count: summary?.overdue ?? buckets.overdue.length,
+    },
+    {
+      key: "today",
+      label: "Today",
+      count: summary?.due_today ?? buckets.today.length,
+    },
+    {
+      key: "upcoming",
+      label: "Upcoming",
+      count: summary?.upcoming_7d ?? buckets.upcoming.length,
+    },
   ];
 
   return (
@@ -121,8 +150,8 @@ export function FollowUpsWidget() {
                 onClick={() => setActiveTab(t.key)}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   activeTab === t.key
-                    ? 'bg-white text-indigo-700 shadow-xs dark:bg-slate-950 dark:text-indigo-300'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                    ? "bg-white text-indigo-700 shadow-xs dark:bg-slate-950 dark:text-indigo-300"
+                    : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
                 }`}
               >
                 {t.label} ({t.count})
@@ -132,7 +161,7 @@ export function FollowUpsWidget() {
           <Button
             variant="ghost"
             size="xs"
-            onClick={() => navigate('/reminders')}
+            onClick={() => navigate("/reminders")}
             className="gap-1 text-xs"
           >
             All Reminders <ArrowRight className="h-3 w-3" />
@@ -169,18 +198,21 @@ export function FollowUpsWidget() {
                     </span>
                     <Badge
                       variant={
-                        r.priority === 'HIGH'
-                          ? 'destructive'
-                          : r.priority === 'LOW'
-                          ? 'secondary'
-                          : 'warning'
+                        r.priority === "HIGH"
+                          ? "destructive"
+                          : r.priority === "LOW"
+                            ? "secondary"
+                            : "warning"
                       }
                       className="text-[10px]"
                     >
                       {r.priority}
                     </Badge>
                     {r.related_entity_id && (
-                      <Badge variant="outline" className="text-[10px] font-mono">
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] font-mono"
+                      >
                         {r.related_entity_id}
                       </Badge>
                     )}
@@ -205,7 +237,9 @@ export function FollowUpsWidget() {
                   <Button
                     size="xs"
                     variant="ghost"
-                    onClick={() => snoozeMutation.mutate({ id: r.id, minutes: 60 })}
+                    onClick={() =>
+                      snoozeMutation.mutate({ id: r.id, minutes: 60 })
+                    }
                     className="text-[11px]"
                   >
                     +1h
@@ -214,7 +248,10 @@ export function FollowUpsWidget() {
                     size="xs"
                     variant="ghost"
                     onClick={() =>
-                      snoozeMutation.mutate({ id: r.id, minutes: computeTomorrowMorningMinutes() })
+                      snoozeMutation.mutate({
+                        id: r.id,
+                        minutes: computeTomorrowMorningMinutes(),
+                      })
                     }
                     className="text-[11px]"
                   >
@@ -223,7 +260,9 @@ export function FollowUpsWidget() {
                   <Button
                     size="xs"
                     variant="ghost"
-                    onClick={() => snoozeMutation.mutate({ id: r.id, minutes: 3 * 24 * 60 })}
+                    onClick={() =>
+                      snoozeMutation.mutate({ id: r.id, minutes: 3 * 24 * 60 })
+                    }
                     className="text-[11px]"
                   >
                     3d
@@ -231,7 +270,9 @@ export function FollowUpsWidget() {
                   <Button
                     size="xs"
                     variant="ghost"
-                    onClick={() => setCustomSnoozeId(customSnoozeId === r.id ? null : r.id)}
+                    onClick={() =>
+                      setCustomSnoozeId(customSnoozeId === r.id ? null : r.id)
+                    }
                     className="text-[11px]"
                   >
                     Custom

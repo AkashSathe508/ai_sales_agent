@@ -3,9 +3,9 @@ Tool Guardrails.
 
 Enforces allowed operations and parameter bounds on all tool invocations.
 """
+
 from __future__ import annotations
 
-from typing import Any
 
 from app.exceptions import ToolNotAllowedError, ToolValidationError
 from app.observability.logging import get_logger

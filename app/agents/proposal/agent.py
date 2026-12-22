@@ -6,6 +6,7 @@ CRM Tool → RAG Tool → Pricing Tool → ROI Tool → Proposal Model → Valid
 
 Ensures all pricing and ROI metrics are verified by tools rather than hallucinated.
 """
+
 from __future__ import annotations
 
 import re
@@ -15,7 +16,6 @@ from typing import Any
 from app.config.settings import get_settings
 
 from app.agents.proposal.prompts import PROPOSAL_SYSTEM_PROMPT, PROPOSAL_USER_PROMPT
-from app.exceptions import AgentError
 from app.llm.service import LLMService, create_llm_service
 from app.observability.logging import get_logger
 from app.observability.metrics import agent_run_latency_seconds, agent_runs_total
@@ -152,7 +152,11 @@ class ProposalAgent:
                         "pain_points": lead.pain_points,
                     }
 
-        company_name = customer_info.get("company_name") or company_name_hint or "Prospective Enterprise Client"
+        company_name = (
+            customer_info.get("company_name")
+            or company_name_hint
+            or "Prospective Enterprise Client"
+        )
         if not customer_info.get("company_name") and company_name_hint:
             customer_info["company_name"] = company_name_hint
 
@@ -206,8 +210,12 @@ class ProposalAgent:
         total_investment = sum(p.total_price for p in pricing_items)
 
         # 4. Deterministic ROI Calculation driven by explicit assumptions
-        annual_ongoing = next((p.total_price for p in pricing_items if p.product_id == "PROD-REP-01"), 24000.0)
-        onetime_imp = next((p.total_price for p in pricing_items if p.product_id == "PROD-IMP-01"), 15000.0)
+        annual_ongoing = next(
+            (p.total_price for p in pricing_items if p.product_id == "PROD-REP-01"), 24000.0
+        )
+        onetime_imp = next(
+            (p.total_price for p in pricing_items if p.product_id == "PROD-IMP-01"), 15000.0
+        )
         baseline_reporting_cost = max(10000.0, seats * hourly_rate * hours_saved_per_month * 12.0)
 
         roi_tool_res = await self._roi.calculate_roi(
@@ -244,7 +252,10 @@ class ProposalAgent:
             ImplementationMilestone(
                 milestone="Phase 2: Reporting Configuration & Model Calibration",
                 duration_weeks=2,
-                deliverables=["Custom executive dashboards", "Historical forecast velocity model tuning"],
+                deliverables=[
+                    "Custom executive dashboards",
+                    "Historical forecast velocity model tuning",
+                ],
             ),
             ImplementationMilestone(
                 milestone="Phase 3: Team Enablement & Production Rollout",
@@ -312,9 +323,15 @@ class ProposalAgent:
                     "content": PROPOSAL_USER_PROMPT.format(
                         customer_info_text=str(customer_info),
                         problem_text=problem_desc,
-                        evidence_text="\n\n".join(f"[{ev.title}] {ev.content}" for ev in evidence_list),
-                        roi_summary=str(roi_result.model_dump() if roi_result else "ROI unavailable"),
-                        pricing_summary="\n".join(f"{p.product_name}: ${p.total_price}" for p in pricing_items),
+                        evidence_text="\n\n".join(
+                            f"[{ev.title}] {ev.content}" for ev in evidence_list
+                        ),
+                        roi_summary=str(
+                            roi_result.model_dump() if roi_result else "ROI unavailable"
+                        ),
+                        pricing_summary="\n".join(
+                            f"{p.product_name}: ${p.total_price}" for p in pricing_items
+                        ),
                         user_query=query,
                     ),
                 }
@@ -334,9 +351,13 @@ class ProposalAgent:
                 # Enforce schema-generated proposal_id; LLM must not invent its own
                 if not proposal.proposal_id or not proposal.proposal_id.startswith("prop_"):
                     import uuid as _uuid
+
                     proposal.proposal_id = f"prop_{_uuid.uuid4().hex[:10]}"
             except Exception as exc:
-                logger.error("LLM proposal generation failed, using deterministic construction", error=str(exc))
+                logger.error(
+                    "LLM proposal generation failed, using deterministic construction",
+                    error=str(exc),
+                )
                 proposal = Proposal(
                     customer_information=customer_info,
                     executive_summary=f"{brand_name} proposal for {company_name}.",

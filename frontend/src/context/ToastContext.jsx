@@ -1,5 +1,5 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
-import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import React, { createContext, useCallback, useContext, useState } from "react";
+import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 
 const ToastContext = createContext({ addToast: () => {} });
 
@@ -11,12 +11,12 @@ export function ToastProvider({ children }) {
   }, []);
 
   const addToast = useCallback(
-    (message, variant = 'success', action = null) => {
+    (message, variant = "success", action = null) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       setToasts((prev) => [...prev, { id, message, variant, action }]);
       setTimeout(() => removeToast(id), 4500);
     },
-    [removeToast]
+    [removeToast],
   );
 
   return (
@@ -27,18 +27,18 @@ export function ToastProvider({ children }) {
         className="fixed bottom-4 right-4 z-[var(--z-toast)] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
       >
         {toasts.map((t) => {
-          const isError = t.variant === 'error';
-          const isInfo = t.variant === 'info';
+          const isError = t.variant === "error";
+          const isInfo = t.variant === "info";
           return (
             <div
               key={t.id}
               role="status"
               style={{
                 borderColor: isError
-                  ? 'var(--color-danger-border)'
+                  ? "var(--color-danger-border)"
                   : isInfo
-                  ? 'var(--color-info-border)'
-                  : 'var(--color-success-border)',
+                    ? "var(--color-info-border)"
+                    : "var(--color-success-border)",
               }}
               className="glass-3 pointer-events-auto flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-xs font-medium text-[var(--text-primary)] shadow-glass-lg"
             >

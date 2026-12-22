@@ -5,6 +5,7 @@ Coordinates:
 Input Guardrails -> Supervisor -> [Qualification | Intelligence | Proposal | Clarification]
 Proposal -> Approval Checkpoint -> Presentation Tool (MCP) -> Output Guardrails
 """
+
 from __future__ import annotations
 
 import re
@@ -40,7 +41,9 @@ from app.tools.rag.tool import RAGTool
 
 logger = get_logger(__name__)
 
-_SECRET_LEAK_RE = re.compile(r"\b(AIza[0-9A-Za-z_-]{20,}|gsk_[0-9A-Za-z]{20,}|sk-[0-9A-Za-z]{20,})\b")
+_SECRET_LEAK_RE = re.compile(
+    r"\b(AIza[0-9A-Za-z_-]{20,}|gsk_[0-9A-Za-z]{20,}|sk-[0-9A-Za-z]{20,})\b"
+)
 
 
 class SalesWorkflowEngine:
@@ -64,9 +67,7 @@ class SalesWorkflowEngine:
         self._intelligence = intelligence_agent or SalesIntelligenceAgent(
             crm_tool=self._crm, rag_tool=self._rag
         )
-        self._proposal = proposal_agent or ProposalAgent(
-            crm_tool=self._crm, rag_tool=self._rag
-        )
+        self._proposal = proposal_agent or ProposalAgent(crm_tool=self._crm, rag_tool=self._rag)
         self._presentation = presentation_tool or PresentationTool()
         self._checkpointer = checkpointer or MemorySaver()
         self._graph = self._build_graph()
@@ -149,7 +150,8 @@ class SalesWorkflowEngine:
                 for lead in leads:
                     first_token = lead.company_name.split()[0].lower()
                     if lead.company_name.lower() in q_lower or (
-                        len(first_token) >= 4 and re.search(rf"\b{re.escape(first_token)}\b", q_lower)
+                        len(first_token) >= 4
+                        and re.search(rf"\b{re.escape(first_token)}\b", q_lower)
                     ):
                         lead_id = lead.lead_id
                         company_name_hint = lead.company_name
@@ -193,7 +195,9 @@ class SalesWorkflowEngine:
             context={"lead_id": state.get("lead_id")},
         )
         return {
-            "intent": decision.intent.value if hasattr(decision.intent, "value") else str(decision.intent),
+            "intent": decision.intent.value
+            if hasattr(decision.intent, "value")
+            else str(decision.intent),
             "supervisor_decision": decision.model_dump(),
         }
 
@@ -235,7 +239,10 @@ class SalesWorkflowEngine:
             tz_name=tz_name,
         )
         if outcome.needs_clarification or not outcome.reminder_create:
-            question = outcome.clarification_question or "Please specify a clear future date and time for this reminder."
+            question = (
+                outcome.clarification_question
+                or "Please specify a clear future date and time for this reminder."
+            )
             return {
                 "needs_clarification": True,
                 "clarification_question": question,
@@ -418,7 +425,10 @@ class SalesWorkflowEngine:
         pres_res = await self._presentation.create_presentation_from_proposal(proposal_obj)
         if pres_res.success and pres_res.data:
             return {"presentation_result": pres_res.data.model_dump()}
-        return {"warnings": state.get("warnings", []) + [f"Presentation generation failed: {pres_res.error}"]}
+        return {
+            "warnings": state.get("warnings", [])
+            + [f"Presentation generation failed: {pres_res.error}"]
+        }
 
     async def _output_guardrails_node(self, state: AgentState) -> dict[str, Any]:
         errors = list(state.get("errors") or [])
@@ -471,12 +481,20 @@ class SalesWorkflowEngine:
                 required_fields=["proposal_id", "executive_summary", "pricing"],
             )
             # Fail closed if pricing/ROI numbers do not match tool outputs
-            pricing_sum = round(sum(float(p.get("total_price", 0)) for p in state.get("pricing_result") or []), 2)
+            pricing_sum = round(
+                sum(float(p.get("total_price", 0)) for p in state.get("pricing_result") or []), 2
+            )
             if abs(float(pr.get("total_investment") or 0) - pricing_sum) > 0.01:
-                errors.append("Output guardrail blocked proposal: total_investment mismatch against pricing_tool.")
+                errors.append(
+                    "Output guardrail blocked proposal: total_investment mismatch against pricing_tool."
+                )
             roi_state = state.get("roi_result")
             roi_prop = pr.get("roi")
-            if roi_state and roi_prop and roi_state.get("roi_percentage") != roi_prop.get("roi_percentage"):
+            if (
+                roi_state
+                and roi_prop
+                and roi_state.get("roi_percentage") != roi_prop.get("roi_percentage")
+            ):
                 errors.append("Output guardrail blocked proposal: ROI mismatch against roi_tool.")
 
             lines.append(f"Proposal Generated: {pr.get('proposal_id')}")
@@ -487,13 +505,19 @@ class SalesWorkflowEngine:
                 lines.append(f"- Projected Annual Savings: ${roi.get('annual_savings', 0):,.2f}")
                 lines.append(f"- ROI: {roi.get('roi_percentage', 0)}%")
                 if roi.get("payback_period_years") is not None:
-                    lines.append(f"- Payback Period: {round(roi['payback_period_years'] * 12, 1)} months")
+                    lines.append(
+                        f"- Payback Period: {round(roi['payback_period_years'] * 12, 1)} months"
+                    )
             if state.get("approval_state"):
                 appr = state["approval_state"]
-                lines.append(f"- Approval Status: {appr.get('status', 'pending').upper()} ({appr.get('reason')})")
+                lines.append(
+                    f"- Approval Status: {appr.get('status', 'pending').upper()} ({appr.get('reason')})"
+                )
             if state.get("presentation_result"):
                 pres = state["presentation_result"]
-                lines.append(f"- Presentation PPTX: {pres.get('file_path')} ({pres.get('slide_count')} slides)")
+                lines.append(
+                    f"- Presentation PPTX: {pres.get('file_path')} ({pres.get('slide_count')} slides)"
+                )
 
         raw_text = "\n".join(lines)
         sanitized = _SECRET_LEAK_RE.sub("[REDACTED]", raw_text)

@@ -2,10 +2,10 @@
 Unit tests for Pricing Tool, Service, and Repository.
 Ensures zero-hallucinated pricing and proper error handling when unavailable.
 """
+
 import pytest
 
 from app.schemas import PricingResult
-from app.services.pricing_service import PricingService
 from app.tools.pricing.tool import PricingTool
 
 

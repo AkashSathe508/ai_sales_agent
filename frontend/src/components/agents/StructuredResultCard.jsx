@@ -1,5 +1,5 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from "react";
+import { useNavigate } from "react-router-dom";
 import {
   FileCheck,
   Target,
@@ -12,11 +12,17 @@ import {
   ArrowRight,
   HelpCircle,
   Loader2,
-} from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { ReminderConfirmationCard } from '@/components/reminders/ReminderConfirmationCard';
+} from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ReminderConfirmationCard } from "@/components/reminders/ReminderConfirmationCard";
 
 export function StructuredResultCard({
   result,
@@ -43,7 +49,7 @@ export function StructuredResultCard({
   } = result;
 
   // 0. Reminder Confirmation Card
-  if (reminder_result || intent === 'reminder') {
+  if (reminder_result || intent === "reminder") {
     if (reminder_result) {
       return (
         <ReminderConfirmationCard
@@ -55,20 +61,23 @@ export function StructuredResultCard({
   }
 
   // 1. Enterprise Proposal Result
-  if (proposal || intent === 'proposal_generation' || intent === 'proposal') {
+  if (proposal || intent === "proposal_generation" || intent === "proposal") {
     const propId = proposal?.proposal_id;
-    const summary = proposal?.executive_summary || 'Not available';
+    const summary = proposal?.executive_summary || "Not available";
     const annualSavings = roi_result?.annual_savings;
     const roiPct = roi_result?.roi_percentage;
     const payback =
       roi_result?.payback_period_years != null
         ? `${(roi_result.payback_period_years * 12).toFixed(1)} months`
-        : 'Not available';
+        : "Not available";
     const rawStatus =
-      proposalStatus || approval_state?.status || proposal?.approval_status || 'pending';
+      proposalStatus ||
+      approval_state?.status ||
+      proposal?.approval_status ||
+      "pending";
     const normalizedStatus = String(rawStatus).toLowerCase();
-    const isApproved = normalizedStatus === 'approved';
-    const isRejected = normalizedStatus === 'rejected';
+    const isApproved = normalizedStatus === "approved";
+    const isRejected = normalizedStatus === "rejected";
 
     return (
       <Card className="overflow-hidden border-indigo-200 dark:border-indigo-900/80 shadow-premium">
@@ -95,7 +104,13 @@ export function StructuredResultCard({
 
             <div className="flex items-center gap-2">
               <Badge
-                variant={isApproved ? 'success' : isRejected ? 'destructive' : 'warning'}
+                variant={
+                  isApproved
+                    ? "success"
+                    : isRejected
+                      ? "destructive"
+                      : "warning"
+                }
                 className="text-xs capitalize"
               >
                 {normalizedStatus}
@@ -130,7 +145,7 @@ export function StructuredResultCard({
                 Deterministic ROI
               </span>
               <span className="text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-1 block">
-                {roiPct == null ? 'Not available' : `${roiPct}%`}
+                {roiPct == null ? "Not available" : `${roiPct}%`}
               </span>
             </div>
 
@@ -139,7 +154,9 @@ export function StructuredResultCard({
                 Annual Cost Savings
               </span>
               <span className="text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-100 mt-1 block">
-                {annualSavings == null ? 'Not available' : `$${annualSavings.toLocaleString()}`}
+                {annualSavings == null
+                  ? "Not available"
+                  : `$${annualSavings.toLocaleString()}`}
               </span>
             </div>
 
@@ -160,24 +177,25 @@ export function StructuredResultCard({
                 Verified Catalog Pricing
               </h4>
               <div className="space-y-1.5">
-                {(Array.isArray(pricing_result) ? pricing_result : [pricing_result]).map(
-                  (item, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center justify-between p-2 rounded bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800"
-                    >
-                      <span className="font-medium text-slate-800 dark:text-slate-200">
-                        {item.product_name || item.name || 'Not available'}
-                      </span>
-                      <span className="font-bold tabular-nums text-slate-900 dark:text-slate-100 font-mono">
-                        {item.total_price == null && item.price == null
-                          ? 'Not available'
-                          : `$${(item.total_price ?? item.price).toLocaleString()}`}{' '}
-                        {item.currency || 'USD'}
-                      </span>
-                    </div>
-                  )
-                )}
+                {(Array.isArray(pricing_result)
+                  ? pricing_result
+                  : [pricing_result]
+                ).map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between p-2 rounded bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800"
+                  >
+                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                      {item.product_name || item.name || "Not available"}
+                    </span>
+                    <span className="font-bold tabular-nums text-slate-900 dark:text-slate-100 font-mono">
+                      {item.total_price == null && item.price == null
+                        ? "Not available"
+                        : `$${(item.total_price ?? item.price).toLocaleString()}`}{" "}
+                      {item.currency || "USD"}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -188,10 +206,10 @@ export function StructuredResultCard({
               <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
                 <ShieldCheck className="h-4 w-4 text-emerald-500" />
                 {isApproved
-                  ? 'Approved — presentation deck ready for download.'
+                  ? "Approved — presentation deck ready for download."
                   : isRejected
-                  ? 'Proposal was rejected.'
-                  : 'Pending approval before presentation generation.'}
+                    ? "Proposal was rejected."
+                    : "Pending approval before presentation generation."}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -200,7 +218,9 @@ export function StructuredResultCard({
                   onClick={() => navigate(`/proposals/${propId}`)}
                   className="text-xs"
                 >
-                  {isApproved || isRejected ? 'View Proposal' : 'Send for Approval'}
+                  {isApproved || isRejected
+                    ? "View Proposal"
+                    : "Send for Approval"}
                 </Button>
                 {!isApproved && !isRejected && onApprove && (
                   <Button
@@ -241,14 +261,18 @@ export function StructuredResultCard({
   }
 
   // 2. Lead Qualification Result
-  if (qualification_result || intent === 'lead_qualification' || intent === 'qualification') {
+  if (
+    qualification_result ||
+    intent === "lead_qualification" ||
+    intent === "qualification"
+  ) {
     const qual = qualification_result || {};
-    const leadId = qual.lead_id || result.lead_id || 'Not available';
+    const leadId = qual.lead_id || result.lead_id || "Not available";
     const score =
       qual.qualification_score ??
       qual.score ??
       (qual.confidence != null ? Math.round(qual.confidence * 100) : null);
-    const recommendation = qual.recommendation || 'Not available';
+    const recommendation = qual.recommendation || "Not available";
     const risks = qual.risks || [];
     const missingInfo = qual.missing_information || [];
 
@@ -275,12 +299,12 @@ export function StructuredResultCard({
 
             <div className="flex items-center gap-2">
               <Badge variant="success" className="text-xs">
-                Score: {score == null ? 'Not available' : `${score} / 100`}
+                Score: {score == null ? "Not available" : `${score} / 100`}
               </Badge>
               <Button
                 size="xs"
                 variant="outline"
-                onClick={() => navigate('/leads')}
+                onClick={() => navigate("/leads")}
                 className="gap-1 text-xs"
               >
                 View Leads <ArrowRight className="h-3 w-3" />
@@ -357,7 +381,11 @@ export function StructuredResultCard({
   }
 
   // 3. Sales Intelligence Result (needs matching, objection playbook, discovery questions, next actions)
-  if (intelligence_result || intent === 'sales_intelligence' || intent === 'intelligence') {
+  if (
+    intelligence_result ||
+    intent === "sales_intelligence" ||
+    intent === "intelligence"
+  ) {
     const intel = intelligence_result || {};
     const insights = intel.insights || [];
     const actions = intel.recommended_actions || [];
@@ -376,7 +404,8 @@ export function StructuredResultCard({
                   Sales Intelligence Synthesis
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Needs matching, objections, discovery & next actions from CRM + Hybrid RAG
+                  Needs matching, objections, discovery & next actions from CRM
+                  + Hybrid RAG
                 </CardDescription>
               </div>
             </div>
@@ -394,7 +423,9 @@ export function StructuredResultCard({
               <span className="text-[10px] tracking-wider text-sky-800 dark:text-sky-300 font-semibold block uppercase mb-1.5">
                 Executive Synthesis
               </span>
-              <p className="text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed">{intel.summary}</p>
+              <p className="text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed">
+                {intel.summary}
+              </p>
             </div>
           )}
 
@@ -411,8 +442,11 @@ export function StructuredResultCard({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <Badge variant="outline" className="text-[10px] font-mono uppercase">
-                          {item.source_type || 'source'}
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] font-mono uppercase"
+                        >
+                          {item.source_type || "source"}
                         </Badge>
                         {item.category && (
                           <Badge variant="secondary" className="text-[10px]">

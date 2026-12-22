@@ -5,6 +5,7 @@ These are the canonical Pydantic v2 data models that flow through
 the agent graph state. Each agent produces typed outputs;
 no raw LLM prose is propagated unvalidated.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -402,9 +403,7 @@ class ApprovalState(BaseModel):
 class PresentationRequest(BaseModel):
     """Request to generate a PPTX presentation via MCP gateway."""
 
-    presentation_id: str = Field(
-        default_factory=lambda: f"pres_{uuid.uuid4().hex[:10]}"
-    )
+    presentation_id: str = Field(default_factory=lambda: f"pres_{uuid.uuid4().hex[:10]}")
     title: str
     subtitle: str | None = None
     proposal_id: str | None = None

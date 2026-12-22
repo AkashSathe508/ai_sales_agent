@@ -1,4 +1,5 @@
 """End-to-end orchestrator for validating input, computing financials, rendering charts, building DOCX & PDF, and running QA."""
+
 from __future__ import annotations
 
 import argparse
@@ -188,7 +189,9 @@ class ProposalDocumentGenerator:
 
 
 def _cli() -> None:
-    parser = argparse.ArgumentParser(description="Generate client-facing DOCX + PDF proposal from JSON.")
+    parser = argparse.ArgumentParser(
+        description="Generate client-facing DOCX + PDF proposal from JSON."
+    )
     parser.add_argument(
         "--input",
         type=Path,

@@ -1,4 +1,5 @@
 """Matplotlib chart and diagram generators (200 DPI PNG, consistent 3-color + neutral palette)."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -15,14 +16,14 @@ from app.tools.document_generator.schemas import DocumentROISummary, ProposalInp
 
 # Strict 3-color + neutrals palette matching enterprise document design rules
 PALETTE = {
-    "navy": "#0F172A",       # Primary dark headings & borders
-    "brand": "#312E81",      # Brand indigo
-    "accent": "#059669",     # Positive emerald
-    "slate": "#475569",      # Neutral dark text
-    "muted": "#94A3B8",      # Neutral muted
-    "surface": "#F8FAFC",    # Neutral light surface
-    "tint_brand": "#EEF2FF", # Soft indigo fill
-    "tint_accent": "#ECFDF5",# Soft emerald fill
+    "navy": "#0F172A",  # Primary dark headings & borders
+    "brand": "#312E81",  # Brand indigo
+    "accent": "#059669",  # Positive emerald
+    "slate": "#475569",  # Neutral dark text
+    "muted": "#94A3B8",  # Neutral muted
+    "surface": "#F8FAFC",  # Neutral light surface
+    "tint_brand": "#EEF2FF",  # Soft indigo fill
+    "tint_accent": "#ECFDF5",  # Soft emerald fill
     "white": "#FFFFFF",
 }
 
@@ -380,7 +381,9 @@ def generate_gantt_chart(
             alpha=0.92,
         )
         end_week = phase["start_week"] + dur - 1
-        span_txt = f"Wk {phase['start_week']}" if dur == 1 else f"Wks {phase['start_week']}-{end_week}"
+        span_txt = (
+            f"Wk {phase['start_week']}" if dur == 1 else f"Wks {phase['start_week']}-{end_week}"
+        )
         ax.text(
             start + dur + 0.15,
             idx,
@@ -398,8 +401,14 @@ def generate_gantt_chart(
     ax.invert_yaxis()
     ax.set_xlim(0, total_w + max(2.8, total_w * 0.35))
     ax.set_xticks(range(0, total_w + 1))
-    ax.set_xticklabels([f"W{i}" if i > 0 else "Start" for i in range(0, total_w + 1)], fontsize=8.2, color=PALETTE["slate"])
-    ax.set_xlabel("Implementation Timeline (Weeks)", fontsize=9.0, fontweight="bold", color=PALETTE["navy"])
+    ax.set_xticklabels(
+        [f"W{i}" if i > 0 else "Start" for i in range(0, total_w + 1)],
+        fontsize=8.2,
+        color=PALETTE["slate"],
+    )
+    ax.set_xlabel(
+        "Implementation Timeline (Weeks)", fontsize=9.0, fontweight="bold", color=PALETTE["navy"]
+    )
     ax.set_title(
         f"{total_w}-Week Phased Delivery Plan — {client_name}",
         fontsize=11,

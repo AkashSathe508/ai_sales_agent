@@ -1,4 +1,5 @@
 """Async 60-second reminder scheduler with Redis distributed lock, retry backoff, and Prometheus metrics."""
+
 from __future__ import annotations
 
 import asyncio
@@ -71,13 +72,17 @@ class ReminderScheduler:
 
             client = aioredis.from_url(self._redis_url, decode_responses=True)
             ttl = max(10, self._tick_seconds - 5)
-            acquired = await client.set("salespilot:reminders:tick_lock", lock_token, nx=True, ex=ttl)
+            acquired = await client.set(
+                "salespilot:reminders:tick_lock", lock_token, nx=True, ex=ttl
+            )
             if not acquired:
                 await client.aclose()
                 return False, None
             return True, client
         except Exception as exc:
-            logger.warning("Redis lock unavailable; proceeding with DB row-level locks", error=str(exc))
+            logger.warning(
+                "Redis lock unavailable; proceeding with DB row-level locks", error=str(exc)
+            )
             return True, None
 
     async def _release_redis_lock(self, client: Any | None, lock_token: str) -> None:

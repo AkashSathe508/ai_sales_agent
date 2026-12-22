@@ -16,6 +16,7 @@ LiteLLM handles:
 - Timeout enforcement
 - Token usage tracking
 """
+
 from __future__ import annotations
 
 import json
@@ -103,6 +104,7 @@ class LLMService:
             litellm.api_key = self._api_key
         if self._has_groq_key:
             import os
+
             os.environ.setdefault("GROQ_API_KEY", self._groq_api_key)
 
         # Build ordered fallback chain: Gemini fallback -> Groq (if key is set)
@@ -179,9 +181,7 @@ class LLMService:
         except litellm.exceptions.Timeout as exc:
             status = "timeout"
             self._record_metrics_error(status)
-            raise LLMTimeoutError(
-                f"LLM call timed out after {self._timeout}s: {exc}"
-            ) from exc
+            raise LLMTimeoutError(f"LLM call timed out after {self._timeout}s: {exc}") from exc
         except litellm.exceptions.RateLimitError as exc:
             status = "rate_limit"
             self._record_metrics_error(status)
@@ -291,19 +291,43 @@ class LLMService:
             import re
 
             intel_terms = [
-                r"\bcompetit\w*", r"\badvantage\w*", r"\binsight\w*", r"\bobjection\w*",
-                r"\bdiscover\w*", r"\bmarket\b", r"\bcompar\w*", r"\banaly\w*",
-                r"\bbattlecard\w*", r"\bbrief\b", r"\bintellig\w*", r"\bstrength\w*",
+                r"\bcompetit\w*",
+                r"\badvantage\w*",
+                r"\binsight\w*",
+                r"\bobjection\w*",
+                r"\bdiscover\w*",
+                r"\bmarket\b",
+                r"\bcompar\w*",
+                r"\banaly\w*",
+                r"\bbattlecard\w*",
+                r"\bbrief\b",
+                r"\bintellig\w*",
+                r"\bstrength\w*",
                 r"\bpositioning\b",
             ]
             qual_terms = [
-                r"\bqualif\w*", r"\bscore\w*", r"\bbant\b", r"\bfit\b",
-                r"\breadiness\b", r"\bready\b", r"\bevaluat\w*", r"\bprospect\w*",
+                r"\bqualif\w*",
+                r"\bscore\w*",
+                r"\bbant\b",
+                r"\bfit\b",
+                r"\breadiness\b",
+                r"\bready\b",
+                r"\bevaluat\w*",
+                r"\bprospect\w*",
             ]
             prop_terms = [
-                r"\bproposal\w*", r"\bquote\w*", r"\bdeck\b", r"\bpptx?\b",
-                r"\bpric\w*", r"\broi\b", r"\bprepare\b", r"\bdraft\b",
-                r"\bgenerat\w*", r"\boffer\w*", r"\bseats?\b", r"\blicense\w*",
+                r"\bproposal\w*",
+                r"\bquote\w*",
+                r"\bdeck\b",
+                r"\bpptx?\b",
+                r"\bpric\w*",
+                r"\broi\b",
+                r"\bprepare\b",
+                r"\bdraft\b",
+                r"\bgenerat\w*",
+                r"\boffer\w*",
+                r"\bseats?\b",
+                r"\blicense\w*",
             ]
 
             intel_score = sum(len(re.findall(p, last_lower)) for p in intel_terms)
@@ -334,57 +358,63 @@ class LLMService:
                 intent = best_intent
                 reason = reasons[best_intent]
 
-            return output_schema.model_validate({
-                "intent": intent,
-                "reason": reason,
-                "confidence": confidence,
-                "sub_intents": [],
-            })
+            return output_schema.model_validate(
+                {
+                    "intent": intent,
+                    "reason": reason,
+                    "confidence": confidence,
+                    "sub_intents": [],
+                }
+            )
 
         if name == "QualificationResult":
-            return output_schema.model_validate({
-                "lead_id": "LEAD-001",
-                "company_summary": "Prospect evaluated from verified CRM data records.",
-                "pain_points": ["Manual reporting", "Quarterly forecast errors"],
-                "budget": None,
-                "timeline": None,
-                "qualification_factors": {"crm_verified": True, "need": "high"},
-                "risks": ["Budget and timeline unconfirmed in CRM"],
-                "missing_information": [
-                    "Budget range is not recorded in CRM",
-                    "Project timeline is not recorded in CRM",
-                ],
-                "recommendation": "QUALIFIED",
-                "confidence": 0.90,
-            })
+            return output_schema.model_validate(
+                {
+                    "lead_id": "LEAD-001",
+                    "company_summary": "Prospect evaluated from verified CRM data records.",
+                    "pain_points": ["Manual reporting", "Quarterly forecast errors"],
+                    "budget": None,
+                    "timeline": None,
+                    "qualification_factors": {"crm_verified": True, "need": "high"},
+                    "risks": ["Budget and timeline unconfirmed in CRM"],
+                    "missing_information": [
+                        "Budget range is not recorded in CRM",
+                        "Project timeline is not recorded in CRM",
+                    ],
+                    "recommendation": "QUALIFIED",
+                    "confidence": 0.90,
+                }
+            )
 
         if name == "EvidenceEvaluation":
-            return output_schema.model_validate({
-                "relevant": True,
-                "sufficient": True,
-                "missing_information": [],
-                "unsupported_claims": [],
-                "recommended_action": "accept",
-                "evidence_ids": [],
-                "reasoning": "Retrieved evidence meets relevance and sufficiency standards.",
-            })
+            return output_schema.model_validate(
+                {
+                    "relevant": True,
+                    "sufficient": True,
+                    "missing_information": [],
+                    "unsupported_claims": [],
+                    "recommended_action": "accept",
+                    "evidence_ids": [],
+                    "reasoning": "Retrieved evidence meets relevance and sufficiency standards.",
+                }
+            )
 
         if name == "IntelligenceResult":
-            return output_schema.model_validate({
-                "summary": "Opportunity analysis synthesized from CRM records and retrieved guides.",
-                "crm_facts": {},
-                "document_facts": [],
-                "insights": [],
-                "recommended_actions": ["Present ROI model", "Confirm timeline"],
-            })
+            return output_schema.model_validate(
+                {
+                    "summary": "Opportunity analysis synthesized from CRM records and retrieved guides.",
+                    "crm_facts": {},
+                    "document_facts": [],
+                    "insights": [],
+                    "recommended_actions": ["Present ROI model", "Confirm timeline"],
+                }
+            )
 
         # Generic fallback: instantiate schema with empty dictionary or defaults
         try:
             return output_schema.model_validate({})
         except Exception:
-            raise StructuredOutputError(
-                f"Cannot mock schema {name} without configured API key"
-            )
+            raise StructuredOutputError(f"Cannot mock schema {name} without configured API key")
 
     async def stream(
         self,

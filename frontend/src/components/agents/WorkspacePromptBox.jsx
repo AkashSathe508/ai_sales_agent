@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   Sparkles,
   Send,
@@ -6,32 +6,32 @@ import {
   SlidersHorizontal,
   Bot,
   Building2,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export function WorkspacePromptBox({
   onSubmit,
   isLoading = false,
-  initialPrompt = '',
+  initialPrompt = "",
   leads = [],
 }) {
   const [prompt, setPrompt] = useState(initialPrompt);
   const [autoApprove, setAutoApprove] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [selectedLead, setSelectedLead] = useState('');
-  const [requestedSeats, setRequestedSeats] = useState('');
-  const [hourlyRate, setHourlyRate] = useState('');
-  const [hoursSaved, setHoursSaved] = useState('');
+  const [selectedLead, setSelectedLead] = useState("");
+  const [requestedSeats, setRequestedSeats] = useState("");
+  const [hourlyRate, setHourlyRate] = useState("");
+  const [hoursSaved, setHoursSaved] = useState("");
 
   useEffect(() => {
     if (initialPrompt) setPrompt(initialPrompt);
   }, [initialPrompt]);
 
   const samplePrompts = [
-    'Qualify LEAD-001.',
-    'Analyze Meridian Financial Group.',
-    'What competitive advantages do we have for financial sector clients?',
-    'Prepare a proposal for LEAD-001 for 50 seats using the Tata case study.',
+    "Qualify LEAD-001.",
+    "Analyze Meridian Financial Group.",
+    "What competitive advantages do we have for financial sector clients?",
+    "Prepare a proposal for LEAD-001 for 50 seats using the Tata case study.",
   ];
 
   const buildPayload = (queryText) => {
@@ -40,16 +40,16 @@ export function WorkspacePromptBox({
       autoApprove,
     };
     const seatsNum = Number(requestedSeats);
-    if (requestedSeats !== '' && !Number.isNaN(seatsNum) && seatsNum > 0) {
+    if (requestedSeats !== "" && !Number.isNaN(seatsNum) && seatsNum > 0) {
       payload.requested_seats = seatsNum;
     }
     const rateNum = Number(hourlyRate);
     const hrsNum = Number(hoursSaved);
     const assumptions = {};
-    if (hourlyRate !== '' && !Number.isNaN(rateNum) && rateNum > 0) {
+    if (hourlyRate !== "" && !Number.isNaN(rateNum) && rateNum > 0) {
       assumptions.hourly_rate = rateNum;
     }
-    if (hoursSaved !== '' && !Number.isNaN(hrsNum) && hrsNum > 0) {
+    if (hoursSaved !== "" && !Number.isNaN(hrsNum) && hrsNum > 0) {
       assumptions.hours_saved_per_month = hrsNum;
     }
     if (Object.keys(assumptions).length > 0) {
@@ -116,7 +116,7 @@ export function WorkspacePromptBox({
               className="rounded px-1.5 py-0.5 text-[11px] text-slate-500 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-slate-200 flex items-center gap-1 transition-colors"
             >
               <SlidersHorizontal className="h-3 w-3" />
-              {showAdvanced ? 'Hide Options' : 'ROI & Seat Options'}
+              {showAdvanced ? "Hide Options" : "ROI & Seat Options"}
             </button>
           </div>
         </div>
@@ -128,7 +128,7 @@ export function WorkspacePromptBox({
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 handleSubmit();
               }

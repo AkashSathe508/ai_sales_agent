@@ -1,16 +1,16 @@
-import apiClient, { API_BASE_URL, getInMemoryAccessToken } from './api';
+import apiClient, { API_BASE_URL, getInMemoryAccessToken } from "./api";
 
 async function _downloadBinary(url, fallbackFilename) {
   const headers = {};
   const token = getInMemoryAccessToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(url, { headers, credentials: 'include' });
+  const response = await fetch(url, { headers, credentials: "include" });
   if (!response.ok) {
     let detail = `Download failed (${response.status})`;
     try {
       const body = await response.json();
-      if (typeof body?.detail === 'string') {
+      if (typeof body?.detail === "string") {
         detail = body.detail;
       } else if (body?.detail?.message) {
         detail = body.detail.message;
@@ -20,12 +20,12 @@ async function _downloadBinary(url, fallbackFilename) {
     }
     throw new Error(detail);
   }
-  const disposition = response.headers.get('content-disposition') || '';
+  const disposition = response.headers.get("content-disposition") || "";
   const match = /filename="?([^"]+)"?/i.exec(disposition);
   const filename = match?.[1] || fallbackFilename;
   const blob = await response.blob();
   const objectUrl = window.URL.createObjectURL(blob);
-  const link = document.createElement('a');
+  const link = document.createElement("a");
   link.href = objectUrl;
   link.download = filename;
   document.body.appendChild(link);
@@ -37,7 +37,7 @@ async function _downloadBinary(url, fallbackFilename) {
 
 export const proposalService = {
   async getProposals(params = {}) {
-    return apiClient.get('/api/v1/proposals', { params });
+    return apiClient.get("/api/v1/proposals", { params });
   },
 
   async getProposalById(proposalId) {
@@ -57,7 +57,9 @@ export const proposalService = {
   },
 
   async requestChanges(proposalId, reason) {
-    return apiClient.post(`/api/v1/proposals/${proposalId}/request-changes`, { reason });
+    return apiClient.post(`/api/v1/proposals/${proposalId}/request-changes`, {
+      reason,
+    });
   },
 
   async generatePresentation(proposalId) {
@@ -69,7 +71,10 @@ export const proposalService = {
   },
 
   async sendProposalEmail(proposalId, payload = {}) {
-    return apiClient.post(`/api/v1/proposals/${proposalId}/send-email`, payload);
+    return apiClient.post(
+      `/api/v1/proposals/${proposalId}/send-email`,
+      payload,
+    );
   },
 
   async generateDocuments(proposalId) {
@@ -77,23 +82,23 @@ export const proposalService = {
   },
 
   async generateProposalDocuments(payload) {
-    return apiClient.post('/api/v1/proposals/generate', payload);
+    return apiClient.post("/api/v1/proposals/generate", payload);
   },
 
-  async downloadDocument(proposalId, format = 'pdf', version = null) {
+  async downloadDocument(proposalId, format = "pdf", version = null) {
     const params = new URLSearchParams({ format });
-    if (version) params.set('version', String(version));
+    if (version) params.set("version", String(version));
     return _downloadBinary(
       `${API_BASE_URL}/api/v1/proposals/${proposalId}/document/download?${params.toString()}`,
-      `${proposalId}.${format}`
+      `${proposalId}.${format}`,
     );
   },
 
   async downloadPresentation(proposalId, version = null) {
-    const query = version ? `?version=${version}` : '';
+    const query = version ? `?version=${version}` : "";
     return _downloadBinary(
       `${API_BASE_URL}/api/v1/proposals/${proposalId}/presentation/download${query}`,
-      `${proposalId}.pptx`
+      `${proposalId}.pptx`,
     );
   },
 };

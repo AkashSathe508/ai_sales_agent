@@ -1,4 +1,5 @@
 """Document loaders and validators for RAG ingestion (.md, .txt, .pdf, .docx, .csv, .json)."""
+
 from __future__ import annotations
 
 import csv
@@ -34,7 +35,9 @@ def detect_and_validate_file(filename: str, content: bytes) -> tuple[str, str]:
             raise UnsupportedFileError("File extension is .pdf but magic bytes do not match PDF")
     elif ext == ".docx":
         if not content.startswith(b"PK\x03\x04"):
-            raise UnsupportedFileError("File extension is .docx but magic bytes do not match DOCX/ZIP")
+            raise UnsupportedFileError(
+                "File extension is .docx but magic bytes do not match DOCX/ZIP"
+            )
     else:
         try:
             text = content.decode("utf-8")

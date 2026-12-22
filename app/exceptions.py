@@ -6,6 +6,7 @@ observability tooling can classify errors accurately.
 
 Never raise generic Exception — always raise a typed subclass.
 """
+
 from __future__ import annotations
 
 from typing import Any

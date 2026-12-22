@@ -4,6 +4,7 @@ Evidence Guardrails.
 Verifies that document-derived claims reference valid evidence IDs
 and flags ungrounded assertions.
 """
+
 from __future__ import annotations
 
 from app.exceptions import UnsupportedClaimError
@@ -32,7 +33,9 @@ class EvidenceGuardrails:
         for insight in insights:
             if insight.source_type == SourceType.DOCUMENT:
                 if not insight.evidence_ids:
-                    logger.warning("Document insight missing evidence ID", insight=insight.insight[:80])
+                    logger.warning(
+                        "Document insight missing evidence ID", insight=insight.insight[:80]
+                    )
                     raise UnsupportedClaimError(
                         f"Document insight '{insight.insight[:60]}...' lacks supporting evidence_id."
                     )

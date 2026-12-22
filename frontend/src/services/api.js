@@ -1,6 +1,7 @@
-import axios from 'axios';
+import axios from "axios";
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
 let accessTokenMemory = null;
 let refreshPromise = null;
@@ -22,7 +23,7 @@ export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
   timeout: 60000,
 });
@@ -34,13 +35,17 @@ apiClient.interceptors.request.use(
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 async function refreshAccessToken() {
   if (!refreshPromise) {
     refreshPromise = axios
-      .post(`${API_BASE_URL}/api/v1/auth/refresh`, {}, { withCredentials: true })
+      .post(
+        `${API_BASE_URL}/api/v1/auth/refresh`,
+        {},
+        { withCredentials: true },
+      )
       .then((res) => {
         const nextToken = res.data?.access_token;
         setInMemoryAccessToken(nextToken);
@@ -62,11 +67,16 @@ apiClient.interceptors.response.use(
   async (error) => {
     const original = error.config;
     const isAuthEndpoint =
-      original?.url?.includes('/auth/login') ||
-      original?.url?.includes('/auth/register') ||
-      original?.url?.includes('/auth/refresh');
+      original?.url?.includes("/auth/login") ||
+      original?.url?.includes("/auth/register") ||
+      original?.url?.includes("/auth/refresh");
 
-    if (error.response?.status === 401 && original && !original._retry && !isAuthEndpoint) {
+    if (
+      error.response?.status === 401 &&
+      original &&
+      !original._retry &&
+      !isAuthEndpoint
+    ) {
       original._retry = true;
       try {
         const newToken = await refreshAccessToken();
@@ -79,12 +89,13 @@ apiClient.interceptors.response.use(
       }
     }
 
-    const detail = error.response?.data?.detail || error.response?.data?.error?.message;
+    const detail =
+      error.response?.data?.detail || error.response?.data?.error?.message;
     const message = Array.isArray(detail)
-      ? detail.map((item) => item.msg || JSON.stringify(item)).join('; ')
-      : detail || error.message || 'API request failed';
+      ? detail.map((item) => item.msg || JSON.stringify(item)).join("; ")
+      : detail || error.message || "API request failed";
     return Promise.reject(new Error(message));
-  }
+  },
 );
 
 export default apiClient;

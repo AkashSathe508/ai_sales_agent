@@ -10,6 +10,7 @@ Exposes counters, histograms and gauges for:
 
 The architecture is compatible with Prometheus/Grafana scraping.
 """
+
 from __future__ import annotations
 
 from prometheus_client import Counter, Gauge, Histogram, start_http_server

@@ -1,4 +1,5 @@
 """Tenant-scoped Knowledge Base service with folder tree, background ingestion, and company-scoped RAG retrieval."""
+
 from __future__ import annotations
 
 import hashlib
@@ -35,11 +36,15 @@ class PayloadTooLargeError(ValueError):
 
 
 class KnowledgeService:
-    def ensure_general_folder_seeded(self, organization_id: str, user_id: str | None = None) -> None:
+    def ensure_general_folder_seeded(
+        self, organization_id: str, user_id: str | None = None
+    ) -> None:
         factory = get_session_factory()
         with factory.begin() as session:
             existing_folder = session.scalar(
-                select(KnowledgeFolder.id).where(KnowledgeFolder.organization_id == organization_id).limit(1)
+                select(KnowledgeFolder.id)
+                .where(KnowledgeFolder.organization_id == organization_id)
+                .limit(1)
             )
             if existing_folder:
                 return
@@ -270,7 +275,11 @@ class KnowledgeService:
                 )
                 if not folder:
                     raise LookupError("Target folder not found")
-                target_folder_id, target_folder_name, target_slug = folder.id, folder.name, folder.slug
+                target_folder_id, target_folder_name, target_slug = (
+                    folder.id,
+                    folder.name,
+                    folder.slug,
+                )
         else:
             fld = self.create_or_get_folder(
                 organization_id=organization_id,
@@ -343,7 +352,9 @@ class KnowledgeService:
             )
             if not doc:
                 return None
-            folder = session.scalar(select(KnowledgeFolder).where(KnowledgeFolder.id == doc.folder_id))
+            folder = session.scalar(
+                select(KnowledgeFolder).where(KnowledgeFolder.id == doc.folder_id)
+            )
             folder_name = folder.name if folder else "General"
             doc.status = "processing"
             doc.error = None
@@ -472,7 +483,9 @@ class KnowledgeService:
                     if refreshed:
                         imported.append(refreshed)
                 except (UnsupportedFileError, PayloadTooLargeError, ValueError) as exc:
-                    logger.warning("Skipped zip entry during import", entry=info.filename, reason=str(exc))
+                    logger.warning(
+                        "Skipped zip entry during import", entry=info.filename, reason=str(exc)
+                    )
         return imported
 
     def get_document(self, organization_id: str, doc_id: str) -> dict[str, Any] | None:
@@ -486,7 +499,9 @@ class KnowledgeService:
             )
             if not doc:
                 return None
-            folder = session.scalar(select(KnowledgeFolder).where(KnowledgeFolder.id == doc.folder_id))
+            folder = session.scalar(
+                select(KnowledgeFolder).where(KnowledgeFolder.id == doc.folder_id)
+            )
             return self._doc_dict(doc, folder.name if folder else "")
 
     def get_document_content(self, organization_id: str, doc_id: str) -> dict[str, Any]:
@@ -549,7 +564,9 @@ class KnowledgeService:
             raw = get_storage_backend().read_bytes(doc.storage_path)
             return doc.filename, doc.mime, raw
 
-    def move_document(self, organization_id: str, doc_id: str, target_folder_id: str) -> dict[str, Any]:
+    def move_document(
+        self, organization_id: str, doc_id: str, target_folder_id: str
+    ) -> dict[str, Any]:
         factory = get_session_factory()
         with factory.begin() as session:
             doc = session.scalar(
@@ -656,7 +673,11 @@ class KnowledgeService:
         if not scored:
             # Fallback to top chunks in matched folder or general folder
             scored = [
-                (ch.folder_id in matched_folder_ids, 0.25 if ch.folder_id in matched_folder_ids else 0.1, ch)
+                (
+                    ch.folder_id in matched_folder_ids,
+                    0.25 if ch.folder_id in matched_folder_ids else 0.1,
+                    ch,
+                )
                 for ch in chunks
             ]
 

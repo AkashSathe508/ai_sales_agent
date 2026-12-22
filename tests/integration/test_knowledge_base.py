@@ -1,4 +1,5 @@
 """Phase 2 Knowledge Base tests: folders, multi-file upload, zip import, company-scoped RAG, 413/415, tenant isolation."""
+
 from __future__ import annotations
 
 import io
@@ -52,8 +53,22 @@ def test_knowledge_upload_folders_company_rag_and_tenant_isolation(monkeypatch, 
         headers=headers_a,
         data={"folder_name": "Tata"},
         files=[
-            ("files", ("case_study.md", b"# Tata Case Study\n\nTata reduced reporting time by 80%.", "text/markdown")),
-            ("files", ("implementation_guide.md", b"# Tata Rollout\n\nPhase 1 connects Tata SAP & CRM.", "text/markdown")),
+            (
+                "files",
+                (
+                    "case_study.md",
+                    b"# Tata Case Study\n\nTata reduced reporting time by 80%.",
+                    "text/markdown",
+                ),
+            ),
+            (
+                "files",
+                (
+                    "implementation_guide.md",
+                    b"# Tata Rollout\n\nPhase 1 connects Tata SAP & CRM.",
+                    "text/markdown",
+                ),
+            ),
         ],
     )
     assert upload_resp.status_code == 201, upload_resp.text
@@ -70,7 +85,9 @@ def test_knowledge_upload_folders_company_rag_and_tenant_isolation(monkeypatch, 
     assert chunks["total"] >= 1
     assert "Tata" in chunks["chunks"][0]["content"]
 
-    content = client_a.get(f"/api/v1/knowledge/documents/{doc_id}/content", headers=headers_a).json()
+    content = client_a.get(
+        f"/api/v1/knowledge/documents/{doc_id}/content", headers=headers_a
+    ).json()
     assert "Tata reduced reporting" in content["content"]
 
     # 3. Ask Workspace "Prepare a proposal for Tata" -> evidence cites Tata files
@@ -87,8 +104,13 @@ def test_knowledge_upload_folders_company_rag_and_tenant_isolation(monkeypatch, 
     # 4. Org B cannot see Org A's Tata folder or documents
     tree_b = client_b.get("/api/v1/knowledge/tree", headers=headers_b).json()
     assert not any(f["name"] == "Tata" for f in tree_b["folders"])
-    assert client_b.get(f"/api/v1/knowledge/documents/{doc_id}", headers=headers_b).status_code == 404
-    assert client_b.get(f"/api/v1/knowledge/documents/{doc_id}/chunks", headers=headers_b).status_code == 404
+    assert (
+        client_b.get(f"/api/v1/knowledge/documents/{doc_id}", headers=headers_b).status_code == 404
+    )
+    assert (
+        client_b.get(f"/api/v1/knowledge/documents/{doc_id}/chunks", headers=headers_b).status_code
+        == 404
+    )
 
     # 5. Zip import creates Windows/ folder
     buf = io.BytesIO()
@@ -101,7 +123,9 @@ def test_knowledge_upload_folders_company_rag_and_tenant_isolation(monkeypatch, 
     )
     assert zip_resp.status_code == 201
     tree_after_zip = client_a.get("/api/v1/knowledge/tree", headers=headers_a).json()
-    assert any(f["name"] == "Windows" and f["document_count"] == 1 for f in tree_after_zip["folders"])
+    assert any(
+        f["name"] == "Windows" and f["document_count"] == 1 for f in tree_after_zip["folders"]
+    )
 
     # 6. Auto-extracted leads appear in /api/v1/leads for uploaded company folders (and not for General seeded docs)
     leads_a = client_a.get("/api/v1/leads", headers=headers_a).json()["leads"]
@@ -130,7 +154,9 @@ def test_knowledge_zip_and_single_file_auto_create_and_enrich_lead(monkeypatch, 
     # Seed General folder -> should NOT create any extra leads beyond seeded CRM leads
     assert client.get("/api/v1/knowledge/tree", headers=headers).status_code == 200
     initial_leads = client.get("/api/v1/leads", headers=headers).json()["leads"]
-    assert not any((l.get("metadata") or {}).get("source") == "Knowledge Base" for l in initial_leads)
+    assert not any(
+        (l.get("metadata") or {}).get("source") == "Knowledge Base" for l in initial_leads
+    )
 
     # Import full ApexHealth zip -> creates ONE enriched Lead with merged fields
     with open("data/test/apexhealth_bundle.zip", "rb") as f:

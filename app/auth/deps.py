@@ -1,10 +1,11 @@
 """FastAPI dependencies for authenticated user and role-based access control."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 import jwt
-from fastapi import Depends, Header, HTTPException, Query, status
+from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy import select
 
 from app.auth.security import decode_access_token
@@ -20,17 +21,17 @@ class AuthUser:
     email: str
     full_name: str
     role: str
+    must_change_password: bool = False
 
 
-def get_current_user(
-    authorization: str | None = Header(default=None),
-    access_token: str | None = Query(default=None),
+def _authenticate_bearer_header(
+    authorization: str | None,
+    *,
+    allow_pending_password_change: bool = False,
 ) -> AuthUser:
     token = ""
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization[7:].strip()
-    elif access_token:
-        token = access_token.strip()
 
     if not token:
         raise HTTPException(
@@ -63,6 +64,13 @@ def get_current_user(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User account is inactive or does not exist",
             )
+        must_change = bool(getattr(user, "must_change_password", False))
+        if must_change and not allow_pending_password_change:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Password change required before accessing workspace resources",
+                headers={"X-Auth-Action": "change_password"},
+            )
         org = session.scalar(select(Organization).where(Organization.id == org_id))
         return AuthUser(
             user_id=user.id,
@@ -71,7 +79,18 @@ def get_current_user(
             email=user.email,
             full_name=user.name,
             role=user.role,
+            must_change_password=must_change,
         )
+
+
+def get_current_user(authorization: str | None = Header(default=None)) -> AuthUser:
+    return _authenticate_bearer_header(authorization, allow_pending_password_change=False)
+
+
+def get_current_user_allow_password_change(
+    authorization: str | None = Header(default=None),
+) -> AuthUser:
+    return _authenticate_bearer_header(authorization, allow_pending_password_change=True)
 
 
 def require_role(*allowed_roles: str):

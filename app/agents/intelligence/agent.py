@@ -4,6 +4,7 @@ Sales Intelligence Agent.
 Synthesizes CRM facts with RAG-retrieved enterprise evidence to produce
 grounded sales insights and strategic deal intelligence.
 """
+
 from __future__ import annotations
 
 import time
@@ -135,9 +136,14 @@ class SalesIntelligenceAgent:
 
         # Check if LLM key is configured
         from app.config.settings import get_settings
+
         settings = get_settings()
 
-        if not settings.llm.google_api_key or settings.llm.google_api_key in {"your_google_api_key_here", "test_key", ""}:
+        if not settings.llm.google_api_key or settings.llm.google_api_key in {
+            "your_google_api_key_here",
+            "test_key",
+            "",
+        }:
             # Deterministic construction for offline/test environments
             insights: list[SalesInsight] = []
 
@@ -253,7 +259,7 @@ class SalesIntelligenceAgent:
                     evidence_ids=[],
                     confidence=1.0,
                     reasoning="Verified directly from CRM record.",
-                )
+                ),
             )
 
         latency_ms = (time.time() - start) * 1000

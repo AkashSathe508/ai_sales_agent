@@ -4,13 +4,11 @@ Document chunking with section and source preservation.
 Ensures no chunk loses its parent document_id, section title,
 or provenance during ingestion.
 """
+
 from __future__ import annotations
 
 import re
-import uuid
 from typing import Any
-
-from app.rag.schemas import ChunkMetadata
 
 
 class DocumentChunk:
@@ -76,7 +74,6 @@ class MarkdownSectionChunker:
         header_pattern = re.compile(r"^(#{1,4}\s+.+)$", re.MULTILINE)
         parts = header_pattern.split(text)
 
-        current_section = title
         raw_sections: list[tuple[str, str]] = []
 
         if len(parts) <= 1:

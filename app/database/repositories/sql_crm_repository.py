@@ -1,4 +1,5 @@
 """SQLAlchemy-backed CRM repository (single source of truth for API and agents)."""
+
 from __future__ import annotations
 
 import uuid
@@ -174,7 +175,9 @@ class SQLCRMRepository:
         factory = get_session_factory()
         with factory() as session:
             rows = session.scalars(
-                select(Customer).where(Customer.organization_id == organization_id).order_by(Customer.id)
+                select(Customer)
+                .where(Customer.organization_id == organization_id)
+                .order_by(Customer.id)
             ).all()
             return [_to_customer_data(r) for r in rows]
 
@@ -209,9 +212,7 @@ class SQLCRMRepository:
         factory = get_session_factory()
         with factory() as session:
             row = session.scalar(
-                select(Deal).where(
-                    Deal.lead_id == lead_id, Deal.organization_id == organization_id
-                )
+                select(Deal).where(Deal.lead_id == lead_id, Deal.organization_id == organization_id)
             )
             return _to_deal_data(row) if row else None
 

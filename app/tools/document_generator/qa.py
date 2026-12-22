@@ -1,4 +1,5 @@
 """Automated QA verifier for generated DOCX and PDF proposals."""
+
 from __future__ import annotations
 
 import re
@@ -40,7 +41,11 @@ class DocumentQAFailedError(RuntimeError):
 def _extract_docx_text_and_tables(docx_path: Path) -> dict[str, Any]:
     doc = Document(str(docx_path))
     paras = [p.text.strip() for p in doc.paragraphs if p.text and p.text.strip()]
-    h1s = [p.text.strip() for p in doc.paragraphs if p.style and p.style.name == "Heading 1" and p.text.strip()]
+    h1s = [
+        p.text.strip()
+        for p in doc.paragraphs
+        if p.style and p.style.name == "Heading 1" and p.text.strip()
+    ]
 
     table_texts: list[list[list[str]]] = []
     for tbl in doc.tables:
@@ -138,7 +143,12 @@ def run_qa_checks(
         if any("Grand Total" in c for c in row)
     )
     pdf_has_gt = expected_gt_str in pdf_info["full_text"]
-    gt_ok = prose_has_gt and summary_table_has_gt and pdf_has_gt and abs(pay_sum - expected_gt_val) <= 0.02
+    gt_ok = (
+        prose_has_gt
+        and summary_table_has_gt
+        and pdf_has_gt
+        and abs(pay_sum - expected_gt_val) <= 0.02
+    )
     checks.append(
         QACheckResult(
             name="grand_total_consistency",
@@ -169,11 +179,13 @@ def run_qa_checks(
     # 4. TOC entries match headings
     h1_normalized = [re.sub(r"^\d+\.\s*", "", h).strip() for h in docx_info["headings_h1"]]
     missing_headings = [
-        title for title in bundle.section_titles
+        title
+        for title in bundle.section_titles
         if not any(title.lower() == h.lower() for h in h1_normalized)
     ]
     missing_in_pdf = [
-        title for title in bundle.section_titles
+        title
+        for title in bundle.section_titles
         if title.lower() not in pdf_info["full_text"].lower()
     ]
     toc_ok = not missing_headings and not missing_in_pdf
@@ -193,12 +205,15 @@ def run_qa_checks(
 
     # 5. Every Requirement ID R# appears in the Module-by-Module Solution table
     solution_tables = [
-        tbl for tbl in docx_info["tables"]
+        tbl
+        for tbl in docx_info["tables"]
         if tbl and tbl[0][:4] == ["Module", "What it does", "Requirement covered", "Benefit"]
     ]
     covered_cells = " ".join(row[2] for tbl in solution_tables for row in tbl[1:] if len(row) >= 3)
     req_ids = [r.id for r in bundle.proposal.normalized_requirements]
-    missing_reqs = [rid for rid in req_ids if not re.search(rf"\b{re.escape(rid)}\b", covered_cells)]
+    missing_reqs = [
+        rid for rid in req_ids if not re.search(rf"\b{re.escape(rid)}\b", covered_cells)
+    ]
     reqs_ok = len(solution_tables) == 1 and not missing_reqs
     checks.append(
         QACheckResult(

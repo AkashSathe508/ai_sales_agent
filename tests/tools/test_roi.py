@@ -1,9 +1,9 @@
 """
 Unit tests for deterministic ROI calculations and ROI Tool.
 """
+
 import pytest
 
-from app.exceptions import ROIInputError
 from app.schemas import ROIInputs
 from app.tools.roi.calculator import ROICalculator
 from app.tools.roi.tool import ROITool

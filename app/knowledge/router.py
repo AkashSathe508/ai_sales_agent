@@ -1,4 +1,5 @@
 """Knowledge Base REST router (folders, multi-file upload, zip import, chunks, reindex)."""
+
 from __future__ import annotations
 
 from fastapi import (
@@ -84,7 +85,9 @@ def delete_folder(
     current_user: AuthUser = Depends(require_role("admin", "manager")),
 ):
     if not confirm:
-        raise HTTPException(status_code=400, detail="Pass confirm=true to delete folder and its documents")
+        raise HTTPException(
+            status_code=400, detail="Pass confirm=true to delete folder and its documents"
+        )
     try:
         knowledge_service.delete_folder(current_user.organization_id, folder_id)
         return {"status": "deleted"}

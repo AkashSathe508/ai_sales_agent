@@ -26,7 +26,7 @@ outputs/proposals/{company_slug}/{proposal_id}_v{n}.pdf
 
 ## FastAPI Endpoints
 
-- `POST /api/v1/proposals/generate` (alias: `POST /proposals/generate`): Validates a `ProposalInput` JSON payload (returns `422` with clear field errors if mandatory fields are missing), generates `.docx` + `.pdf`, runs QA checks, and returns paths, download URLs, calculated pricing/ROI, and `qa_report`.
+- `POST /api/v1/proposals/generate`: Validates a `ProposalInput` JSON payload (returns `422` with clear field errors if mandatory fields are missing), generates `.docx` + `.pdf`, runs QA checks, and returns paths, download URLs, calculated pricing/ROI, and `qa_report`.
 - `POST /api/v1/proposals/{proposal_id}/documents`: Generates versioned `.docx` + `.pdf` documents from an approved CRM proposal stored in SQLite/PostgreSQL.
 - `GET /api/v1/proposals/{proposal_id}/document/download?format=pdf|docx&version={n}`: Tenant-isolated binary download endpoint.
 

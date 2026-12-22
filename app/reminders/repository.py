@@ -1,4 +1,5 @@
 """SQLAlchemy repository for Reminders, Notifications, and Audit logs with tenant & RBAC scoping."""
+
 from __future__ import annotations
 
 import uuid
@@ -79,9 +80,7 @@ class ReminderRepository:
         with factory.begin() as session:
             dedupe_key = fields.get("dedupe_key")
             if dedupe_key:
-                existing = session.scalar(
-                    select(Reminder).where(Reminder.dedupe_key == dedupe_key)
-                )
+                existing = session.scalar(select(Reminder).where(Reminder.dedupe_key == dedupe_key))
                 if existing:
                     return existing
 
@@ -248,7 +247,9 @@ class ReminderRepository:
         upcoming_7d = 0
         for row in rows:
             eff_due = _normalize_utc(
-                row.snoozed_until if row.status == ReminderStatus.SNOOZED.value and row.snoozed_until else row.due_at
+                row.snoozed_until
+                if row.status == ReminderStatus.SNOOZED.value and row.snoozed_until
+                else row.due_at
             )
             if eff_due is None:
                 continue
@@ -476,9 +477,7 @@ class ReminderRepository:
         factory = get_session_factory()
         with factory.begin() as session:
             session.execute(
-                update(Reminder)
-                .where(Reminder.id == reminder_id)
-                .values(processing_token=None)
+                update(Reminder).where(Reminder.id == reminder_id).values(processing_token=None)
             )
 
     def create_notification(

@@ -4,9 +4,10 @@ Deterministic ROI Calculator.
 Pure Python mathematical model for sales business cases.
 Zero LLM inference — all outputs are exact, deterministic, and auditable.
 """
+
 from __future__ import annotations
 
-from app.exceptions import ROICalculationError, ROIInputError
+from app.exceptions import ROIInputError
 from app.schemas import ROIInputs, ROIResult
 
 FORMULAS = {
@@ -67,9 +68,7 @@ class ROICalculator:
             payback_period_years = round(inputs.implementation_cost / annual_net_cashflow, 2)
         else:
             payback_period_years = None
-            warnings.append(
-                "Negative or zero annual net cashflow; investment does not pay back."
-            )
+            warnings.append("Negative or zero annual net cashflow; investment does not pay back.")
 
         # 5. Milestone projections (3-year and 5-year)
         three_year_investment = inputs.implementation_cost + (inputs.ongoing_cost * 3)
@@ -89,7 +88,9 @@ class ROICalculator:
         ]
 
         if inputs.additional_revenue > 0:
-            assumptions.append(f"Projected additional annual revenue: ${inputs.additional_revenue:,.2f}")
+            assumptions.append(
+                f"Projected additional annual revenue: ${inputs.additional_revenue:,.2f}"
+            )
 
         return ROIResult(
             inputs=inputs,
@@ -98,7 +99,9 @@ class ROICalculator:
             roi_percentage=round(roi_percentage, 2),
             payback_period_years=payback_period_years,
             three_year_benefit=round(three_year_benefit, 2),
-            five_year_benefit=round(five_year_benefit, 2) if five_year_benefit is not None else None,
+            five_year_benefit=round(five_year_benefit, 2)
+            if five_year_benefit is not None
+            else None,
             assumptions=assumptions,
             warnings=warnings,
             formulas=FORMULAS,

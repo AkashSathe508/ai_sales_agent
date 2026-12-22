@@ -4,11 +4,12 @@ Pricing Tool — controlled boundary for retrieving validated prices.
 Architecture:
     Proposal Agent → Pricing Tool → Pricing Service → Pricing Repository → Validated Price
 """
+
 from __future__ import annotations
 
 import time
 
-from app.exceptions import PricingError, PricingUnavailableError
+from app.exceptions import PricingUnavailableError
 from app.observability.correlation import new_tool_call_id
 from app.observability.logging import get_logger
 from app.observability.metrics import tool_calls_total, tool_latency_seconds
@@ -74,7 +75,7 @@ class PricingTool:
                 latency_ms=latency_ms,
             )
 
-        except PricingUnavailableError as exc:
+        except PricingUnavailableError:
             latency_ms = (time.time() - start) * 1000
             tool_calls_total.labels(tool_name=TOOL_NAME, agent="pricing", status="error").inc()
             logger.warning("Pricing unavailable", product_id=product_id)

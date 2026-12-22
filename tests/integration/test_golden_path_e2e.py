@@ -1,4 +1,5 @@
 """End-to-end golden path integration test against a live Uvicorn server (no DB or workflow mocks)."""
+
 from __future__ import annotations
 
 import io
@@ -24,19 +25,29 @@ def _free_port() -> int:
 
 def _start_server(db_url: str, port: int, log_path: Path) -> subprocess.Popen[bytes]:
     env = os.environ.copy()
-    env.update({
-        "API_DATABASE_URL": db_url,
-        "GOOGLE_API_KEY": "",
-        "GROQ_API_KEY": "",
-        "RAG_STORAGE_BACKEND": "memory",
-        "MCP_USE_MOCK": "true",
-        "LITELLM_LOCAL_MODEL_COST_MAP": "true",
-    })
+    env.update(
+        {
+            "API_DATABASE_URL": db_url,
+            "GOOGLE_API_KEY": "",
+            "GROQ_API_KEY": "",
+            "RAG_STORAGE_BACKEND": "memory",
+            "MCP_USE_MOCK": "true",
+            "LITELLM_LOCAL_MODEL_COST_MAP": "true",
+        }
+    )
     log_file = log_path.open("ab")
     proc = subprocess.Popen(
         [
-            sys.executable, "-m", "uvicorn", "fastapi_app:app",
-            "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning",
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "fastapi_app:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--log-level",
+            "warning",
         ],
         cwd=str(REPO_ROOT),
         env=env,
@@ -47,7 +58,9 @@ def _start_server(db_url: str, port: int, log_path: Path) -> subprocess.Popen[by
     while time.time() < deadline:
         if proc.poll() is not None:
             log_file.close()
-            raise RuntimeError(f"Uvicorn exited early ({proc.returncode}): {log_path.read_text(errors='replace')}")
+            raise RuntimeError(
+                f"Uvicorn exited early ({proc.returncode}): {log_path.read_text(errors='replace')}"
+            )
         try:
             resp = httpx.get(f"http://127.0.0.1:{port}/health", timeout=1.0)
             if resp.status_code == 200:
@@ -128,7 +141,12 @@ def test_golden_path_real_server_restart_reject_and_tenant_isolation(tmp_path):
             assert prop["lead_id"] == "LEAD-001"
 
             # Unapproved presentation download must return 404
-            assert client.get(f"/api/v1/proposals/{prop_id}/presentation/download", headers=headers_demo).status_code == 404
+            assert (
+                client.get(
+                    f"/api/v1/proposals/{prop_id}/presentation/download", headers=headers_demo
+                ).status_code
+                == 404
+            )
 
             # 3. Approve proposal -> status Approved, approval history written, PPTX generated
             approve_resp = client.post(
@@ -143,11 +161,15 @@ def test_golden_path_real_server_restart_reject_and_tenant_isolation(tmp_path):
             assert approved_prop["approvalHistory"][0]["reviewer"] == demo_user_id
 
             # 4. Download PPTX and validate with python-pptx (12 slides)
-            meta_resp = client.get(f"/api/v1/proposals/{prop_id}/presentation", headers=headers_demo)
+            meta_resp = client.get(
+                f"/api/v1/proposals/{prop_id}/presentation", headers=headers_demo
+            )
             assert meta_resp.status_code == 200
             assert meta_resp.json()["latest"]["slide_count"] == 12
 
-            pptx_resp = client.get(f"/api/v1/proposals/{prop_id}/presentation/download", headers=headers_demo)
+            pptx_resp = client.get(
+                f"/api/v1/proposals/{prop_id}/presentation/download", headers=headers_demo
+            )
             assert pptx_resp.status_code == 200
             prs = Presentation(io.BytesIO(pptx_resp.content))
             assert len(prs.slides) == 12
@@ -159,16 +181,28 @@ def test_golden_path_real_server_restart_reject_and_tenant_isolation(tmp_path):
             assert summary["approved_proposals"] == 1
             runs_list = client.get("/api/v1/agent/runs", headers=headers_demo).json()["runs"]
             assert any(r["run_id"] == run_id for r in runs_list)
-            docs = client.get("/api/v1/documents", headers=headers_demo).json()["documents"]
+            tree = client.get("/api/v1/knowledge/tree", headers=headers_demo).json()
+            docs = [d for folder in tree.get("folders", []) for d in folder.get("documents", [])]
             assert len(docs) > 0
-            chunks = client.get(f"/api/v1/documents/{docs[0]['name']}/chunks", headers=headers_demo).json()
+            chunks = client.get(
+                f"/api/v1/knowledge/documents/{docs[0]['id']}/chunks", headers=headers_demo
+            ).json()
             assert chunks["total"] > 0
 
             # 6a. Tenant isolation: second org cannot see first org's data
             assert client.get("/api/v1/proposals", headers=headers_other).json()["total"] == 0
-            assert client.get(f"/api/v1/proposals/{prop_id}", headers=headers_other).status_code == 404
-            assert client.get(f"/api/v1/proposals/{prop_id}/presentation/download", headers=headers_other).status_code == 404
-            assert client.get(f"/api/v1/agent/runs/{run_id}", headers=headers_other).status_code == 404
+            assert (
+                client.get(f"/api/v1/proposals/{prop_id}", headers=headers_other).status_code == 404
+            )
+            assert (
+                client.get(
+                    f"/api/v1/proposals/{prop_id}/presentation/download", headers=headers_other
+                ).status_code
+                == 404
+            )
+            assert (
+                client.get(f"/api/v1/agent/runs/{run_id}", headers=headers_other).status_code == 404
+            )
 
             # 6b. SSE stream + Reject path on a second proposal
             stream_events = []
@@ -225,7 +259,9 @@ def test_golden_path_real_server_restart_reject_and_tenant_isolation(tmp_path):
             persisted_run = client.get(f"/api/v1/agent/runs/{run_id}", headers=headers_demo2)
             assert persisted_run.status_code == 200
 
-            persisted_pptx = client.get(f"/api/v1/proposals/{prop_id}/presentation/download", headers=headers_demo2)
+            persisted_pptx = client.get(
+                f"/api/v1/proposals/{prop_id}/presentation/download", headers=headers_demo2
+            )
             assert persisted_pptx.status_code == 200
             assert len(Presentation(io.BytesIO(persisted_pptx.content)).slides) == 12
     finally:

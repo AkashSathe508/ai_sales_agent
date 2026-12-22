@@ -4,6 +4,7 @@ Hybrid retrieval coordinator.
 Executes semantic search and keyword search in parallel, fuses them via RRF,
 and refines candidate ranking with a pluggable Reranker.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -13,7 +14,11 @@ from app.observability.logging import get_logger
 from app.rag.embeddings import EmbeddingServiceProtocol, create_embedding_service
 from app.rag.retrieval.reranker import Reranker, SimpleReranker
 from app.rag.retrieval.rrf import fuse_results
-from app.rag.retrieval.vector_store import DocumentStoreProtocol, InMemoryDocumentStore, PostgreSQLDocumentStore
+from app.rag.retrieval.vector_store import (
+    DocumentStoreProtocol,
+    InMemoryDocumentStore,
+    PostgreSQLDocumentStore,
+)
 from app.rag.schemas import RetrievedChunk
 
 logger = get_logger(__name__)
@@ -67,21 +72,21 @@ class HybridSearchService:
             Ranked list of RetrievedChunk
         """
         start = time.time()
-        if organization_id and isinstance(self._store, PostgreSQLDocumentStore):
-            self._store.organization_id = organization_id
-        logger.debug("Executing hybrid search", query=query[:80])
+        logger.debug("Executing hybrid search", query=query[:80], organization_id=organization_id)
 
         # 1. Embed query
         query_vector = await self._embeddings.embed_query(query)
 
-        # 2. Run semantic and keyword searches concurrently
+        # 2. Run semantic and keyword searches concurrently with explicit per-request tenant scope
         semantic_task = self._store.search_semantic(
             query_vector=query_vector,
             limit=semantic_limit,
+            organization_id=organization_id,
         )
         keyword_task = self._store.search_keyword(
             query_text=query,
             limit=keyword_limit,
+            organization_id=organization_id,
         )
 
         semantic_res, keyword_res = await asyncio.gather(semantic_task, keyword_task)

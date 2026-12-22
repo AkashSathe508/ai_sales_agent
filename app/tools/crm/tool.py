@@ -8,20 +8,16 @@ Agents call methods on this tool.
 This tool validates inputs, delegates to CRM Service, and returns
 typed Pydantic results. Agents NEVER bypass this tool.
 """
+
 from __future__ import annotations
 
 import time
 
-from app.exceptions import CRMError, CRMNotFoundError, ToolValidationError
+from app.exceptions import CRMNotFoundError, ToolValidationError
 from app.observability.logging import get_logger
 from app.observability.metrics import tool_calls_total, tool_latency_seconds
 from app.observability.correlation import new_tool_call_id
 from app.schemas import (
-    CRMData,
-    CustomerData,
-    DealData,
-    InteractionData,
-    LeadData,
     ToolResult,
 )
 from app.services.crm_service import CRMService
@@ -42,9 +38,7 @@ class CRMTool:
     def __init__(self, crm_service: CRMService | None = None) -> None:
         self._service = crm_service or CRMService()
 
-    async def get_lead(
-        self, lead_id: str, organization_id: str
-    ) -> ToolResult:
+    async def get_lead(self, lead_id: str, organization_id: str) -> ToolResult:
         """Retrieve a lead by ID."""
         return await self._execute(
             operation="get_lead",
@@ -52,9 +46,7 @@ class CRMTool:
             organization_id=organization_id,
         )
 
-    async def get_customer(
-        self, customer_id: str, organization_id: str
-    ) -> ToolResult:
+    async def get_customer(self, customer_id: str, organization_id: str) -> ToolResult:
         """Retrieve a customer by ID."""
         return await self._execute(
             operation="get_customer",
@@ -62,9 +54,7 @@ class CRMTool:
             organization_id=organization_id,
         )
 
-    async def get_deal(
-        self, deal_id: str, organization_id: str
-    ) -> ToolResult:
+    async def get_deal(self, deal_id: str, organization_id: str) -> ToolResult:
         """Retrieve a deal by ID."""
         return await self._execute(
             operation="get_deal",
@@ -88,9 +78,7 @@ class CRMTool:
             limit=limit,
         )
 
-    async def get_full_lead_context(
-        self, lead_id: str, organization_id: str
-    ) -> ToolResult:
+    async def get_full_lead_context(self, lead_id: str, organization_id: str) -> ToolResult:
         """Retrieve lead + deal + interactions in one call."""
         return await self._execute(
             operation="get_full_lead_context",
@@ -147,7 +135,6 @@ class CRMTool:
         """Internal dispatcher with timing and metrics."""
         tool_call_id = new_tool_call_id()
         start = time.time()
-        status = "success"
 
         logger.info(
             "CRM tool call",
@@ -172,8 +159,7 @@ class CRMTool:
                 data = result.model_dump()
             elif isinstance(result, list):
                 data = [
-                    item.model_dump() if hasattr(item, "model_dump") else item
-                    for item in result
+                    item.model_dump() if hasattr(item, "model_dump") else item for item in result
                 ]
             else:
                 data = result
@@ -221,17 +207,13 @@ class CRMTool:
         """Route to the correct service method."""
         match operation:
             case "get_lead":
-                return await self._service.get_lead(
-                    kwargs["lead_id"], kwargs["organization_id"]
-                )
+                return await self._service.get_lead(kwargs["lead_id"], kwargs["organization_id"])
             case "get_customer":
                 return await self._service.get_customer(
                     kwargs["customer_id"], kwargs["organization_id"]
                 )
             case "get_deal":
-                return await self._service.get_deal(
-                    kwargs["deal_id"], kwargs["organization_id"]
-                )
+                return await self._service.get_deal(kwargs["deal_id"], kwargs["organization_id"])
             case "get_interactions":
                 return await self._service.get_interactions(
                     organization_id=kwargs["organization_id"],

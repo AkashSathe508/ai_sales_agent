@@ -4,11 +4,11 @@ ROI Tool — controlled boundary for deterministic financial modeling.
 Architecture:
     Proposal Agent → ROI Tool → Python Calculator → Validated ROIResult
 """
+
 from __future__ import annotations
 
 import time
 
-from app.exceptions import ROIError, ROIInputError
 from app.observability.correlation import new_tool_call_id
 from app.observability.logging import get_logger
 from app.observability.metrics import tool_calls_total, tool_latency_seconds

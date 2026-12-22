@@ -3,6 +3,7 @@ Pricing Service — business logic layer between Pricing Tool and Pricing Reposi
 
 Enforces pricing rules, volume discounts, quote validity timestamps, and warnings.
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta
@@ -77,6 +78,7 @@ class PricingService:
         total_price = subtotal * (1.0 - final_discount)
 
         from datetime import timezone
+
         valid_until = (datetime.now(timezone.utc) + timedelta(days=30)).strftime("%Y-%m-%d")
 
         return PricingResult(

@@ -1,6 +1,7 @@
 """
 Unit tests for Reciprocal Rank Fusion (RRF).
 """
+
 import pytest
 
 from app.rag.retrieval.rrf import fuse_results
@@ -8,7 +9,9 @@ from app.rag.schemas import RetrievedChunk
 from app.schemas import RetrievalMethod
 
 
-def make_chunk(cid: str, score: float, method: RetrievalMethod = RetrievalMethod.SEMANTIC) -> RetrievedChunk:
+def make_chunk(
+    cid: str, score: float, method: RetrievalMethod = RetrievalMethod.SEMANTIC
+) -> RetrievedChunk:
     return RetrievedChunk(
         chunk_id=cid,
         document_id=f"doc_{cid}",

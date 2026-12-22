@@ -4,6 +4,7 @@ Proposal Agent prompts.
 Enforces structured proposal generation grounded in CRM data, RAG evidence,
 verified catalog pricing, and deterministic ROI calculations.
 """
+
 from __future__ import annotations
 
 PROPOSAL_SYSTEM_PROMPT = """You are an Executive Enterprise Proposal Architect AI Agent.

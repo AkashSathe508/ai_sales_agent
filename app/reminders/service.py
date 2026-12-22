@@ -1,4 +1,5 @@
 """Deterministic business service for Reminder lifecycle, timezone conversion, and recurrence."""
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -34,12 +35,18 @@ _MANAGER_ROLES = {"admin", "manager"}
 
 
 def format_due_local(due_utc: datetime, tz_name: str = "Asia/Kolkata") -> str:
-    utc = due_utc.replace(tzinfo=timezone.utc) if due_utc.tzinfo is None else due_utc.astimezone(timezone.utc)
+    utc = (
+        due_utc.replace(tzinfo=timezone.utc)
+        if due_utc.tzinfo is None
+        else due_utc.astimezone(timezone.utc)
+    )
     local_dt = utc.astimezone(ZoneInfo(tz_name or "Asia/Kolkata"))
     return local_dt.strftime("%Y-%m-%d %H:%M %Z")
 
 
-def compute_next_occurrence(current_due_utc: datetime, recurrence_rule: str, tz_name: str) -> datetime | None:
+def compute_next_occurrence(
+    current_due_utc: datetime, recurrence_rule: str, tz_name: str
+) -> datetime | None:
     """Compute next recurring due timestamp in local wall-clock time and return UTC."""
     rule = (recurrence_rule or "").strip().upper()
     if not rule:
@@ -86,7 +93,9 @@ def to_reminder_response(row: Reminder) -> ReminderResponse:
         else None
     )
     eff_due = snoozed_utc if row.status == ReminderStatus.SNOOZED.value and snoozed_utc else due_utc
-    is_overdue = row.status in {ReminderStatus.PENDING.value, ReminderStatus.SNOOZED.value} and eff_due < now
+    is_overdue = (
+        row.status in {ReminderStatus.PENDING.value, ReminderStatus.SNOOZED.value} and eff_due < now
+    )
 
     return ReminderResponse(
         id=row.id,
@@ -137,7 +146,9 @@ class ReminderService:
         actor_role: str,
         payload: ReminderCreate,
     ) -> ReminderResponse:
-        owner_id = payload.user_id if (payload.user_id and self.is_manager(actor_role)) else actor_id
+        owner_id = (
+            payload.user_id if (payload.user_id and self.is_manager(actor_role)) else actor_id
+        )
         fields = {
             "title": payload.title,
             "description": payload.description,
@@ -148,7 +159,9 @@ class ReminderService:
             "priority": payload.priority.value,
             "channel": payload.channel.value,
             "recurrence_rule": payload.recurrence_rule,
-            "related_entity_type": payload.related_entity_type.value if payload.related_entity_type else None,
+            "related_entity_type": payload.related_entity_type.value
+            if payload.related_entity_type
+            else None,
             "related_entity_id": payload.related_entity_id,
             "source": payload.source.value,
             "dedupe_key": payload.dedupe_key,
@@ -291,7 +304,9 @@ class ReminderService:
         req: ReminderSnoozeRequest,
     ) -> ReminderResponse | None:
         now = datetime.now(timezone.utc)
-        snooze_until = req.until if req.until is not None else now + timedelta(minutes=int(req.minutes or 60))
+        snooze_until = (
+            req.until if req.until is not None else now + timedelta(minutes=int(req.minutes or 60))
+        )
         row = self._repo.update_with_audit(
             reminder_id,
             tenant_id=tenant_id,
@@ -450,9 +465,7 @@ class ReminderService:
     def mark_notification_read(
         self, notification_id: str, *, tenant_id: str, user_id: str
     ) -> NotificationResponse | None:
-        n = self._repo.mark_notification_read(
-            notification_id, tenant_id=tenant_id, user_id=user_id
-        )
+        n = self._repo.mark_notification_read(notification_id, tenant_id=tenant_id, user_id=user_id)
         if not n:
             return None
         return NotificationResponse(

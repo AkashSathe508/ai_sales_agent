@@ -1,4 +1,5 @@
 """Extract company & BANT lead metadata from uploaded Knowledge Base documents and sync to CRM."""
+
 from __future__ import annotations
 
 import json
@@ -274,10 +275,13 @@ def extract_lead_profile(
         or pairs.get("decision maker")
     )
     contact_name, inferred_title = _split_contact(raw_contact)
-    contact_title = _clean_value(
-        pairs.get("contact title") or pairs.get("title") or pairs.get("role"),
-        256,
-    ) or inferred_title
+    contact_title = (
+        _clean_value(
+            pairs.get("contact title") or pairs.get("title") or pairs.get("role"),
+            256,
+        )
+        or inferred_title
+    )
 
     contact_email = _clean_value(
         pairs.get("contact email") or pairs.get("email"),
@@ -300,7 +304,9 @@ def extract_lead_profile(
         128,
     )
     current_solution = _clean_value(
-        pairs.get("current solution") or pairs.get("existing solution") or pairs.get("existing stack"),
+        pairs.get("current solution")
+        or pairs.get("existing solution")
+        or pairs.get("existing stack"),
         500,
     )
     pain_points = _extract_challenges_section(text)

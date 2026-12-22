@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import React, { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlarmClock,
   CheckCircle2,
@@ -9,34 +9,48 @@ import {
   Search,
   Trash2,
   AlertCircle,
-} from 'lucide-react';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { ReminderModal } from '@/components/reminders/ReminderModal';
-import { reminderService } from '@/services/reminderService';
-import { useToast } from '@/context/ToastContext';
+} from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Select } from "@/components/ui/select";
+import { Alert } from "@/components/ui/alert";
+import { EmptyState } from "@/components/ui/empty-state";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
+import { ReminderModal } from "@/components/reminders/ReminderModal";
+import { reminderService } from "@/services/reminderService";
+import { useToast } from "@/context/ToastContext";
 
 export function Reminders() {
   const queryClient = useQueryClient();
   const { addToast } = useToast();
 
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [priorityFilter, setPriorityFilter] = useState('');
-  const [typeFilter, setTypeFilter] = useState('');
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingReminder, setEditingReminder] = useState(null);
 
   const { data: summary } = useQuery({
-    queryKey: ['reminders-summary'],
-    queryFn: () => reminderService.getSummary('Asia/Kolkata'),
+    queryKey: ["reminders-summary"],
+    queryFn: () => reminderService.getSummary("Asia/Kolkata"),
   });
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['reminders', { search, statusFilter, priorityFilter, typeFilter }],
+    queryKey: [
+      "reminders",
+      { search, statusFilter, priorityFilter, typeFilter },
+    ],
     queryFn: () =>
       reminderService.listReminders({
         ...(search.trim() ? { search: search.trim() } : {}),
@@ -48,10 +62,10 @@ export function Reminders() {
   });
 
   const refreshAll = () => {
-    queryClient.invalidateQueries({ queryKey: ['reminders'] });
-    queryClient.invalidateQueries({ queryKey: ['reminders-summary'] });
-    queryClient.invalidateQueries({ queryKey: ['reminders-widget-list'] });
-    queryClient.invalidateQueries({ queryKey: ['reminders-widget-snoozed'] });
+    queryClient.invalidateQueries({ queryKey: ["reminders"] });
+    queryClient.invalidateQueries({ queryKey: ["reminders-summary"] });
+    queryClient.invalidateQueries({ queryKey: ["reminders-widget-list"] });
+    queryClient.invalidateQueries({ queryKey: ["reminders-widget-snoozed"] });
   };
 
   const createMutation = useMutation({
@@ -59,47 +73,54 @@ export function Reminders() {
     onSuccess: () => {
       setModalOpen(false);
       refreshAll();
-      addToast('Reminder created.');
+      addToast("Reminder created.");
     },
-    onError: (err) => addToast(err.message || 'Unable to create reminder', 'error'),
+    onError: (err) =>
+      addToast(err.message || "Unable to create reminder", "error"),
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, payload }) => reminderService.updateReminder(id, payload),
+    mutationFn: ({ id, payload }) =>
+      reminderService.updateReminder(id, payload),
     onSuccess: () => {
       setModalOpen(false);
       setEditingReminder(null);
       refreshAll();
-      addToast('Reminder updated.');
+      addToast("Reminder updated.");
     },
-    onError: (err) => addToast(err.message || 'Unable to update reminder', 'error'),
+    onError: (err) =>
+      addToast(err.message || "Unable to update reminder", "error"),
   });
 
   const completeMutation = useMutation({
     mutationFn: (id) => reminderService.completeReminder(id),
     onSuccess: () => {
       refreshAll();
-      addToast('Reminder marked completed.');
+      addToast("Reminder marked completed.");
     },
-    onError: (err) => addToast(err.message || 'Unable to complete reminder', 'error'),
+    onError: (err) =>
+      addToast(err.message || "Unable to complete reminder", "error"),
   });
 
   const snoozeMutation = useMutation({
-    mutationFn: ({ id, minutes }) => reminderService.snoozeReminder(id, { minutes }),
+    mutationFn: ({ id, minutes }) =>
+      reminderService.snoozeReminder(id, { minutes }),
     onSuccess: () => {
       refreshAll();
-      addToast('Reminder snoozed.');
+      addToast("Reminder snoozed.");
     },
-    onError: (err) => addToast(err.message || 'Unable to snooze reminder', 'error'),
+    onError: (err) =>
+      addToast(err.message || "Unable to snooze reminder", "error"),
   });
 
   const cancelMutation = useMutation({
     mutationFn: (id) => reminderService.cancelReminder(id),
     onSuccess: () => {
       refreshAll();
-      addToast('Reminder cancelled.');
+      addToast("Reminder cancelled.");
     },
-    onError: (err) => addToast(err.message || 'Unable to cancel reminder', 'error'),
+    onError: (err) =>
+      addToast(err.message || "Unable to cancel reminder", "error"),
   });
 
   const items = data?.items || [];
@@ -121,7 +142,8 @@ export function Reminders() {
             Reminders &amp; Follow-ups
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Schedule, snooze, and complete deal and proposal follow-ups in your timezone.
+            Schedule, snooze, and complete deal and proposal follow-ups in your
+            timezone.
           </p>
         </div>
 
@@ -171,17 +193,17 @@ export function Reminders() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <Input
+            aria-label="Search reminders"
             placeholder="Search reminders by title or entity ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 text-xs h-9"
+            className="pl-9"
           />
         </div>
-        <select
+        <Select
           aria-label="Filter by status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
         >
           <option value="">All Statuses</option>
           <option value="PENDING">Pending</option>
@@ -190,23 +212,21 @@ export function Reminders() {
           <option value="DONE">Done</option>
           <option value="CANCELLED">Cancelled</option>
           <option value="FAILED">Failed</option>
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="Filter by priority"
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value)}
-          className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
         >
           <option value="">All Priorities</option>
           <option value="HIGH">High</option>
           <option value="MEDIUM">Medium</option>
           <option value="LOW">Low</option>
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="Filter by type"
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
         >
           <option value="">All Types</option>
           <option value="MANUAL">Manual</option>
@@ -215,22 +235,20 @@ export function Reminders() {
           <option value="MEETING_PREP">Meeting Prep</option>
           <option value="DEAL_STALE">Stale Deal</option>
           <option value="APPROVAL_PENDING">Approval Pending</option>
-        </select>
+        </Select>
       </div>
 
       {error && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
+        <Alert
+          variant="danger"
+          action={
+            <Button size="sm" variant="outline" onClick={() => refetch()}>
+              Retry
+            </Button>
+          }
         >
-          <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4" />
-            <span>{error.message || 'Unable to load reminders'}</span>
-          </div>
-          <Button size="xs" variant="outline" onClick={() => refetch()}>
-            Retry
-          </Button>
-        </div>
+          {error.message || "Unable to load reminders"}
+        </Alert>
       )}
 
       <Card className="overflow-hidden">
@@ -240,141 +258,148 @@ export function Reminders() {
             <Skeleton className="h-10 w-full" />
           </div>
         ) : items.length === 0 ? (
-          <div className="p-10 text-center text-xs text-slate-500">
-            No reminders match the selected filters.
-          </div>
+          <EmptyState
+            icon={AlarmClock}
+            title="No reminders found"
+            description="No reminders match the selected filters."
+          />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
-                  <th className="p-3.5 font-semibold">Reminder</th>
-                  <th className="p-3.5 font-semibold whitespace-nowrap">Due (Local)</th>
-                  <th className="p-3.5 font-semibold whitespace-nowrap">Entity</th>
-                  <th className="p-3.5 font-semibold whitespace-nowrap">Priority</th>
-                  <th className="p-3.5 font-semibold whitespace-nowrap">Channel</th>
-                  <th className="p-3.5 font-semibold whitespace-nowrap">Status</th>
-                  <th className="p-3.5 font-semibold whitespace-nowrap text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                {items.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40">
-                    <td className="p-3.5">
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {r.title}
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Reminder</TableHead>
+                <TableHead className="whitespace-nowrap">Due (Local)</TableHead>
+                <TableHead className="whitespace-nowrap">Entity</TableHead>
+                <TableHead className="whitespace-nowrap">Priority</TableHead>
+                <TableHead className="whitespace-nowrap">Channel</TableHead>
+                <TableHead className="whitespace-nowrap">Status</TableHead>
+                <TableHead className="whitespace-nowrap text-right">
+                  Actions
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell>
+                    <div className="font-semibold text-[color:var(--text-primary)]">
+                      {r.title}
+                    </div>
+                    {r.description && (
+                      <div className="text-xs text-[color:var(--text-muted)] truncate max-w-md">
+                        {r.description}
                       </div>
-                      {r.description && (
-                        <div className="text-[11px] text-slate-500 truncate max-w-md">
-                          {r.description}
-                        </div>
-                      )}
-                    </td>
-                    <td className="p-3.5 whitespace-nowrap">
-                      <div className="flex items-center gap-1 text-slate-700 dark:text-slate-300">
-                        <Clock className="h-3.5 w-3.5 text-slate-400" />
-                        <span>{r.due_at_local}</span>
-                      </div>
-                      {r.recurrence_rule && (
-                        <span className="text-[10px] text-indigo-500">{r.recurrence_rule}</span>
-                      )}
-                    </td>
-                    <td className="p-3.5 whitespace-nowrap">
-                      {r.related_entity_id ? (
-                        <Badge variant="outline" className="font-mono text-[10px]">
-                          {r.related_entity_type}: {r.related_entity_id}
-                        </Badge>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </td>
-                    <td className="p-3.5 whitespace-nowrap">
-                      <Badge
-                        variant={
-                          r.priority === 'HIGH'
-                            ? 'destructive'
-                            : r.priority === 'LOW'
-                            ? 'secondary'
-                            : 'warning'
-                        }
-                        className="text-[10px]"
-                      >
-                        {r.priority}
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <div className="flex items-center gap-1 text-[color:var(--text-secondary)]">
+                      <Clock className="h-3.5 w-3.5 text-[color:var(--text-muted)]" />
+                      <span>{r.due_at_local}</span>
+                    </div>
+                    {r.recurrence_rule && (
+                      <span className="text-xs text-indigo-500">
+                        {r.recurrence_rule}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {r.related_entity_id ? (
+                      <Badge variant="outline" className="font-mono text-xs">
+                        {r.related_entity_type}: {r.related_entity_id}
                       </Badge>
-                    </td>
-                    <td className="p-3.5 whitespace-nowrap text-slate-600 dark:text-slate-300">
-                      {r.channel}
-                    </td>
-                    <td className="p-3.5 whitespace-nowrap">
-                      <Badge
-                        variant={
-                          r.status === 'DONE' || r.status === 'SENT'
-                            ? 'success'
-                            : r.status === 'FAILED'
-                            ? 'destructive'
-                            : r.status === 'SNOOZED'
-                            ? 'warning'
-                            : 'default'
-                        }
-                        className="text-[10px]"
-                      >
-                        {r.status}
-                      </Badge>
-                    </td>
-                    <td className="p-3.5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1">
-                        {r.status !== 'DONE' && r.status !== 'CANCELLED' && (
-                          <>
-                            <Button
-                              size="xs"
-                              variant="outline"
-                              onClick={() => completeMutation.mutate(r.id)}
-                              title="Mark Done"
-                              className="gap-1 text-[11px] text-emerald-600"
-                            >
-                              <CheckCircle2 className="h-3 w-3" />
-                              Done
-                            </Button>
-                            <Button
-                              size="xs"
-                              variant="ghost"
-                              onClick={() => snoozeMutation.mutate({ id: r.id, minutes: 60 })}
-                              title="Snooze 1 hour"
-                              className="text-[11px]"
-                            >
-                              +1h
-                            </Button>
-                          </>
-                        )}
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          onClick={() => {
-                            setEditingReminder(r);
-                            setModalOpen(true);
-                          }}
-                          title="Edit Reminder"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        {r.status !== 'CANCELLED' && r.status !== 'DONE' && (
+                    ) : (
+                      <span className="text-[color:var(--text-muted)]">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <Badge
+                      variant={
+                        r.priority === "HIGH"
+                          ? "destructive"
+                          : r.priority === "LOW"
+                            ? "secondary"
+                            : "warning"
+                      }
+                      className="text-xs"
+                    >
+                      {r.priority}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-[color:var(--text-secondary)]">
+                    {r.channel}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <Badge
+                      variant={
+                        r.status === "DONE" || r.status === "SENT"
+                          ? "success"
+                          : r.status === "FAILED"
+                            ? "destructive"
+                            : r.status === "SNOOZED"
+                              ? "warning"
+                              : "default"
+                      }
+                      className="text-xs"
+                    >
+                      {r.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1">
+                      {r.status !== "DONE" && r.status !== "CANCELLED" && (
+                        <>
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            onClick={() => completeMutation.mutate(r.id)}
+                            title="Mark Done"
+                            className="gap-1 text-emerald-600 dark:text-emerald-400"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Done
+                          </Button>
                           <Button
                             size="xs"
                             variant="ghost"
-                            onClick={() => cancelMutation.mutate(r.id)}
-                            title="Cancel Reminder"
-                            className="text-rose-500 hover:text-rose-600"
+                            onClick={() =>
+                              snoozeMutation.mutate({ id: r.id, minutes: 60 })
+                            }
+                            title="Snooze 1 hour"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            +1h
                           </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                        </>
+                      )}
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        aria-label={`Edit reminder ${r.title}`}
+                        onClick={() => {
+                          setEditingReminder(r);
+                          setModalOpen(true);
+                        }}
+                        title="Edit Reminder"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      {r.status !== "CANCELLED" && r.status !== "DONE" && (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          aria-label={`Cancel reminder ${r.title}`}
+                          onClick={() => cancelMutation.mutate(r.id)}
+                          title="Cancel Reminder"
+                          className="text-rose-500 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
       </Card>
 

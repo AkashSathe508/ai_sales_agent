@@ -3,12 +3,13 @@ Application configuration using Pydantic Settings.
 All values are read from environment variables or .env file.
 No secrets are hard-coded.
 """
+
 from __future__ import annotations
 
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field
 from sqlalchemy.engine import URL, make_url
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -17,9 +18,7 @@ class LLMSettings(BaseSettings):
     """LLM / LiteLLM configuration."""
 
     model: str = Field(default="gemini/gemini-3.8-flash", alias="LITELLM_MODEL")
-    fallback_model: str = Field(
-        default="gemini/gemini-2.0-flash", alias="LITELLM_FALLBACK_MODEL"
-    )
+    fallback_model: str = Field(default="gemini/gemini-2.0-flash", alias="LITELLM_FALLBACK_MODEL")
     google_api_key: str = Field(default="", alias="GOOGLE_API_KEY")
     groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
     groq_model: str = Field(default="groq/openai/gpt-oss-120b", alias="GROQ_MODEL")
@@ -63,7 +62,12 @@ class DatabaseSettings(BaseSettings):
         raw = self.url.strip()
         if raw:
             parsed = make_url(raw)
-            if parsed.drivername in {"postgres", "postgresql", "postgresql+asyncpg", "postgresql+psycopg2"}:
+            if parsed.drivername in {
+                "postgres",
+                "postgresql",
+                "postgresql+asyncpg",
+                "postgresql+psycopg2",
+            }:
                 parsed = parsed.set(drivername="postgresql+psycopg")
             return parsed
         return URL.create("sqlite", database=self.sqlite_path)
@@ -77,11 +81,11 @@ class RAGSettings(BaseSettings):
     top_k: int = Field(default=10, alias="RAG_TOP_K")
     rerank_top_k: int = Field(default=5, alias="RAG_RERANK_TOP_K")
     rrf_k: int = Field(default=60, alias="RAG_RRF_K")
-    embedding_model: str = Field(
-        default="models/text-embedding-004", alias="EMBEDDING_MODEL"
-    )
+    embedding_model: str = Field(default="models/text-embedding-004", alias="EMBEDDING_MODEL")
     embedding_dimensions: int = Field(default=768, alias="EMBEDDING_DIMENSIONS")
-    storage_backend: Literal["postgres", "memory"] = Field(default="memory", alias="RAG_STORAGE_BACKEND")
+    storage_backend: Literal["postgres", "memory"] = Field(
+        default="memory", alias="RAG_STORAGE_BACKEND"
+    )
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -93,9 +97,7 @@ class ObservabilitySettings(BaseSettings):
     langsmith_project: str = Field(default="sales-ai-agents", alias="LANGSMITH_PROJECT")
     langchain_tracing_v2: bool = Field(default=False, alias="LANGCHAIN_TRACING_V2")
 
-    otel_endpoint: str = Field(
-        default="http://localhost:4317", alias="OTEL_EXPORTER_OTLP_ENDPOINT"
-    )
+    otel_endpoint: str = Field(default="http://localhost:4317", alias="OTEL_EXPORTER_OTLP_ENDPOINT")
     otel_service_name: str = Field(default="sales-ai-agents", alias="OTEL_SERVICE_NAME")
     otel_enabled: bool = Field(default=False, alias="OTEL_ENABLED")
 
@@ -134,9 +136,7 @@ class AppSettings(BaseSettings):
     s3_bucket: str = Field(default="", alias="S3_BUCKET")
 
     approval_required: bool = Field(default=True, alias="APPROVAL_REQUIRED")
-    approval_timeout_seconds: int = Field(
-        default=3600, alias="APPROVAL_TIMEOUT_SECONDS"
-    )
+    approval_timeout_seconds: int = Field(default=3600, alias="APPROVAL_TIMEOUT_SECONDS")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

@@ -1,4 +1,5 @@
 """Reminder delivery handlers for In-App Notifications and Email alerts (no pricing leaks)."""
+
 from __future__ import annotations
 
 import asyncio
@@ -97,15 +98,15 @@ class ReminderDelivery:
         )
         esc = html.escape
         html_body = (
-            "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#1e293b;\">"
-            "<div style=\"max-width:560px;margin:0 auto;border:1px solid #e2e8f0;border-radius:10px;padding:20px;\">"
+            '<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;font-size:14px;color:#1e293b;">'
+            '<div style="max-width:560px;margin:0 auto;border:1px solid #e2e8f0;border-radius:10px;padding:20px;">'
             f"<p>Hello {esc(user.name)},</p>"
             f"<p>Reminder from <strong>{esc(org_name)}</strong>:</p>"
-            f"<p style=\"font-size:16px;font-weight:700;color:#312e81;margin:8px 0;\">{esc(reminder.title)}</p>"
-            f"<p style=\"margin:4px 0;\"><strong>Priority:</strong> {esc(reminder.priority)}<br/>"
+            f'<p style="font-size:16px;font-weight:700;color:#312e81;margin:8px 0;">{esc(reminder.title)}</p>'
+            f'<p style="margin:4px 0;"><strong>Priority:</strong> {esc(reminder.priority)}<br/>'
             f"<strong>Due:</strong> {esc(due_local)}</p>"
             + (
-                f"<p style=\"margin:4px 0;\"><strong>Related:</strong> {esc(reminder.related_entity_type)} "
+                f'<p style="margin:4px 0;"><strong>Related:</strong> {esc(reminder.related_entity_type)} '
                 f"({esc(reminder.related_entity_id)})</p>"
                 if reminder.related_entity_type and reminder.related_entity_id
                 else ""

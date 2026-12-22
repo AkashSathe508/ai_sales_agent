@@ -22,6 +22,7 @@ htmlcov/
 data/presentations/
 data/uploads/
 data/company_documents/
+outputs/
 *.db
 *.sqlite
 *.pptx

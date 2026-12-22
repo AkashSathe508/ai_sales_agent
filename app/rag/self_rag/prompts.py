@@ -1,6 +1,7 @@
 """
 Prompts for Self-RAG evidence evaluation.
 """
+
 from __future__ import annotations
 
 SELF_RAG_SYSTEM_PROMPT = """You are a rigorous Retrieval-Augmented Generation Quality Inspector (Self-RAG Evaluator).

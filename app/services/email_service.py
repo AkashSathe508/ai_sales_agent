@@ -1,4 +1,5 @@
 """Outbound proposal email service using Python stdlib smtplib and EmailMessage."""
+
 from __future__ import annotations
 
 import asyncio
@@ -38,9 +39,7 @@ MAX_CC_RECIPIENTS = 10
 MAX_MESSAGE_LENGTH = 10_000
 
 _CONTROL_CHARS_RE = re.compile(r"[\r\n\x00-\x1f\x7f]")
-_EMAIL_RE = re.compile(
-    r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$"
-)
+_EMAIL_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
 _PLACEHOLDER_SECRETS = {
     "",
     "your_smtp_password_here",
@@ -55,9 +54,7 @@ def validate_email_address(value: str, field_name: str = "recipient") -> str:
     if not isinstance(value, str):
         raise EmailValidationError(f"Invalid {field_name}: email address must be a string")
     if _CONTROL_CHARS_RE.search(value):
-        raise EmailValidationError(
-            f"Invalid {field_name}: control characters are not allowed"
-        )
+        raise EmailValidationError(f"Invalid {field_name}: control characters are not allowed")
     cleaned = value.strip()
     if not cleaned or len(cleaned) > 254:
         raise EmailValidationError(f"Invalid {field_name} email address")
@@ -181,11 +178,7 @@ def render_proposal_email(
 ) -> tuple[str, str, str]:
     """Render default subject, plain-text body, and HTML body for an approved proposal."""
     customer_info = proposal.get("customer_information") or {}
-    company_name = (
-        customer_info.get("company_name")
-        or proposal.get("customer")
-        or "Valued Partner"
-    )
+    company_name = customer_info.get("company_name") or proposal.get("customer") or "Valued Partner"
     contact_name = customer_info.get("contact_name") or "there"
     proposal_id = str(proposal.get("proposal_id") or proposal.get("id") or "Proposal")
     exec_summary = str(proposal.get("executive_summary") or "Proposal details attached.")
@@ -197,7 +190,11 @@ def render_proposal_email(
     total_investment = proposal.get("total_investment")
     if total_investment is None:
         pricing = proposal.get("pricing") or []
-        totals = [p.get("total_price") for p in pricing if isinstance(p, dict) and p.get("total_price") is not None]
+        totals = [
+            p.get("total_price")
+            for p in pricing
+            if isinstance(p, dict) and p.get("total_price") is not None
+        ]
         if totals:
             total_investment = sum(totals)
 
@@ -233,60 +230,69 @@ def render_proposal_email(
                 "",
             ]
         )
-    resolved_attachments = list(attachment_filenames or ([attachment_filename] if attachment_filename else []))
+    resolved_attachments = list(
+        attachment_filenames or ([attachment_filename] if attachment_filename else [])
+    )
     plain_parts.extend(["Executive Summary:", exec_summary, ""])
     if metrics_lines:
         plain_parts.extend(["Key Commercial & ROI Highlights:", *metrics_lines, ""])
     if resolved_attachments:
-        label = "Attached Presentation Deck" if len(resolved_attachments) == 1 else "Attached Proposal Files"
+        label = (
+            "Attached Presentation Deck"
+            if len(resolved_attachments) == 1
+            else "Attached Proposal Files"
+        )
         plain_parts.extend([f"{label}: {', '.join(resolved_attachments)}", ""])
     plain_parts.extend(["Best regards,", f"{sender_name}", f"{organization_name}"])
     plain_body = "\n".join(plain_parts)
 
     esc = html.escape
     note_html = (
-        f"<p style=\"margin:0 0 14px;white-space:pre-line;\">{esc(clean_note)}</p>"
+        f'<p style="margin:0 0 14px;white-space:pre-line;">{esc(clean_note)}</p>'
         if clean_note
-        else f"<p style=\"margin:0 0 14px;\">Please find our approved proposal (<strong>{esc(proposal_id)}</strong>) for <strong>{esc(company_name)}</strong>.</p>"
+        else f'<p style="margin:0 0 14px;">Please find our approved proposal (<strong>{esc(proposal_id)}</strong>) for <strong>{esc(company_name)}</strong>.</p>'
     )
     metrics_html = ""
     if metrics_lines:
         rows = "".join(
-            f"<li style=\"margin:4px 0;\">{esc(line.lstrip('- '))}</li>"
-            for line in metrics_lines
+            f'<li style="margin:4px 0;">{esc(line.lstrip("- "))}</li>' for line in metrics_lines
         )
         metrics_html = (
-            "<div style=\"margin:16px 0;padding:12px 16px;background:#f8fafc;"
-            "border:1px solid #e2e8f0;border-radius:8px;\">"
-            "<p style=\"margin:0 0 8px;font-weight:600;color:#0f172a;\">"
+            '<div style="margin:16px 0;padding:12px 16px;background:#f8fafc;'
+            'border:1px solid #e2e8f0;border-radius:8px;">'
+            '<p style="margin:0 0 8px;font-weight:600;color:#0f172a;">'
             "Key Commercial &amp; ROI Highlights</p>"
-            f"<ul style=\"margin:0;padding-left:18px;color:#334155;\">{rows}</ul>"
+            f'<ul style="margin:0;padding-left:18px;color:#334155;">{rows}</ul>'
             "</div>"
         )
     if resolved_attachments:
-        html_label = "Attached presentation deck:" if len(resolved_attachments) == 1 else "Attached proposal files:"
+        html_label = (
+            "Attached presentation deck:"
+            if len(resolved_attachments) == 1
+            else "Attached proposal files:"
+        )
         attachment_html = (
-            f"<p style=\"margin:14px 0 0;font-size:13px;color:#475569;\">"
+            f'<p style="margin:14px 0 0;font-size:13px;color:#475569;">'
             f"{html_label} <strong>{esc(', '.join(resolved_attachments))}</strong></p>"
         )
     else:
         attachment_html = ""
 
     html_body = (
-        "<!DOCTYPE html><html><body style=\"font-family:Arial,Helvetica,sans-serif;"
-        "font-size:14px;line-height:1.55;color:#1e293b;margin:0;padding:24px;\">"
-        "<div style=\"max-width:640px;margin:0 auto;border:1px solid #e2e8f0;"
-        "border-radius:10px;padding:24px;background:#ffffff;\">"
-        f"<p style=\"margin:0 0 14px;\">Hello {esc(contact_name)},</p>"
+        '<!DOCTYPE html><html><body style="font-family:Arial,Helvetica,sans-serif;'
+        'font-size:14px;line-height:1.55;color:#1e293b;margin:0;padding:24px;">'
+        '<div style="max-width:640px;margin:0 auto;border:1px solid #e2e8f0;'
+        'border-radius:10px;padding:24px;background:#ffffff;">'
+        f'<p style="margin:0 0 14px;">Hello {esc(contact_name)},</p>'
         f"{note_html}"
-        "<div style=\"margin:16px 0;\">"
-        "<p style=\"margin:0 0 6px;font-weight:600;color:#0f172a;\">Executive Summary</p>"
-        f"<p style=\"margin:0;color:#334155;white-space:pre-line;\">{esc(exec_summary)}</p>"
+        '<div style="margin:16px 0;">'
+        '<p style="margin:0 0 6px;font-weight:600;color:#0f172a;">Executive Summary</p>'
+        f'<p style="margin:0;color:#334155;white-space:pre-line;">{esc(exec_summary)}</p>'
         "</div>"
         f"{metrics_html}"
         f"{attachment_html}"
-        "<hr style=\"border:none;border-top:1px solid #e2e8f0;margin:20px 0;\"/>"
-        f"<p style=\"margin:0;color:#475569;\">Best regards,<br/>"
+        '<hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0;"/>'
+        f'<p style="margin:0;color:#475569;">Best regards,<br/>'
         f"<strong>{esc(sender_name)}</strong><br/>{esc(organization_name)}</p>"
         "</div></body></html>"
     )

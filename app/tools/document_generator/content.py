@@ -1,8 +1,8 @@
 """Narrative content generation using Jinja2 templates, optional structured LLM prose, and strict sanitization."""
+
 from __future__ import annotations
 
 import re
-from typing import Any
 
 from jinja2 import BaseLoader, Environment
 
@@ -27,11 +27,15 @@ _BANNED_CLAIMS_RE = re.compile(
     r"\b(best\s+in\s+(?:the\s+)?market|100%\s+accuracy|world'?s\s+best|#1\s+platform|zero\s+errors\s+ever)\b",
     re.IGNORECASE,
 )
-_PLACEHOLDER_RE = re.compile(r"(\{\{.*?\}\}|\bTBD\b|\bLorem\s+ipsum\b|\bnull\b|\bNone\b)", re.IGNORECASE)
+_PLACEHOLDER_RE = re.compile(
+    r"(\{\{.*?\}\}|\bTBD\b|\bLorem\s+ipsum\b|\bnull\b|\bNone\b)", re.IGNORECASE
+)
 _MARKDOWN_SYMBOLS_RE = re.compile(r"(\*\*|__|##+|```|`)")
 _REPO_PATH_RE = re.compile(r"\b(?:app|tests|frontend|data)/[A-Za-z0-9_./-]+\b")
 
-_JINJA_ENV = Environment(loader=BaseLoader(), autoescape=False, trim_blocks=True, lstrip_blocks=True)
+_JINJA_ENV = Environment(
+    loader=BaseLoader(), autoescape=False, trim_blocks=True, lstrip_blocks=True
+)
 
 _EXEC_PROBLEM_TMPL = _JINJA_ENV.from_string(
     "{{ client_name }} operates in the {{ industry }} sector with {{ size }}, where commercial teams face "
@@ -354,16 +358,22 @@ async def generate_narrative(
         )
         return GeneratedNarrative(
             document_title=base.document_title,
-            exec_problem_summary=sanitize_prose(patch.exec_problem_summary, max_words=75) or base.exec_problem_summary,
-            exec_solution_summary=sanitize_prose(patch.exec_solution_summary, max_words=65) or base.exec_solution_summary,
+            exec_problem_summary=sanitize_prose(patch.exec_problem_summary, max_words=75)
+            or base.exec_problem_summary,
+            exec_solution_summary=sanitize_prose(patch.exec_solution_summary, max_words=65)
+            or base.exec_solution_summary,
             exec_headline_outcomes=base.exec_headline_outcomes,
             exec_call_to_action=base.exec_call_to_action,
-            industry_context=sanitize_prose(patch.industry_context, max_words=75) or base.industry_context,
+            industry_context=sanitize_prose(patch.industry_context, max_words=75)
+            or base.industry_context,
             needs_narrative=base.needs_narrative,
-            solution_overview=sanitize_prose(patch.solution_overview, max_words=85) or base.solution_overview,
+            solution_overview=sanitize_prose(patch.solution_overview, max_words=85)
+            or base.solution_overview,
             user_journey_steps=base.user_journey_steps,
             why_us_points=base.why_us_points,
         )
     except Exception as exc:
-        logger.info("Using deterministic Jinja2 narrative fallback for proposal document", reason=str(exc))
+        logger.info(
+            "Using deterministic Jinja2 narrative fallback for proposal document", reason=str(exc)
+        )
         return base

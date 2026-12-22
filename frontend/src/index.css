@@ -20,7 +20,11 @@
     background-color: var(--surface-canvas);
     color: var(--text-primary);
     font-family: var(--font-sans);
-    font-feature-settings: 'rlig' 1, 'calt' 1;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    font-feature-settings:
+      'rlig' 1,
+      'calt' 1;
     transition:
       background-color var(--duration-base) var(--ease-standard),
       color var(--duration-base) var(--ease-standard);

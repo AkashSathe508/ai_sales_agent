@@ -2,20 +2,16 @@
 Integration tests for the LangGraph Sales Workflow Engine.
 Verifies end-to-end routing, qualification, intelligence, proposal generation, and approval.
 """
+
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 
 from app.graph.workflow import SalesWorkflowEngine
 from app.rag import get_initialized_rag_tool
 from app.schemas import (
-    ApprovalStatus,
     CRMData,
     IntentType,
     LeadData,
-    PricingResult,
-    Proposal,
-    ROIInputs,
-    ROIResult,
     SupervisorDecision,
     ToolResult,
 )

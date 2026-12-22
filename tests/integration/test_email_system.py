@@ -1,4 +1,5 @@
 """Comprehensive tests for outbound proposal email validation, SMTP dispatch, and security."""
+
 from __future__ import annotations
 
 import asyncio
@@ -475,7 +476,9 @@ def test_api_smtp_dispatch_and_audit_failure_never_resends(tmp_path, monkeypatch
         mock_server.send_message.return_value = {}
         with (
             patch("app.services.email_service.smtplib.SMTP", return_value=mock_server),
-            patch.object(store, "record_email_activity", side_effect=RuntimeError("DB write failed")),
+            patch.object(
+                store, "record_email_activity", side_effect=RuntimeError("DB write failed")
+            ),
         ):
             resp = client.post(
                 "/api/v1/proposals/prop_smtp_api/send-email",
@@ -669,7 +672,10 @@ async def test_email_service_attaches_pptx_pdf_and_docx_with_correct_mime_types(
     assert attached == [
         ("deck.pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
         ("proposal.pdf", "application/pdf"),
-        ("proposal.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+        (
+            "proposal.docx",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ),
     ]
 
     result = await service.send_proposal_email(
@@ -714,5 +720,3 @@ def test_send_email_attaches_pdf_and_docx_documents(tmp_path, monkeypatch):
         assert len(body["attachment_filenames"]) == 2
         assert any(name.endswith(".pdf") for name in body["attachment_filenames"])
         assert any(name.endswith(".docx") for name in body["attachment_filenames"])
-
-

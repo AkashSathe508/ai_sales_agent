@@ -4,6 +4,7 @@ Sales Intelligence Agent prompts.
 Enforces clear distinction between CRM facts, document-derived facts,
 and analytical deductions. Mandates evidence references for all document-derived claims.
 """
+
 from __future__ import annotations
 
 INTELLIGENCE_SYSTEM_PROMPT = """You are a senior B2B Sales Intelligence Strategist AI Agent.

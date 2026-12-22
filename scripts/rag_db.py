@@ -1,4 +1,5 @@
 """PostgreSQL RAG administration: seed sample docs and verify schema/search."""
+
 from __future__ import annotations
 
 import argparse
@@ -8,7 +9,6 @@ from pathlib import Path
 
 from sqlalchemy import func, select
 
-from app.config.settings import get_settings
 from app.database.models.orm_models import RagDocument, RagDocumentChunk
 from app.database.session import close_engine, get_session_factory, verify_database
 from app.rag.embeddings import create_embedding_service
@@ -18,18 +18,28 @@ from app.rag.retrieval.vector_store import PostgreSQLDocumentStore
 
 
 async def seed(directory: Path, organization_id: str) -> None:
-    settings = get_settings()
     embeddings = create_embedding_service()
     store = PostgreSQLDocumentStore(organization_id)
-    result = await IngestionPipeline(store=store, embedding_service=embeddings,
-                                    organization_id=organization_id).ingest_directory(directory)
+    result = await IngestionPipeline(
+        store=store, embedding_service=embeddings, organization_id=organization_id
+    ).ingest_directory(directory)
     failures = [r for r in result if not r.success]
     if failures:
         raise RuntimeError(f"Ingestion failed: {failures}")
     async with get_session_factory()() as session:
-        docs = await session.scalar(select(func.count()).select_from(RagDocument).where(RagDocument.organization_id == organization_id))
-        chunks = await session.scalar(select(func.count()).select_from(RagDocumentChunk).where(RagDocumentChunk.organization_id == organization_id))
-    print(f"Seeded {len(result)} source documents for {organization_id}; database contains {docs} documents and {chunks} chunks.")
+        docs = await session.scalar(
+            select(func.count())
+            .select_from(RagDocument)
+            .where(RagDocument.organization_id == organization_id)
+        )
+        chunks = await session.scalar(
+            select(func.count())
+            .select_from(RagDocumentChunk)
+            .where(RagDocumentChunk.organization_id == organization_id)
+        )
+    print(
+        f"Seeded {len(result)} source documents for {organization_id}; database contains {docs} documents and {chunks} chunks."
+    )
 
 
 async def verify(organization_id: str) -> None:

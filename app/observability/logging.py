@@ -7,6 +7,7 @@ human-readable console logs in development.
 Correlation IDs and agent run IDs are automatically bound
 to log records via context variables.
 """
+
 from __future__ import annotations
 
 import logging
@@ -48,9 +49,7 @@ def set_log_context(
         _user_id_var.set(user_id)
 
 
-def _inject_context(
-    logger: WrappedLogger, method: str, event_dict: EventDict
-) -> EventDict:
+def _inject_context(logger: WrappedLogger, method: str, event_dict: EventDict) -> EventDict:
     """structlog processor — injects correlation IDs from context vars."""
     if rid := _request_id_var.get():
         event_dict["request_id"] = rid

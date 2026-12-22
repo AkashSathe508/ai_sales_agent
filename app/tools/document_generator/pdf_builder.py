@@ -1,4 +1,5 @@
 """PDF proposal generator: LibreOffice docx->pdf primary converter with embedded-font ReportLab fallback."""
+
 from __future__ import annotations
 
 import os
@@ -92,7 +93,14 @@ def _resolve_and_register_fonts() -> tuple[str, str, str]:
 class _NumberedProposalCanvas(canvas.Canvas):
     """Canvas that suppresses page number on cover page (page 1) and renders running header + Page X of Y on 2+."""
 
-    def __init__(self, *args, company_name: str = "SalesPilot AI", client_name: str = "", version: int = 1, **kwargs):
+    def __init__(
+        self,
+        *args,
+        company_name: str = "SalesPilot AI",
+        client_name: str = "",
+        version: int = 1,
+        **kwargs,
+    ):
         super().__init__(*args, **kwargs)
         self._saved_page_states: list[dict[str, Any]] = []
         self._company_name = company_name
@@ -113,7 +121,9 @@ class _NumberedProposalCanvas(canvas.Canvas):
             super().showPage()
         super().save()
 
-    def _draw_running_chrome(self, page_num: int, total_pages: int, font_reg: str, font_bold: str) -> None:
+    def _draw_running_chrome(
+        self, page_num: int, total_pages: int, font_reg: str, font_bold: str
+    ) -> None:
         width, height = A4
         margin = 1.0 * inch
         self.saveState()
@@ -203,19 +213,18 @@ def _try_libreoffice_convert(docx_path: Path, pdf_path: Path) -> bool:
             if expected_pdf.resolve() != pdf_path.resolve():
                 shutil.move(str(expected_pdf), str(pdf_path))
             return pdf_path.exists() and pdf_path.stat().st_size > 1024
-        logger.warning("LibreOffice PDF conversion fell back to ReportLab", rc=proc.returncode, stderr=proc.stderr[:250])
+        logger.warning(
+            "LibreOffice PDF conversion fell back to ReportLab",
+            rc=proc.returncode,
+            stderr=proc.stderr[:250],
+        )
     except Exception as exc:
         logger.warning("LibreOffice conversion error, falling back to ReportLab", error=str(exc))
     return False
 
 
 def _esc(text: Any) -> str:
-    return (
-        str(text or "")
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-    )
+    return str(text or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
@@ -337,7 +346,9 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
                 [
                     Paragraph(
                         _esc(val),
-                        s_tbl_cell_right if idx in rcols else (s_tbl_cell_bold if idx == 0 else s_tbl_cell),
+                        s_tbl_cell_right
+                        if idx in rcols
+                        else (s_tbl_cell_bold if idx == 0 else s_tbl_cell),
                     )
                     for idx, val in enumerate(row)
                 ]
@@ -383,7 +394,13 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
                 ),
                 Paragraph(
                     f"<b>PROPOSAL v{p_prop.version}.0</b>",
-                    ParagraphStyle("BnrR", fontName=font_bold, fontSize=10, textColor=colors.HexColor("#E2E8F0"), alignment=TA_RIGHT),
+                    ParagraphStyle(
+                        "BnrR",
+                        fontName=font_bold,
+                        fontSize=10,
+                        textColor=colors.HexColor("#E2E8F0"),
+                        alignment=TA_RIGHT,
+                    ),
                 ),
             ]
         ],
@@ -420,13 +437,26 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
                 f"A governed {p_prop.selected_solution.timeline_weeks}-week commercial modernization roadmap "
                 f"for {p_prop.client.name} ({p_prop.client.industry})."
             ),
-            ParagraphStyle("CoverSub", parent=s_body, fontSize=12, leading=16, textColor=colors.HexColor(pal["slate"]), spaceAfter=22),
+            ParagraphStyle(
+                "CoverSub",
+                parent=s_body,
+                fontSize=12,
+                leading=16,
+                textColor=colors.HexColor(pal["slate"]),
+                spaceAfter=22,
+            ),
         )
     )
 
     cover_meta = [
-        ["Prepared For", f"{p_prop.client.contact_name}, {p_prop.client.contact_role} ({p_prop.client.name})"],
-        ["Prepared By", f"{p_prop.prepared_by} — {p_prop.prepared_by_title}, {p_prop.company_name}"],
+        [
+            "Prepared For",
+            f"{p_prop.client.contact_name}, {p_prop.client.contact_role} ({p_prop.client.name})",
+        ],
+        [
+            "Prepared By",
+            f"{p_prop.prepared_by} — {p_prop.prepared_by_title}, {p_prop.company_name}",
+        ],
         ["Primary Contact", f"{p_prop.prepared_by_email}  |  {p_prop.prepared_by_phone}"],
         ["Proposal ID & Version", f"{p_prop.proposal_id}  |  Version {p_prop.version}.0"],
         ["Proposal Date", p_prop.proposal_date.isoformat()],
@@ -440,7 +470,14 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
                 f"CONFIDENTIALITY NOTICE: This document contains proprietary commercial terms and architecture details "
                 f"prepared exclusively for {p_prop.client.name}. Unauthorised distribution is prohibited."
             ),
-            ParagraphStyle("ConfNotice", parent=s_body, fontName=font_ital, fontSize=9, leading=12, textColor=colors.HexColor(pal["slate"])),
+            ParagraphStyle(
+                "ConfNotice",
+                parent=s_body,
+                fontName=font_ital,
+                fontSize=9,
+                leading=12,
+                textColor=colors.HexColor(pal["slate"]),
+            ),
         )
     )
     story.append(NextPageTemplate("Body"))
@@ -457,7 +494,13 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
             f"Client Review Draft — Valid Until {bundle.valid_until_str}",
         ]
     ]
-    story.append(make_table(["Version", "Date", "Author", "Recipient", "Status"], control_rows, [0.12, 0.16, 0.21, 0.27, 0.24]))
+    story.append(
+        make_table(
+            ["Version", "Date", "Author", "Recipient", "Status"],
+            control_rows,
+            [0.12, 0.16, 0.21, 0.27, 0.24],
+        )
+    )
     story.append(Spacer(1, 10))
     story.append(Paragraph("Table of Contents", s_h2))
 
@@ -499,7 +542,9 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
 
     # ── Page 4: Understanding of Client Needs ───────────────────────────────────
     story.append(Paragraph("2. Understanding of Client Needs", s_h1))
-    story.append(Paragraph(_esc(f"{p_prop.client.industry} Context & Operational Priorities"), s_h2))
+    story.append(
+        Paragraph(_esc(f"{p_prop.client.industry} Context & Operational Priorities"), s_h2)
+    )
     story.append(Paragraph(_esc(narr.industry_context), s_body))
     story.append(Paragraph(_esc(narr.needs_narrative), s_body))
     story.append(Paragraph("Verified Pain Points Mapped to Requirements", s_h2))
@@ -512,14 +557,25 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
         ]
         for r in p_prop.normalized_requirements
     ]
-    story.append(make_table(["Req ID", "Requirement", "Client Pain Point", "Target Business Goal"], req_rows, [0.10, 0.34, 0.28, 0.28]))
+    story.append(
+        make_table(
+            ["Req ID", "Requirement", "Client Pain Point", "Target Business Goal"],
+            req_rows,
+            [0.10, 0.34, 0.28, 0.28],
+        )
+    )
     story.append(PageBreak())
 
     # ── Pages 5–6: Proposed Solution ────────────────────────────────────────────
     story.append(Paragraph("3. Proposed Solution", s_h1))
     story.append(Paragraph(_esc(f"Solution Architecture Overview for {p_prop.client.name}"), s_h2))
     story.append(Paragraph(_esc(narr.solution_overview), s_body))
-    story.extend(add_figure("architecture", f"Figure 1: Governed solution architecture connecting {p_prop.client.name} workflows."))
+    story.extend(
+        add_figure(
+            "architecture",
+            f"Figure 1: Governed solution architecture connecting {p_prop.client.name} workflows.",
+        )
+    )
     story.append(CondPageBreak(2.6 * inch))
 
     story.append(Paragraph("3.1 Module-by-Module Capability Matrix", s_h2))
@@ -527,7 +583,13 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
         [m.name, m.what_it_does, ", ".join(m.requirements_covered), m.benefit]
         for m in p_prop.selected_solution.modules
     ]
-    story.append(make_table(["Module", "What it does", "Requirement covered", "Benefit"], mod_rows, [0.22, 0.34, 0.17, 0.27]))
+    story.append(
+        make_table(
+            ["Module", "What it does", "Requirement covered", "Benefit"],
+            mod_rows,
+            [0.22, 0.34, 0.17, 0.27],
+        )
+    )
     story.append(Spacer(1, 8))
     story.append(
         Paragraph(
@@ -548,9 +610,19 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
             s_body,
         )
     )
-    story.extend(add_figure("journey", f"Figure 2: Six-stage commercial execution flow for {p_prop.client.name}."))
+    story.extend(
+        add_figure(
+            "journey", f"Figure 2: Six-stage commercial execution flow for {p_prop.client.name}."
+        )
+    )
     step_rows = [[s["step"], s["owner"], s["detail"]] for s in narr.user_journey_steps]
-    story.append(make_table(["Workflow Stage", "Primary Owner", "Operational Step & Governance"], step_rows, [0.26, 0.22, 0.52]))
+    story.append(
+        make_table(
+            ["Workflow Stage", "Primary Owner", "Operational Step & Governance"],
+            step_rows,
+            [0.26, 0.22, 0.52],
+        )
+    )
     story.append(PageBreak())
 
     # ── Page 8: Implementation Plan ─────────────────────────────────────────────
@@ -564,7 +636,12 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
             s_body,
         )
     )
-    story.extend(add_figure("gantt", f"Figure 3: {p_prop.selected_solution.timeline_weeks}-week phased implementation schedule for {p_prop.client.name}."))
+    story.extend(
+        add_figure(
+            "gantt",
+            f"Figure 3: {p_prop.selected_solution.timeline_weeks}-week phased implementation schedule for {p_prop.client.name}.",
+        )
+    )
     phase_rows = [
         [
             ph["phase"],
@@ -618,11 +695,28 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
         [f"GST ({pr.gst_percent:.0f}%)", pr.gst_amount_formatted],
         ["Grand Total (Inclusive of GST)", pr.grand_total_formatted],
     ]
-    story.append(make_table(["Commercial Summary Component", f"Amount ({pr.currency})"], summary_rows, [0.66, 0.34], right_cols={1}))
+    story.append(
+        make_table(
+            ["Commercial Summary Component", f"Amount ({pr.currency})"],
+            summary_rows,
+            [0.66, 0.34],
+            right_cols={1},
+        )
+    )
     story.append(Spacer(1, 6))
     story.append(Paragraph("Milestone Payment Schedule", s_h2))
-    pay_rows = [[ms.milestone, ms.trigger, f"{ms.percentage:.0f}%", ms.amount_formatted] for ms in pr.payment_schedule]
-    story.append(make_table(["Milestone", "Billing Trigger", "Share", f"Amount ({pr.currency})"], pay_rows, [0.25, 0.43, 0.10, 0.22], right_cols={2, 3}))
+    pay_rows = [
+        [ms.milestone, ms.trigger, f"{ms.percentage:.0f}%", ms.amount_formatted]
+        for ms in pr.payment_schedule
+    ]
+    story.append(
+        make_table(
+            ["Milestone", "Billing Trigger", "Share", f"Amount ({pr.currency})"],
+            pay_rows,
+            [0.25, 0.43, 0.10, 0.22],
+            right_cols={2, 3},
+        )
+    )
     story.append(Spacer(1, 6))
     story.append(Paragraph("Commercial Assumptions &amp; Validity", s_h2))
     story.extend(add_bullets(bundle.commercial_assumptions))
@@ -642,17 +736,55 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
     )
     roi_rows = [
         ["Current Annual Operating Cost", roi.current_cost_formatted, "Client baseline input"],
-        ["Expected Annual Savings", roi.expected_annual_savings_formatted, "Verified productivity & margin impact"],
-        ["Initial Investment (Year 1)", roi.investment_formatted, f"Includes Year 1 rollout ({p_prop.selected_solution.timeline_weeks} weeks)"],
-        ["Ongoing Annual Cost (Years 2-3)", format_currency(roi.ongoing_annual_cost, roi.currency), "Subscription & enterprise support"],
+        [
+            "Expected Annual Savings",
+            roi.expected_annual_savings_formatted,
+            "Verified productivity & margin impact",
+        ],
+        [
+            "Initial Investment (Year 1)",
+            roi.investment_formatted,
+            f"Includes Year 1 rollout ({p_prop.selected_solution.timeline_weeks} weeks)",
+        ],
+        [
+            "Ongoing Annual Cost (Years 2-3)",
+            format_currency(roi.ongoing_annual_cost, roi.currency),
+            "Subscription & enterprise support",
+        ],
         ["Estimated Payback Period", roi.payback_display, "Investment / monthly savings"],
-        ["12-Month Net Cumulative Benefit", roi.benefit_12m_net_formatted, "After Year 1 investment"],
-        ["24-Month Net Cumulative Benefit", roi.benefit_24m_net_formatted, "After ongoing Year 2 cost"],
-        ["36-Month Net Cumulative Benefit", roi.benefit_36m_net_formatted, "3-year cumulative net value"],
+        [
+            "12-Month Net Cumulative Benefit",
+            roi.benefit_12m_net_formatted,
+            "After Year 1 investment",
+        ],
+        [
+            "24-Month Net Cumulative Benefit",
+            roi.benefit_24m_net_formatted,
+            "After ongoing Year 2 cost",
+        ],
+        [
+            "36-Month Net Cumulative Benefit",
+            roi.benefit_36m_net_formatted,
+            "3-year cumulative net value",
+        ],
     ]
-    story.append(make_table(["Business Case Parameter", "Value", "Basis"], roi_rows, [0.39, 0.27, 0.34], right_cols={1}))
-    story.extend(add_figure("roi", f"Figure 4: 12, 24, and 36-month financial benefit trajectory for {p_prop.client.name}."))
-    story.append(Paragraph(f"<b>Methodology &amp; Formula Note:</b> {_esc(roi.formula_note)}", s_body))
+    story.append(
+        make_table(
+            ["Business Case Parameter", "Value", "Basis"],
+            roi_rows,
+            [0.39, 0.27, 0.34],
+            right_cols={1},
+        )
+    )
+    story.extend(
+        add_figure(
+            "roi",
+            f"Figure 4: 12, 24, and 36-month financial benefit trajectory for {p_prop.client.name}.",
+        )
+    )
+    story.append(
+        Paragraph(f"<b>Methodology &amp; Formula Note:</b> {_esc(roi.formula_note)}", s_body)
+    )
     story.append(PageBreak())
 
     # ── Page 11: Why Us & Case Studies ──────────────────────────────────────────
@@ -667,7 +799,9 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
         )
     )
     for pt in narr.why_us_points:
-        story.append(Paragraph(f"&bull;  <b>{_esc(pt['title'])}:</b> {_esc(pt['detail'])}", s_bullet))
+        story.append(
+            Paragraph(f"&bull;  <b>{_esc(pt['title'])}:</b> {_esc(pt['detail'])}", s_bullet)
+        )
 
     story.append(Spacer(1, 8))
     story.append(Paragraph("9. Verified Case Studies", s_h1))
@@ -683,10 +817,21 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
         )
     else:
         cs_rows = [
-            [f"{cs.client_name} ({cs.industry})", cs.challenge, cs.solution, f"{cs.result_metric} [{cs.source}]"]
+            [
+                f"{cs.client_name} ({cs.industry})",
+                cs.challenge,
+                cs.solution,
+                f"{cs.result_metric} [{cs.source}]",
+            ]
             for cs in p_prop.case_studies[:2]
         ]
-        story.append(make_table(["Client & Sector", "Challenge", "Solution", "Verified Result"], cs_rows, [0.22, 0.26, 0.26, 0.26]))
+        story.append(
+            make_table(
+                ["Client & Sector", "Challenge", "Solution", "Verified Result"],
+                cs_rows,
+                [0.22, 0.26, 0.26, 0.26],
+            )
+        )
     story.append(PageBreak())
 
     # ── Page 12: Security & Risks ───────────────────────────────────────────────
@@ -700,17 +845,29 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
             s_body,
         )
     )
-    story.append(make_table(["Control Domain", "Enterprise Commitment & SLA"], bundle.security_rows, [0.33, 0.67]))
+    story.append(
+        make_table(
+            ["Control Domain", "Enterprise Commitment & SLA"], bundle.security_rows, [0.33, 0.67]
+        )
+    )
     story.append(Spacer(1, 10))
     story.append(Paragraph("11. Risks &amp; Mitigation", s_h1))
-    story.append(make_table(["Risk ID", "Identified Risk", "Likelihood", "Mitigation Plan"], bundle.risk_rows, [0.10, 0.33, 0.14, 0.43]))
+    story.append(
+        make_table(
+            ["Risk ID", "Identified Risk", "Likelihood", "Mitigation Plan"],
+            bundle.risk_rows,
+            [0.10, 0.33, 0.14, 0.43],
+        )
+    )
     story.append(PageBreak())
 
     # ── Page 13+: Terms, Next Steps & Appendix ──────────────────────────────────
     story.append(Paragraph("12. Terms, Next Steps &amp; Acceptance", s_h1))
     for heading, clause in bundle.terms_clauses:
         story.append(Paragraph(f"<b>{_esc(heading)}:</b> {_esc(clause)}", s_body))
-    story.append(Paragraph(_esc(f"Three-Step Onboarding Call to Action for {p_prop.client.name}"), s_h2))
+    story.append(
+        Paragraph(_esc(f"Three-Step Onboarding Call to Action for {p_prop.client.name}"), s_h2)
+    )
     for title, detail in bundle.cta_steps:
         story.append(Paragraph(f"&bull;  <b>{_esc(title)}:</b> {_esc(detail)}", s_bullet))
     story.append(Paragraph("Commercial Acceptance &amp; Authorization", s_h2))
@@ -732,14 +889,24 @@ def _build_reportlab_pdf(bundle: DocumentBundle, pdf_path: Path) -> None:
             req.id,
             req.title,
             next(
-                (m.name for m in p_prop.selected_solution.modules if req.id in m.requirements_covered),
+                (
+                    m.name
+                    for m in p_prop.selected_solution.modules
+                    if req.id in m.requirements_covered
+                ),
                 p_prop.selected_solution.modules[0].name,
             ),
             req.mapped_goal or p_prop.client.goals[0],
         ]
         for req in p_prop.normalized_requirements
     ]
-    story.append(make_table(["Req ID", "Capability Title", "Assigned Module", "Expected Outcome"], feat_rows, [0.10, 0.30, 0.27, 0.33]))
+    story.append(
+        make_table(
+            ["Req ID", "Capability Title", "Assigned Module", "Expected Outcome"],
+            feat_rows,
+            [0.10, 0.30, 0.27, 0.33],
+        )
+    )
     story.append(Spacer(1, 4))
     story.append(Paragraph("Commercial &amp; Governance Glossary", s_h2))
     story.append(make_table(["Term", "Definition"], bundle.glossary_rows, [0.31, 0.69]))

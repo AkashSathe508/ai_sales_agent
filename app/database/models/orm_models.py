@@ -5,6 +5,7 @@ All tenant-aware models include organization_id.
 Document models include pgvector embeddings.
 Audit-sensitive models include created_at/updated_at.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -23,7 +24,7 @@ from sqlalchemy import (
     Text,
     func,
 )
-from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -32,6 +33,7 @@ from app.database.base import Base
 # We conditionally import pgvector to allow unit tests without a real PG instance
 try:
     from pgvector.sqlalchemy import Vector
+
     VECTOR_AVAILABLE = True
 except ImportError:
     Vector = None
@@ -40,6 +42,7 @@ except ImportError:
 
 if VECTOR_AVAILABLE:
     from app.config.settings import get_settings as _get_settings
+
     _RAG_VECTOR_TYPE = Vector(_get_settings().rag.embedding_dimensions)
 else:
     _RAG_VECTOR_TYPE = JSON
@@ -79,6 +82,7 @@ class User(Base):
     password_hash: Mapped[Optional[str]] = mapped_column(String(256))
     role: Mapped[str] = mapped_column(String(64), default="rep")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
@@ -128,13 +132,9 @@ class Lead(Base):
         DateTime, server_default=func.now(), onupdate=func.now()
     )
 
-    interactions: Mapped[list["Interaction"]] = relationship(
-        back_populates="lead", lazy="select"
-    )
+    interactions: Mapped[list["Interaction"]] = relationship(back_populates="lead", lazy="select")
 
-    __table_args__ = (
-        Index("ix_leads_org_status", "organization_id", "status"),
-    )
+    __table_args__ = (Index("ix_leads_org_status", "organization_id", "status"),)
 
 
 class Customer(Base):
@@ -235,17 +235,13 @@ class DocumentVersion(Base):
     __tablename__ = "document_versions"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
-    document_id: Mapped[str] = mapped_column(
-        String(64), ForeignKey("documents.id"), nullable=False
-    )
+    document_id: Mapped[str] = mapped_column(String(64), ForeignKey("documents.id"), nullable=False)
     version: Mapped[int] = mapped_column(Integer, default=1)
     content_hash: Mapped[Optional[str]] = mapped_column(String(128))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     document: Mapped["Document"] = relationship(back_populates="versions")
-    chunks: Mapped[list["DocumentChunk"]] = relationship(
-        back_populates="version", lazy="select"
-    )
+    chunks: Mapped[list["DocumentChunk"]] = relationship(back_populates="version", lazy="select")
 
 
 class DocumentChunk(Base):
@@ -282,13 +278,12 @@ class DocumentChunk(Base):
 
     version: Mapped["DocumentVersion"] = relationship(back_populates="chunks")
 
-    __table_args__ = (
-        Index("ix_doc_chunks_org_doc", "organization_id", "document_id"),
-    )
+    __table_args__ = (Index("ix_doc_chunks_org_doc", "organization_id", "document_id"),)
 
 
 class RagDocument(Base):
     """Persistent, source-idempotent document record for the RAG corpus."""
+
     __tablename__ = "rag_documents"
 
     id: Mapped[str] = mapped_column(String(128), primary_key=True)
@@ -297,26 +292,39 @@ class RagDocument(Base):
     source: Mapped[str] = mapped_column(String(1024), nullable=False)
     content_type: Mapped[str] = mapped_column(String(128), nullable=False, default="text/markdown")
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
-    meta_data: Mapped[dict[str, Any]] = mapped_column("metadata", JSONB, nullable=False, default=dict)
+    meta_data: Mapped[dict[str, Any]] = mapped_column(
+        "metadata", JSONB, nullable=False, default=dict
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
-    chunks: Mapped[list["RagDocumentChunk"]] = relationship(back_populates="document", cascade="all, delete-orphan", passive_deletes=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+    chunks: Mapped[list["RagDocumentChunk"]] = relationship(
+        back_populates="document", cascade="all, delete-orphan", passive_deletes=True
+    )
 
-    __table_args__ = (Index("uq_rag_document_org_source", "organization_id", "source", unique=True),)
+    __table_args__ = (
+        Index("uq_rag_document_org_source", "organization_id", "source", unique=True),
+    )
 
 
 class RagDocumentChunk(Base):
     """Tenant-scoped chunk with pgvector embedding and PostgreSQL FTS vector."""
+
     __tablename__ = "rag_document_chunks"
 
     id: Mapped[str] = mapped_column(String(256), primary_key=True)
-    document_id: Mapped[str] = mapped_column(String(128), ForeignKey("rag_documents.id", ondelete="CASCADE"), nullable=False)
+    document_id: Mapped[str] = mapped_column(
+        String(128), ForeignKey("rag_documents.id", ondelete="CASCADE"), nullable=False
+    )
     organization_id: Mapped[str] = mapped_column(String(128), nullable=False)
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     embedding: Mapped[Any] = mapped_column(_RAG_VECTOR_TYPE, nullable=False)
     search_vector: Mapped[Any] = mapped_column(TSVECTOR, nullable=False)
-    meta_data: Mapped[dict[str, Any]] = mapped_column("metadata", JSONB, nullable=False, default=dict)
+    meta_data: Mapped[dict[str, Any]] = mapped_column(
+        "metadata", JSONB, nullable=False, default=dict
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     document: Mapped[RagDocument] = relationship(back_populates="chunks")
 
@@ -443,9 +451,7 @@ class AuditLog(Base):
     details: Mapped[Optional[dict]] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
-    __table_args__ = (
-        Index("ix_audit_logs_org_action", "organization_id", "action"),
-    )
+    __table_args__ = (Index("ix_audit_logs_org_action", "organization_id", "action"),)
 
 
 class ApprovalHistory(Base):
@@ -489,7 +495,13 @@ class KnowledgeFolder(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     __table_args__ = (
-        Index("uq_knowledge_folder_org_parent_slug", "organization_id", "parent_id", "slug", unique=True),
+        Index(
+            "uq_knowledge_folder_org_parent_slug",
+            "organization_id",
+            "parent_id",
+            "slug",
+            unique=True,
+        ),
     )
 
 
@@ -499,7 +511,10 @@ class KnowledgeDocument(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
     organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     folder_id: Mapped[str] = mapped_column(
-        String(64), ForeignKey("knowledge_folders.id", ondelete="CASCADE"), nullable=False, index=True
+        String(64),
+        ForeignKey("knowledge_folders.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     filename: Mapped[str] = mapped_column(String(512), nullable=False)
     doc_type: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -527,7 +542,10 @@ class KnowledgeChunk(Base):
 
     id: Mapped[str] = mapped_column(String(128), primary_key=True)
     document_id: Mapped[str] = mapped_column(
-        String(64), ForeignKey("knowledge_documents.id", ondelete="CASCADE"), nullable=False, index=True
+        String(64),
+        ForeignKey("knowledge_documents.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     folder_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)

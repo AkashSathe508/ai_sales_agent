@@ -18,6 +18,7 @@ The Supervisor does NOT:
 
 It ONLY classifies and routes.
 """
+
 from __future__ import annotations
 
 import re
@@ -121,17 +122,13 @@ class SupervisorAgent:
                 intent=decision.intent,
                 status="success",
             ).inc()
-            agent_run_latency_seconds.labels(agent=AGENT_NAME).observe(
-                (time.time() - start)
-            )
+            agent_run_latency_seconds.labels(agent=AGENT_NAME).observe((time.time() - start))
 
             return decision
 
         except StructuredOutputError as exc:
             logger.error("Supervisor failed to parse structured output", error=str(exc))
-            agent_runs_total.labels(
-                agent=AGENT_NAME, intent="unknown", status="error"
-            ).inc()
+            agent_runs_total.labels(agent=AGENT_NAME, intent="unknown", status="error").inc()
             # Return a safe default rather than crashing
             return SupervisorDecision(
                 intent=IntentType.INTELLIGENCE,
@@ -139,9 +136,7 @@ class SupervisorAgent:
                 confidence=0.1,
             )
         except Exception as exc:
-            agent_runs_total.labels(
-                agent=AGENT_NAME, intent="unknown", status="error"
-            ).inc()
+            agent_runs_total.labels(agent=AGENT_NAME, intent="unknown", status="error").inc()
             raise RoutingError(
                 f"Supervisor agent failed: {exc}",
                 details={"query": query[:200]},

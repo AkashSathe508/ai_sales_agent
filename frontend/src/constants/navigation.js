@@ -5,44 +5,51 @@ import {
   FileSpreadsheet,
   AlarmClock,
   FolderGit2,
+  Users,
   Settings,
-} from 'lucide-react';
+} from "lucide-react";
 
 export const NAVIGATION_ITEMS = [
   {
-    name: 'Command Center',
-    path: '/',
+    name: "Command Center",
+    path: "/",
     icon: LayoutDashboard,
   },
   {
-    name: 'AI Workspace',
-    path: '/workspace',
+    name: "AI Workspace",
+    path: "/workspace",
     icon: Sparkles,
     highlight: true,
   },
   {
-    name: 'Leads',
-    path: '/leads',
+    name: "Leads",
+    path: "/leads",
     icon: Target,
   },
   {
-    name: 'Proposals',
-    path: '/proposals',
+    name: "Proposals",
+    path: "/proposals",
     icon: FileSpreadsheet,
   },
   {
-    name: 'Reminders',
-    path: '/reminders',
+    name: "Reminders",
+    path: "/reminders",
     icon: AlarmClock,
   },
   {
-    name: 'Knowledge Base',
-    path: '/knowledge',
+    name: "Knowledge Base",
+    path: "/knowledge",
     icon: FolderGit2,
   },
   {
-    name: 'Settings',
-    path: '/settings',
+    name: "Team",
+    path: "/team",
+    icon: Users,
+    roles: ["admin"],
+  },
+  {
+    name: "Settings",
+    path: "/settings",
     icon: Settings,
   },
 ];

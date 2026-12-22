@@ -6,6 +6,7 @@ Provides:
 - MockEmbeddingService (deterministic vector generator for offline/tests)
 - LiteLLMEmbeddingService (production embedding client via LiteLLM)
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -28,7 +29,9 @@ class EmbeddingServiceProtocol(Protocol):
         """Generate embedding vector for a search query."""
         ...
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=8), reraise=True)
+    @retry(
+        stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=8), reraise=True
+    )
     async def embed_documents(self, texts: list[str]) -> list[list[float]]:
         """Generate embedding vectors for a batch of document texts."""
         ...
@@ -132,9 +135,13 @@ class LiteLLMEmbeddingService:
             vectors = [list(data["embedding"]) for data in response.data]
             for vector in vectors:
                 if len(vector) != self._dimension:
-                    raise EmbeddingError(f"Embedding provider returned dimension {len(vector)}; configured dimension is {self._dimension}")
+                    raise EmbeddingError(
+                        f"Embedding provider returned dimension {len(vector)}; configured dimension is {self._dimension}"
+                    )
             if len(vectors) != len(texts):
-                raise EmbeddingError("Embedding provider returned a different number of vectors than inputs")
+                raise EmbeddingError(
+                    "Embedding provider returned a different number of vectors than inputs"
+                )
             return vectors
         except Exception as exc:
             logger.error("Embedding generation failed via LiteLLM", error=str(exc))
@@ -145,12 +152,16 @@ def create_embedding_service(use_mock: bool | None = None) -> EmbeddingServicePr
     """Factory to create the configured embedding service."""
     settings = get_settings()
     if use_mock is None:
-        use_mock = (not settings.llm.has_valid_google_key) or (settings.rag.storage_backend == "memory")
+        use_mock = (not settings.llm.has_valid_google_key) or (
+            settings.rag.storage_backend == "memory"
+        )
     if use_mock:
         return MockEmbeddingService(dimension=settings.rag.embedding_dimensions)
     try:
         return LiteLLMEmbeddingService(dimension=settings.rag.embedding_dimensions)
     except Exception as exc:
         if settings.is_production:
-            raise EmbeddingError(f"Could not configure production embedding service: {exc}") from exc
+            raise EmbeddingError(
+                f"Could not configure production embedding service: {exc}"
+            ) from exc
         return MockEmbeddingService(dimension=settings.rag.embedding_dimensions)

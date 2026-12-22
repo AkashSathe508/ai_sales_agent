@@ -4,6 +4,7 @@ MCP Security and Allowlist Enforcement.
 Treats MCP as an external capability boundary.
 Enforces strict allowlists, argument validation, and payload sanity checks.
 """
+
 from __future__ import annotations
 
 from typing import Any

@@ -2,6 +2,7 @@
 Unit tests for Sales Intelligence Agent.
 Verifies separation of CRM facts, document facts, and evidence IDs.
 """
+
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 

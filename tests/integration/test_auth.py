@@ -1,4 +1,5 @@
 """Phase 1 authentication, refresh-token rotation, role-based access, and tenant isolation tests."""
+
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
@@ -98,8 +99,18 @@ def test_cross_tenant_isolation_and_role_enforcement(monkeypatch, tmp_path):
     token_b = reg_b.json()["access_token"]
 
     # Org B cannot see Org A's LEAD-001
-    assert client_b.get("/api/v1/leads/LEAD-001", headers={"Authorization": f"Bearer {token_b}"}).status_code == 404
-    assert client_b.get("/api/v1/leads", headers={"Authorization": f"Bearer {token_b}"}).json()["total"] == 0
+    assert (
+        client_b.get(
+            "/api/v1/leads/LEAD-001", headers={"Authorization": f"Bearer {token_b}"}
+        ).status_code
+        == 404
+    )
+    assert (
+        client_b.get("/api/v1/leads", headers={"Authorization": f"Bearer {token_b}"}).json()[
+            "total"
+        ]
+        == 0
+    )
 
     # Admin of Org A invites a rep; rep cannot approve proposals (403)
     invited = client_a.post(
@@ -119,7 +130,34 @@ def test_cross_tenant_isolation_and_role_enforcement(monkeypatch, tmp_path):
         json={"email": "rep@orga.com", "password": "StrongPassword123!"},
     )
     assert rep_login.status_code == 200
-    rep_token = rep_login.json()["access_token"]
+    assert rep_login.json()["user"]["must_change_password"] is True
+    temp_rep_token = rep_login.json()["access_token"]
+    # Forced first-login password change blocks workspace routes until password updated
+    assert (
+        client_a.get(
+            "/api/v1/leads",
+            headers={"Authorization": f"Bearer {temp_rep_token}"},
+        ).status_code
+        == 403
+    )
+    assert (
+        client_a.post(
+            "/api/v1/auth/change-password",
+            headers={"Authorization": f"Bearer {temp_rep_token}"},
+            json={
+                "current_password": "StrongPassword123!",
+                "new_password": "RepPermanentPassword123!",
+            },
+        ).status_code
+        == 200
+    )
+    rep_login2 = client_a.post(
+        "/api/v1/auth/login",
+        json={"email": "rep@orga.com", "password": "RepPermanentPassword123!"},
+    )
+    assert rep_login2.status_code == 200
+    assert rep_login2.json()["user"]["must_change_password"] is False
+    rep_token = rep_login2.json()["access_token"]
     assert (
         client_a.post(
             "/api/v1/proposals/prop_missing/approve",
@@ -190,7 +228,12 @@ def test_cross_tenant_isolation_and_role_enforcement(monkeypatch, tmp_path):
     )
     assert del_resp.status_code == 200
     assert del_resp.json()["status"] == "deleted"
-    assert client_a.get("/api/v1/leads/LEAD-001", headers={"Authorization": f"Bearer {token_a}"}).status_code == 404
+    assert (
+        client_a.get(
+            "/api/v1/leads/LEAD-001", headers={"Authorization": f"Bearer {token_a}"}
+        ).status_code
+        == 404
+    )
 
 
 def test_login_rate_limiting_and_lockout(monkeypatch, tmp_path):
