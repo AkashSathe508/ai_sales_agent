@@ -1,5 +1,7 @@
 import apiClient from './api';
 
+let refreshInFlight = null;
+
 export const authService = {
   async register(payload) {
     return apiClient.post('/api/v1/auth/register', payload);
@@ -10,7 +12,12 @@ export const authService = {
   },
 
   async refresh() {
-    return apiClient.post('/api/v1/auth/refresh', {});
+    if (!refreshInFlight) {
+      refreshInFlight = apiClient.post('/api/v1/auth/refresh', {}).finally(() => {
+        refreshInFlight = null;
+      });
+    }
+    return refreshInFlight;
   },
 
   async logout() {
@@ -29,7 +36,31 @@ export const authService = {
     return apiClient.post('/api/v1/auth/change-password', payload);
   },
 
+  async listTeamMembers(params = {}) {
+    return apiClient.get('/api/v1/auth/users', { params });
+  },
+
   async inviteUser(payload) {
     return apiClient.post('/api/v1/auth/users', payload);
+  },
+
+  async updateTeamMember(userId, payload) {
+    return apiClient.patch(`/api/v1/auth/users/${userId}`, payload);
+  },
+
+  async deactivateTeamMember(userId) {
+    return apiClient.post(`/api/v1/auth/users/${userId}/deactivate`, {});
+  },
+
+  async reactivateTeamMember(userId) {
+    return apiClient.post(`/api/v1/auth/users/${userId}/reactivate`, {});
+  },
+
+  async resetMemberPassword(userId, payload = {}) {
+    return apiClient.post(`/api/v1/auth/users/${userId}/reset-password`, payload);
+  },
+
+  async getTeamAuditLogs(limit = 30) {
+    return apiClient.get('/api/v1/auth/users/audit', { params: { limit } });
   },
 };

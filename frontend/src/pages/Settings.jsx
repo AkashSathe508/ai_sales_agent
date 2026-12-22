@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Settings as SettingsIcon, User, Lock, Sun, Moon, UserPlus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Settings as SettingsIcon, User, Lock, Sun, Moon, UserPlus, Users } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,20 +60,25 @@ export function Settings() {
     }
   };
 
+  const [inviteTempPassword, setInviteTempPassword] = useState(null);
+
   const handleInvite = async (e) => {
     e.preventDefault();
     setInviting(true);
+    setInviteTempPassword(null);
     try {
-      await authService.inviteUser({
+      const payload = {
         email: inviteEmail,
         full_name: inviteName,
-        password: invitePassword,
         role: inviteRole,
-      });
+      };
+      if (invitePassword.trim()) payload.password = invitePassword.trim();
+      const res = await authService.inviteUser(payload);
       setInviteEmail('');
       setInviteName('');
       setInvitePassword('');
-      addToast(`Added ${inviteEmail} (${inviteRole}).`);
+      setInviteTempPassword({ email: res.email, password: res.temporary_password });
+      addToast(`Added ${res.email} (${inviteRole}).`);
     } catch (err) {
       addToast(err.message || 'Unable to invite user', 'error');
     } finally {
@@ -205,18 +211,34 @@ export function Settings() {
           </CardContent>
         </Card>
 
-        {user?.role === 'admin' && (
+        {(user?.role || '').toLowerCase() === 'admin' && (
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <UserPlus className="h-4 w-4 text-indigo-500" />
-                Add Team Member
-              </CardTitle>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <UserPlus className="h-4 w-4 text-indigo-500" />
+                  Add Team Member
+                </CardTitle>
+                <Link
+                  to="/team"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  Open Team Directory
+                </Link>
+              </div>
               <CardDescription className="text-xs">
                 Admins can invite managers or reps to {user.organization_name}
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-3">
+              {inviteTempPassword && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                  Temporary password for <strong>{inviteTempPassword.email}</strong>:{' '}
+                  <code className="font-mono font-semibold">{inviteTempPassword.password}</code>{' '}
+                  (shown once; password change required on first login).
+                </div>
+              )}
               <form onSubmit={handleInvite} className="space-y-3 text-xs">
                 <Input
                   placeholder="Full name"
@@ -237,11 +259,10 @@ export function Settings() {
                   <Input
                     type="password"
                     minLength={8}
-                    placeholder="Initial password (8+ chars)"
+                    placeholder="Temporary password (optional — blank auto-generates)"
                     value={invitePassword}
                     onChange={(e) => setInvitePassword(e.target.value)}
                     className="text-xs h-9 flex-1"
-                    required
                   />
                   <select
                     value={inviteRole}

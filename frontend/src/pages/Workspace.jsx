@@ -16,6 +16,7 @@ import { agentService } from '@/services/agentService';
 import { leadService } from '@/services/leadService';
 import { proposalService } from '@/services/proposalService';
 import { useToast } from '@/context/ToastContext';
+import { useAuth } from '@/context/AuthContext';
 
 function mapStageToTimeline(stageName) {
   if (stageName === 'qualification' || stageName === 'intelligence' || stageName === 'proposal') {
@@ -31,6 +32,8 @@ export function Workspace() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { addToast } = useToast();
+  const { user } = useAuth();
+  const canDecide = ['admin', 'manager'].includes((user?.role || '').toLowerCase());
 
   const [activeRun, setActiveRun] = useState(null);
   const [activeTab, setActiveTab] = useState('summary');
@@ -305,7 +308,7 @@ export function Workspace() {
               <StructuredResultCard
                 result={activeRun}
                 proposalStatus={proposalStatusOverride}
-                onApprove={(id) => approveMutation.mutate(id)}
+                onApprove={canDecide ? (id) => approveMutation.mutate(id) : undefined}
                 onDownloadPptx={handleDownloadPptx}
                 isApproving={approveMutation.isPending}
                 isDownloading={isDownloading}

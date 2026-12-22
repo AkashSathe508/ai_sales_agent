@@ -77,7 +77,9 @@ export function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          {NAVIGATION_ITEMS.map((item) => {
+          {NAVIGATION_ITEMS.filter(
+            (item) => !item.roles || item.roles.includes((user?.role || '').toLowerCase())
+          ).map((item) => {
             const Icon = item.icon;
             const isActive =
               item.path === '/'

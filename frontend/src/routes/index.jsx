@@ -6,6 +6,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 const Login = lazy(() => import('@/pages/Login').then((m) => ({ default: m.Login })));
 const Register = lazy(() => import('@/pages/Register').then((m) => ({ default: m.Register })));
+const ForcePasswordChange = lazy(() =>
+  import('@/pages/ForcePasswordChange').then((m) => ({ default: m.ForcePasswordChange }))
+);
 const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 const Workspace = lazy(() => import('@/pages/Workspace').then((m) => ({ default: m.Workspace })));
 const Leads = lazy(() => import('@/pages/Leads').then((m) => ({ default: m.Leads })));
@@ -18,6 +21,7 @@ const ProposalDetails = lazy(() =>
 );
 const Reminders = lazy(() => import('@/pages/Reminders').then((m) => ({ default: m.Reminders })));
 const Documents = lazy(() => import('@/pages/Documents').then((m) => ({ default: m.Documents })));
+const Team = lazy(() => import('@/pages/Team').then((m) => ({ default: m.Team })));
 const Settings = lazy(() => import('@/pages/Settings').then((m) => ({ default: m.Settings })));
 
 function RouteFallback() {
@@ -35,6 +39,9 @@ export function AppRoutes() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route element={<ProtectedRoute allowPendingPasswordChange />}>
+          <Route path="/force-password-change" element={<ForcePasswordChange />} />
+        </Route>
         <Route element={<ProtectedRoute />}>
           <Route element={<DashboardLayout />}>
             <Route path="/" element={<Dashboard />} />
@@ -47,6 +54,9 @@ export function AppRoutes() {
             <Route path="/knowledge" element={<Documents />} />
             <Route path="/documents" element={<Navigate to="/knowledge" replace />} />
             <Route path="/settings" element={<Settings />} />
+            <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+              <Route path="/team" element={<Team />} />
+            </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Route>
